@@ -291,8 +291,8 @@ def get_wrapped_data(username, year):
         countries = rows(wrapped_sql.countries)
         d["country_count"] = len(countries)
         d["top_countries"] = [
-            {"code": r.code, "km": round(r.meters / 1000), "transit": not r.stopped}
-            for r in countries[:8]
+            {"code": r.code, "km": round(r.meters / 1000), "transit": not r.stopped, "new": r.is_new}
+            for r in countries
         ]
         d["transit_count"] = sum(not r.stopped for r in countries)
         d["new_countries"] = [r.code for r in countries if r.is_new]

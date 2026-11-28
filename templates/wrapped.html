@@ -133,9 +133,11 @@
     .rank-name.route { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; text-wrap: balance; }
     .rank-name.route i { grid-row: 1 / 3; align-self: center; color: var(--accent); }
     .rank-item.transit { opacity: .6; }
+    .rank-item.tight { padding: 6px 14px; }
+    .transit-tag.new-tag { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
     .transit-tag {
-        margin-left: 8px;
-        font-size: .68rem;
+        font-size: .62rem;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: .5px;
@@ -464,9 +466,10 @@
     .recap-line { display: flex; flex-wrap: wrap; gap: .3em .9em; font-size: .78em; opacity: .9; }
     .recap-line i { color: #ff4d6d; margin-right: .3em; }
     .recap-footer { display: flex; justify-content: space-between; align-items: center; gap: .6em; }
-    .recap-modes { display: flex; flex-wrap: wrap; gap: .25em; flex: 1; }
-    .recap-modes span { width: 1.25em; height: 1.25em; border-radius: 50%; display: grid; place-items: center; font-size: .78em; color: #fff; }
-    .recap-modes i { font-size: .62em; }
+    /* One row whatever the count: the badges share the width, up to their full size. */
+    .recap-modes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1em)); gap: .2em; flex: 1; }
+    .recap-modes span { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; container-type: inline-size; }
+    .recap-modes i { font-size: 55cqw; }
     .recap-flags { display: flex; gap: .3em; }
     .recap-flags img { width: 1.7em; height: 1.15em; border-radius: .2em; object-fit: cover; }
 
@@ -678,17 +681,20 @@
                 {% if d.new_countries %}<div class="chip"><i class="fa-solid fa-star"></i>{{ fill('wrapped_new_countries', n=d.new_countries|length) }}</div>{% endif %}
                 {% if d.transit_count %}<div class="chip"><i class="fa-solid fa-person-walking-luggage"></i>{{ fill('wrapped_transit_countries', n=d.transit_count) }}</div>{% endif %}
             </div>
-            {% if d.new_countries and d.new_countries|length < d.country_count %}
-            <div class="flags">
-                {% for code in d.new_countries[:12] %}<img src="/static/images/flags/{{ code|lower }}.svg" alt="{{ code }}" title="{{ code }}">{% endfor %}
-            </div>
-            {% endif %}
             <div class="rank-list">
                 {% for c in d.top_countries %}
-                <div class="rank-item {% if c.transit %}transit{% endif %}">
+                <div class="rank-item {% if c.transit %}transit{% endif %} {% if d.top_countries|length > 8 %}tight{% endif %}">
                     <span class="rank-n">{{ loop.index }}</span>
                     <img class="rank-flag" src="/static/images/flags/{{ c.code|lower }}.svg" alt="">
-                    <span class="rank-name"><span data-country="{{ c.code }}">{{ c.code }}</span>{% if c.transit %}<span class="transit-tag">{{ wrapped_in_transit }}</span>{% endif %}</span>
+                    <span class="rank-name">
+                        <span data-country="{{ c.code }}">{{ c.code }}</span>
+                        {% if c.new or c.transit %}
+                        <span class="tags">
+                            {% if c.new %}<span class="transit-tag new-tag"><i class="fa-solid fa-star"></i> {{ wrapped_new_tag }}</span>{% endif %}
+                            {% if c.transit %}<span class="transit-tag">{{ wrapped_in_transit }}</span>{% endif %}
+                        </span>
+                        {% endif %}
+                    </span>
                     <span class="rank-value">{% if c.km %}<span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km{% else %}<i class="fa-solid fa-plane"></i>{% endif %}</span>
                 </div>
                 {% endfor %}
@@ -984,7 +990,7 @@
                         {% if d.community %}<span><i class="fa-solid fa-ranking-star"></i>{{ fill('wrapped_recap_top', n=d.community.top.km) }}</span>{% endif %}
                     </div>
                     <div class="recap-footer">
-                        <div class="recap-modes">
+                        <div class="recap-modes" style="--n: {{ d.modes|length }}">
                             {% for m in d.modes %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
                         </div>
                         <div class="recap-flags">
