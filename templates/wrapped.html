@@ -160,6 +160,8 @@
         flex-shrink: 0;
     }
     .mode-body { flex: 1; min-width: 0; }
+    .mode-row.tight { margin-top: -6px; }
+    .mode-row.tight .mode-icon { width: 32px; height: 32px; font-size: .85rem; }
     .mode-label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
     .mode-label span:last-child { color: var(--muted); white-space: nowrap; }
     .bar { height: 10px; border-radius: 5px; background: var(--card); overflow: hidden; margin-top: 4px; }
@@ -395,7 +397,12 @@
     }
     .recap-card > * { position: relative; }
     .recap-header { display: flex; justify-content: space-between; align-items: center; }
-    .recap-logo { height: 2em; }
+    /* The trip poster's credit: icon, then the name with its domain folded in. */
+    .recap-brand { display: flex; align-items: center; gap: .5em; }
+    .recap-logo { width: 2.2em; height: 2.2em; }
+    .recap-brand-name { font-size: 1.15em; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; }
+    .recap-brand-name span { color: rgba(255, 255, 255, .6); font-weight: 700; }
+    .recap-brand-tagline { font-size: .6em; font-style: italic; opacity: .65; }
     .recap-sticker {
         font-weight: 900;
         letter-spacing: .12em;
@@ -446,12 +453,12 @@
     .recap-stats span { font-size: .62em; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
     .recap-line { display: flex; flex-wrap: wrap; gap: .3em .9em; font-size: .78em; opacity: .9; }
     .recap-line i { color: #ff4d6d; margin-right: .3em; }
-    .recap-footer { display: flex; justify-content: space-between; align-items: center; }
-    .recap-modes { display: flex; gap: .35em; }
-    .recap-modes span { width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; font-size: .78em; color: #fff; }
+    .recap-footer { display: flex; justify-content: space-between; align-items: center; gap: .6em; }
+    .recap-modes { display: flex; flex-wrap: wrap; gap: .25em; flex: 1; }
+    .recap-modes span { width: 1.25em; height: 1.25em; border-radius: 50%; display: grid; place-items: center; font-size: .78em; color: #fff; }
+    .recap-modes i { font-size: .62em; }
     .recap-flags { display: flex; gap: .3em; }
     .recap-flags img { width: 1.7em; height: 1.15em; border-radius: .2em; object-fit: cover; }
-    .recap-url { font-size: .75em; opacity: .6; text-align: center; letter-spacing: .1em; }
 
     .share-button {
         background: var(--accent);
@@ -563,8 +570,8 @@
             {% else %}
             <h2 class="headline">{{ fill('wrapped_modes_single', mode=t.get(top_mode.type, top_mode.type)) }}</h2>
             {% endif %}
-            {% for m in d.modes[:7] %}
-            <div class="mode-row" style="--mode: {{ m.colour }}">
+            {% for m in d.modes %}
+            <div class="mode-row {% if d.modes|length > 7 %}tight{% endif %}" style="--mode: {{ m.colour }}">
                 <div class="mode-icon"><i class="{{ m.icon }}"></i></div>
                 <div class="mode-body">
                     <div class="mode-label">
@@ -928,7 +935,13 @@
             <div class="recap-wrap">
                 <div id="recap-card" class="recap-card">
                     <div class="recap-header">
-                        <img src="{{ static_autoversion('images/logo_white.png') }}" alt="Trainlog" class="recap-logo">
+                        <div class="recap-brand">
+                            <img class="recap-logo" src="{{ static_autoversion('images/logo_square.png') }}" alt="">
+                            <div>
+                                <div class="recap-brand-name">Trainlog<span>.me</span></div>
+                                <div class="recap-brand-tagline">Your online train diary</div>
+                            </div>
+                        </div>
                         <div class="recap-sticker">{{ wrapped_title }} {{ d.year }}</div>
                     </div>
                     <div class="recap-map">
@@ -957,13 +970,12 @@
                     </div>
                     <div class="recap-footer">
                         <div class="recap-modes">
-                            {% for m in d.modes[:5] %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
+                            {% for m in d.modes %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
                         </div>
                         <div class="recap-flags">
                             {% for c in (d.top_countries|rejectattr('transit')|list)[:4] %}<img src="/flags/{{ c.code|lower }}.svg?w=30&h=20" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
                         </div>
                     </div>
-                    <div class="recap-url">trainlog.me</div>
                 </div>
             </div>
 
@@ -1111,6 +1123,26 @@
                 confetti.append(piece);
             }
         }
+
+        // The icon is drawn for light backgrounds: inverted here, as the poster does
+        // with a CSS filter, which the image export (html2canvas) does not apply.
+        const logo = document.querySelector('.recap-logo');
+        const invert = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = logo.naturalWidth;
+            canvas.height = logo.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(logo, 0, 0);
+            const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < image.data.length; i += 4) {
+                image.data[i] = 255 - image.data[i];
+                image.data[i + 1] = 255 - image.data[i + 1];
+                image.data[i + 2] = 255 - image.data[i + 2];
+            }
+            ctx.putImageData(image, 0, 0);
+            logo.src = canvas.toDataURL();
+        };
+        if (logo.complete) invert(); else logo.addEventListener('load', invert, { once: true });
 
         const button = document.getElementById('download-recap');
         const label = button.querySelector('span');
