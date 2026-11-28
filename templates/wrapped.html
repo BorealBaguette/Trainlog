@@ -128,7 +128,7 @@
     .rank-n { font-weight: 900; color: var(--accent); width: 18px; }
     .rank-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
     .rank-value { font-weight: 700; color: var(--muted); white-space: nowrap; }
-    .rank-logo { height: 26px; max-width: 64px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px 4px; }
+    .rank-logo { height: 26px; max-width: 72px; object-fit: contain; }
     /* One station per line: long names wrap inside themselves, not across the pair. */
     .rank-name.route { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; text-wrap: balance; }
     .rank-name.route i { grid-row: 1 / 3; align-self: center; color: var(--accent); }
@@ -593,6 +593,16 @@
                 {% for c in d.duration_comparisons[:1] %}
                 <div class="fact"><div class="fact-icon"><i class="{{ c.icon }}"></i></div><div class="fact-main">{{ fill(c.key, n=c.n) }}</div></div>
                 {% endfor %}
+                {% if d.streak %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-fire"></i></div>
+                    <div>
+                        <div class="fact-title">{{ wrapped_streak_kicker }}</div>
+                        <div class="fact-main"><span class="num" data-n="{{ d.streak.days }}">{{ d.streak.days }}</span> {{ fill('wrapped_streak', n=d.streak.days) }}</div>
+                        <div class="fact-sub"><span data-date="{{ d.streak.streak_start.isoformat() }}"></span> → <span data-date="{{ d.streak.streak_end.isoformat() }}"></span></div>
+                    </div>
+                </div>
+                {% endif %}
                 {% if d.nights %}
                 <div class="fact"><div class="fact-icon"><i class="fa-solid fa-bed"></i></div><div><div class="fact-main">{{ fill('wrapped_nights', n=d.nights) }}</div><div class="fact-sub">{{ wrapped_nights_sub }}</div></div></div>
                 {% endif %}
@@ -706,7 +716,7 @@
                 {% for op in d.top_operators %}
                 <div class="rank-item">
                     <span class="rank-n">{{ loop.index }}</span>
-                    {% if op.logo %}<img class="rank-logo" src="{{ op.logo }}" alt="">{% endif %}
+                    {% if op.logo %}<img class="rank-logo" src="{{ op.logo }}" alt=""{% if op.lighten %} data-lighten{% endif %}>{% endif %}
                     <span class="rank-name">{{ op.name }}</span>
                     <span class="rank-value">{{ fill('wrapped_trips_count', n=op.trips) }}</span>
                 </div>
@@ -808,12 +818,7 @@
         {% endif %}
 
         <section class="slide s-green reveal">
-            <div class="kicker">{{ wrapped_bookends_kicker }}</div>
-            {% if d.streak %}
-            <div class="big-number count" data-to="{{ d.streak.days }}">{{ d.streak.days }}</div>
-            <div class="unit">{{ fill('wrapped_streak', n=d.streak.days) }}</div>
-            <div class="chip"><i class="fa-solid fa-fire"></i><span data-date="{{ d.streak.streak_start.isoformat() }}"></span> → <span data-date="{{ d.streak.streak_end.isoformat() }}"></span></div>
-            {% endif %}
+            <div class="kicker">{{ wrapped_bookends_title }}</div>
             <div class="facts">
                 {% for kind, icon in [('first', 'fa-flag'), ('last', 'fa-flag-checkered')] %}
                 {% set trip = r[kind] %}
@@ -1054,6 +1059,15 @@
         }), { threshold: 0.35 });
         slides.forEach(s => observer.observe(s));
 
+        // On a dark site dark_logos.js already does this; a light-theme visitor still
+        // sees this page dark, so the logos get the same lightening here.
+        if (document.documentElement.getAttribute('data-bs-theme') !== 'dark' && window.TrainlogDarkInk) {
+            document.querySelectorAll('img[data-lighten]').forEach(img => {
+                const src = img.getAttribute('src');
+                TrainlogDarkInk.lighten(src).then(url => { if (url) img.src = url; });
+            });
+        }
+
         const strip = document.getElementById('top-trainset');
         if (strip) {
             const base = {{ static_autoversion('images/wagons')|tojson }};
@@ -1069,13 +1083,13 @@
             units.forEach(u => strip.append(wagon(u)));
             normalizeStrip(strip, { target: 40, min: 24, max: 80 });
 
-            // The intro's train is the year's most ridden set, its first few cars.
-            const head = units.slice(0, 6);
-            if (head.some(u => u.image)) {
+            // The intro's train is the year's most ridden set, whole: cutting it
+            // short drops the cab of any set drawn facing the other way.
+            if (units.some(u => u.image)) {
                 const track = document.querySelector('.track');
                 const set = document.createElement('div');
                 set.className = 'ride ride-set';
-                head.forEach(u => set.append(wagon(u)));
+                units.forEach(u => set.append(wagon(u)));
                 track.querySelector('svg.ride').replaceWith(set);
                 const fit = () => {
                     set.style.setProperty('--w', set.scrollWidth + 'px');

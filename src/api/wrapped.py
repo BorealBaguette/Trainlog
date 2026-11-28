@@ -141,7 +141,10 @@ def _persona(user, population):
     """The profile this traveller ranks highest on, and the share of travellers they beat there."""
     ranks, _ = _ranks(user, population)
     best = max(ranks, key=ranks.get)
-    return best, round(ranks[best] * 100)
+    # Rounded down, with a decimal near the top: "better than 100%" would claim
+    # first place for someone merely close to it.
+    beaten = ranks[best] * 100
+    return best, math.floor(beaten * 10) / 10 if beaten >= 99 else math.floor(beaten)
 
 
 def _population(pg, year):
@@ -304,7 +307,14 @@ def get_wrapped_data(username, year):
         operators = rows(wrapped_sql.operators)
         d["operator_count"] = operators[0].operator_count if operators else 0
         d["top_operators"] = [
-            {"name": r.name, "trips": r.trips, "logo": url_for("static", filename=r.logo) if r.logo else None}
+            {
+                "name": r.name,
+                "trips": r.trips,
+                # The page is dark whatever the theme: the admin-made dark logo when
+                # there is one, else the browser lightens the original's dark ink.
+                "logo": url_for("static", filename=r.dark_logo or r.logo) if r.logo else None,
+                "lighten": bool(r.logo and not r.dark_logo),
+            }
             for r in operators
         ]
 
