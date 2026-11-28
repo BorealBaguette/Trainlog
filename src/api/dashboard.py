@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 
 from src.currency import get_exchange_rate
 from src.api.motis import trip_runs
-from src.api.wrapped import get_wrapped_data
+from src.sql import wrapped as wrapped_sql
 from src.pg import pg_session
 from src.trips.utils import get_current_trip_id
 from src.users import Friendship, User
@@ -419,18 +419,13 @@ def dashboard_year(username):
         cutoff = datetime(selected_year, 12, 31, 23, 59, 59)
         prev_cutoff = datetime(selected_year - 1, 12, 31, 23, 59, 59)
 
-    data = get_wrapped_data(username, str(selected_year), "combined")
     user_id = get_user_id(username)
-
-    def serialize(val):
-        if isinstance(val, (datetime, date)):
-            return val.isoformat()
-        return val
-
-    def serialize_dict(d):
-        if d is None:
-            return None
-        return {k: serialize(v) for k, v in d.items()}
+    # The year's totals, counted the way Wrapped counts them.
+    with pg_session() as pg:
+        params = {"user_id": user_id, "year": selected_year}
+        totals = pg.execute(wrapped_sql.totals(), params).fetchone()
+        months = [r for r in pg.execute(wrapped_sql.calendar(), params).fetchall() if r.unit == "month"]
+    busiest = max(months, key=lambda r: r.trips, default=None)
 
     def pct_change(new_val, old_val):
         if not old_val:
@@ -984,13 +979,13 @@ def dashboard_year(username):
 
     result = {
         "year": selected_year,
-        "total_trips": data.get("total_trips"),
-        "total_km": data.get("total_km"),
-        "total_duration": data.get("total_duration"),
+        "total_trips": totals.trips,
+        "total_km": int(totals.meters / 1000),
+        "total_duration": int(totals.seconds),
         "trips_change": trips_change,
         "km_change": km_change,
-        "busiest_month": serialize_dict(data.get("busiest_month")),
-        "duration_hours": data.get("duration_hours"),
+        "busiest_month": {"month": busiest.k, "trips": busiest.trips} if busiest else None,
+        "duration_hours": round(totals.seconds / 3600),
         # Highlights
         "top_operators_alltime": [
             {"name": r.operator, "trips": r.trips, "logo": r.logo}
