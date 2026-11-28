@@ -129,6 +129,22 @@
     .rank-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
     .rank-value { font-weight: 700; color: var(--muted); white-space: nowrap; }
     .rank-logo { height: 26px; max-width: 64px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px 4px; }
+    /* One station per line: long names wrap inside themselves, not across the pair. */
+    .rank-name.route { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; text-wrap: balance; }
+    .rank-name.route i { grid-row: 1 / 3; align-self: center; color: var(--accent); }
+    .rank-item.transit { opacity: .6; }
+    .transit-tag {
+        margin-left: 8px;
+        font-size: .68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: var(--muted);
+        border: 1px solid var(--card-strong);
+        border-radius: 999px;
+        padding: 1px 7px;
+        white-space: nowrap;
+    }
     .rank-flag { width: 30px; height: 20px; border-radius: 3px; object-fit: cover; }
 
     .mode-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
@@ -311,6 +327,21 @@
 
     .info-link { color: var(--muted); opacity: .6; margin-left: 4px; text-decoration: none; }
     .info-link:hover { color: var(--text); opacity: 1; }
+    .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+    .trio div { display: flex; flex-direction: column; align-items: center; }
+    .trio b {
+        font-size: clamp(1.6rem, 7.5vw, 2.5rem);
+        font-weight: 900;
+        line-height: 1.05;
+        color: var(--accent);
+        text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .trio span { font-size: .9rem; font-weight: 700; }
+    .ranks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+    .ranks div { background: var(--card); border-radius: 12px; padding: 8px 4px; display: flex; flex-direction: column; gap: 2px; }
+    .ranks b { font-size: 1rem; color: var(--accent); white-space: nowrap; }
+    .ranks b strong { color: var(--accent); }
+    .ranks span { font-size: .62rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
     .footnote { font-size: .82rem; color: var(--muted); max-width: 420px; margin: 0; }
     .footnote i { color: var(--accent); }
 
@@ -618,6 +649,7 @@
             <div class="chips">
                 {% if d.borders %}<div class="chip"><i class="fa-solid fa-passport"></i>{{ fill('wrapped_border_crossings', n=d.borders) }}</div>{% endif %}
                 {% if d.new_countries %}<div class="chip"><i class="fa-solid fa-star"></i>{{ fill('wrapped_new_countries', n=d.new_countries|length) }}</div>{% endif %}
+                {% if d.transit_count %}<div class="chip"><i class="fa-solid fa-person-walking-luggage"></i>{{ fill('wrapped_transit_countries', n=d.transit_count) }}</div>{% endif %}
             </div>
             {% if d.new_countries and d.new_countries|length < d.country_count %}
             <div class="flags">
@@ -626,16 +658,16 @@
             {% endif %}
             <div class="rank-list">
                 {% for c in d.top_countries %}
-                <div class="rank-item">
+                <div class="rank-item {% if c.transit %}transit{% endif %}">
                     <span class="rank-n">{{ loop.index }}</span>
                     <img class="rank-flag" src="/static/images/flags/{{ c.code|lower }}.svg" alt="">
-                    <span class="rank-name" data-country="{{ c.code }}">{{ c.code }}</span>
-                    <span class="rank-value"><span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km</span>
+                    <span class="rank-name"><span data-country="{{ c.code }}">{{ c.code }}</span>{% if c.transit %}<span class="transit-tag">{{ wrapped_in_transit }}</span>{% endif %}</span>
+                    <span class="rank-value">{% if c.km %}<span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km{% else %}<i class="fa-solid fa-plane"></i>{% endif %}</span>
                 </div>
                 {% endfor %}
             </div>
-            {% if d.modes|selectattr('type', 'in', ['air', 'helicopter'])|list %}
-            <p class="footnote">{{ wrapped_ground_km_note }}</p>
+            {% if d.top_countries|selectattr('km', 'equalto', 0)|list %}
+            <p class="footnote">{{ wrapped_countries_note }}</p>
             {% endif %}
         </section>
         {% endif %}
@@ -691,7 +723,11 @@
                 {% for r in d.top_routes %}
                 <div class="rank-item">
                     <span class="rank-n">{{ loop.index }}</span>
-                    <span class="rank-name">{{ r.a }} <i class="fa-solid fa-arrow-right-arrow-left mx-1" style="color: var(--accent)"></i> {{ r.b }}</span>
+                    <span class="rank-name route">
+                        <i class="fa-solid fa-arrow-right-arrow-left fa-rotate-90"></i>
+                        <span>{{ r.a }}</span>
+                        <span>{{ r.b }}</span>
+                    </span>
                     <span class="rank-value">{{ r.trips }}×</span>
                 </div>
                 {% endfor %}
@@ -705,7 +741,7 @@
             <div class="kicker">{{ wrapped_trainset_kicker }}</div>
             {% if ts.percent is not none %}
             <div class="ring" style="--target: {{ ts.percent }}"><div class="big-number"><span class="count" data-to="{{ ts.percent }}">{{ ts.percent }}</span>%</div></div>
-            <p class="lead-text">{{ fill('wrapped_trainset_share_rail', n=ts.rail_trips) }}</p>
+            <p class="lead-text">{{ fill('wrapped_trainset_logged', n=ts.rail_trips, logged=ts.logged) }}</p>
             <p class="lead-text">{{ t['wrapped_trainset_' + ('high' if ts.percent >= 80 else 'mid' if ts.percent >= 30 else 'low')] }}</p>
             {% endif %}
             {% if ts.top %}
@@ -799,7 +835,7 @@
         <section class="slide s-amber reveal">
             <div class="kicker">{{ wrapped_delays_kicker }}</div>
             <div class="ring" style="--target: {{ dl.on_time_percent }}"><div class="big-number"><span class="count" data-to="{{ dl.on_time_percent }}">{{ dl.on_time_percent }}</span>%</div></div>
-            <p class="lead-text">{{ wrapped_on_time }}</p>
+            <p class="lead-text">{{ fill('wrapped_on_time_count', n=dl.known, on_time=dl.on_time) }}</p>
             <div class="facts">
                 {% if dl.minutes %}
                 <div class="fact"><div class="fact-icon"><i class="fa-solid fa-hourglass-end"></i></div><div class="fact-main">{{ fill('wrapped_delay_total', n=dl.minutes) }}</div></div>
@@ -823,17 +859,17 @@
         {% set c = d.community %}
         <section class="slide s-blue reveal">
             <div class="kicker">{{ wrapped_community_kicker }}</div>
-            <h2 class="headline">{{ fill('wrapped_community_title', n=c.travellers, trips=c.trips, year=d.year|string) }}</h2>
-            <div class="big-number count" style="font-size: clamp(2.6rem, 13vw, 4.5rem)" data-to="{{ c.km }}">{{ c.km }}</div>
-            <div class="unit">{{ wrapped_community_km }}</div>
+            <h2 class="headline">{{ fill('wrapped_community_headline', year=d.year|string) }}</h2>
+            <div class="trio">
+                <div><b class="compact" data-n="{{ c.travellers }}">{{ c.travellers }}</b><span>{{ fill('wrapped_people_unit', n=c.travellers) }}</span></div>
+                <div><b class="compact" data-n="{{ c.trips }}">{{ c.trips }}</b><span>{{ fill('wrapped_trips_unit', n=c.trips) }}</span></div>
+                <div><b class="compact" data-n="{{ c.km }}">{{ c.km }}</b><span>km</span></div>
+            </div>
             <div class="chip"><i class="{{ c.comparison.icon }}"></i>{{ fill(c.comparison.key, n=c.comparison.n) }}</div>
-            <div class="fact-title">{{ wrapped_your_rank }}</div>
-            <div class="grid-2">
+            <div class="fact-title">{{ wrapped_your_ranks }}</div>
+            <div class="ranks">
                 {% for m in ['km', 'trips', 'countries', 'stations'] %}
-                <div class="tile">
-                    <div class="tile-number">{{ fill('wrapped_top_percent', n=c.top[m]) }}</div>
-                    <div class="tile-label">{{ t['wrapped_rank_' + m] }}</div>
-                </div>
+                <div><b>{{ fill('wrapped_top_percent', n=c.top[m]) }}</b><span>{{ t['wrapped_rank_' + m] }}</span></div>
                 {% endfor %}
             </div>
             <div class="facts">
@@ -919,7 +955,7 @@
                             {% for m in d.modes[:5] %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
                         </div>
                         <div class="recap-flags">
-                            {% for c in d.top_countries[:4] %}<img src="/flags/{{ c.code|lower }}.svg?w=30&h=20" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
+                            {% for c in (d.top_countries|rejectattr('transit')|list)[:4] %}<img src="/flags/{{ c.code|lower }}.svg?w=30&h=20" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
                         </div>
                     </div>
                     <div class="recap-url">trainlog.me</div>
@@ -973,6 +1009,12 @@
 
         document.querySelectorAll('.num').forEach(el => { el.textContent = nf.format(Number(el.dataset.n)); });
         document.querySelectorAll('.count').forEach(el => { el.textContent = nf.format(Number(el.dataset.to)); });
+        // Short forms only where the full number is too long to take in at a glance.
+        const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
+        document.querySelectorAll('.compact').forEach(el => {
+            const n = Number(el.dataset.n);
+            el.textContent = (n >= 1e5 ? compact : nf).format(n);
+        });
         document.querySelectorAll('[data-month-short]').forEach(el => { el.textContent = monthName(el.dataset.monthShort, 'short').replace('.', ''); });
         document.querySelectorAll('[data-weekday-short]').forEach(el => { el.textContent = weekdayName(el.dataset.weekdayShort, 'short').replace('.', ''); });
         document.querySelectorAll('[data-date]').forEach(el => {

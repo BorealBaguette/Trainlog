@@ -249,6 +249,7 @@ def get_wrapped_data(username, year):
             d["delays"] = {
                 "known": t.delay_known,
                 "on_time_percent": round(t.on_time / t.delay_known * 100),
+                "on_time": t.on_time,
                 "minutes": round(t.delay_seconds / 60),
             }
 
@@ -286,7 +287,11 @@ def get_wrapped_data(username, year):
 
         countries = rows(wrapped_sql.countries)
         d["country_count"] = len(countries)
-        d["top_countries"] = [{"code": r.code, "km": round(r.meters / 1000)} for r in countries if r.meters][:5]
+        d["top_countries"] = [
+            {"code": r.code, "km": round(r.meters / 1000), "transit": not r.stopped}
+            for r in countries[:8]
+        ]
+        d["transit_count"] = sum(not r.stopped for r in countries)
         d["new_countries"] = [r.code for r in countries if r.is_new]
 
         s = rows(wrapped_sql.stations)[0]
@@ -310,6 +315,7 @@ def get_wrapped_data(username, year):
             d["trainset"] = {
                 "rail_trips": t.rail_trips,
                 "percent": round(t.trainset_trips / t.rail_trips * 100),
+                "logged": t.trainset_trips,
                 "top": None,
             }
         top_set = rows(wrapped_sql.trainset)

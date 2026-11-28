@@ -3468,9 +3468,14 @@ def vector_style(language, style):
         # external URL is blocked as mixed content on the https site, while a
         # forced https one breaks local dev. resolveBackground() makes the
         # sprite absolute against the page's own origin.
-        file_contents = file_contents.replace(
-            "{{mapPinUrl}}", url_for("static", filename="styles/vector_maps")
+        # ?absolute=1 for server-side renderers (Martin), which fetch the sprite
+        # themselves and have no page origin to resolve a relative path against.
+        sprite_base = (
+            url_for("static", filename="styles/vector_maps", _external=True, _scheme="https")
+            if request.args.get("absolute") == "1"
+            else url_for("static", filename="styles/vector_maps")
         )
+        file_contents = file_contents.replace("{{mapPinUrl}}", sprite_base)
         template_url = "https://tiles.trainlog.me/tile/streets-v2+landcover-v1.1+hillshade-v1/{x}/{y}/{z}/{language}"
         final_url = template_url.replace("{language}", language)
         file_contents = file_contents.replace("{{tileServerUrl}}", final_url)
