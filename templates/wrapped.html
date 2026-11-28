@@ -273,7 +273,8 @@
 
     .reveal > * { opacity: 0; transform: translateY(24px); transition: opacity .6s, transform .6s; }
     .reveal.in > * { opacity: 1; transform: none; }
-    {% for i in range(1, 12) %}.reveal.in > *:nth-child({{ i }}) { transition-delay: {{ (i - 1) * 0.12 }}s; }
+    {# Enough steps for the longest slide (eleven transport modes and their headings) #}
+    {% for i in range(1, 21) %}.reveal.in > *:nth-child({{ i }}) { transition-delay: {{ ((i - 1) * 0.08)|round(2) }}s; }
     {% endfor %}
     @media (prefers-reduced-motion: reduce) {
         .reveal > *, .bar-fill, .column-bar { transition: none; }
@@ -347,6 +348,15 @@
     .footnote { font-size: .82rem; color: var(--muted); max-width: 420px; margin: 0; }
     .footnote i { color: var(--accent); }
 
+    .persona-measure { width: 100%; background: var(--card); border-radius: 16px; padding: 12px 14px; text-align: left; }
+    .persona-rule { font-size: .85rem; color: var(--muted); }
+    .persona-rule i { color: var(--accent); margin-right: 6px; }
+    .persona-score { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: .9rem; }
+    .persona-score b { color: var(--accent); }
+    .persona-score small { font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .persona-bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .12); margin-top: 6px; overflow: hidden; }
+    .persona-bar div { height: 100%; border-radius: 4px; background: var(--accent); }
+    .persona-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, .5); }
     .persona-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
     .persona-cell {
         display: flex;
@@ -908,10 +918,15 @@
             <div class="persona-badge"><i class="{{ d.persona_icon }}"></i></div>
             <div class="persona-name">{{ t['wrapped_persona_' + d.persona] }}</div>
             <p class="lead-text">{{ t['wrapped_persona_' + d.persona + '_desc'] }}</p>
-            <div class="chips">
-                {% if d.persona_beaten %}<div class="chip"><i class="fa-solid fa-ranking-star"></i>{{ fill('wrapped_persona_beaten', n=d.persona_beaten) }}</div>{% endif %}
-                <div class="chip"><i class="fa-solid fa-users"></i>{{ fill('wrapped_persona_share', n=d.persona_shares[d.persona]) }}</div>
+            <div class="persona-measure">
+                <div class="persona-rule"><i class="fa-solid fa-ruler"></i>{{ t['wrapped_persona_' + d.persona + '_rule'] }}</div>
+                <div class="persona-score">
+                    <span><small>{{ wrapped_personas_you }}</small> <b data-value="{{ d.persona_value }}" data-unit="{{ d.persona_unit }}"></b></span>
+                    <span>{{ fill('wrapped_persona_beaten', n=d.persona_beaten) }}</span>
+                </div>
+                <div class="persona-bar"><div style="width: {{ d.persona_beaten }}%"></div></div>
             </div>
+            <div class="chip"><i class="fa-solid fa-users"></i>{{ fill('wrapped_persona_share', n=d.persona_shares[d.persona]) }}</div>
             <div class="fact-title">
                 {{ wrapped_persona_others }}
                 <a class="info-link" href="{{ url_for('wrapped.wrapped_personas', username=d.username, year=d.year) }}" title="{{ wrapped_persona_info }}" aria-label="{{ wrapped_persona_info }}"><i class="fa-solid fa-circle-info"></i></a>
@@ -1025,6 +1040,9 @@
         });
 
         document.querySelectorAll('.num').forEach(el => { el.textContent = nf.format(Number(el.dataset.n)); });
+        const share = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+        const formatValue = { share: v => share.format(v), km: v => nf.format(Math.round(v)) + ' km', count: v => nf.format(v) };
+        document.querySelectorAll('[data-unit]').forEach(el => { el.textContent = formatValue[el.dataset.unit](Number(el.dataset.value)); });
         document.querySelectorAll('.count').forEach(el => { el.textContent = nf.format(Number(el.dataset.to)); });
         // Short forms only where the full number is too long to take in at a glance.
         const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });

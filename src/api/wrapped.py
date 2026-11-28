@@ -343,6 +343,11 @@ def get_wrapped_data(username, year):
         population = _population(pg, year)
         me = _features(rows(wrapped_sql.population)[0])
         d["persona"], d["persona_beaten"] = _persona(me, population)
+        # What the profile measures, for this traveller: shown beside the rank so
+        # "better than X%" says better at what.
+        _, balance = _ranks(me, population)
+        d["persona_value"] = balance if d["persona"] == "wanderer" else PERSONA_TRAITS[d["persona"]](me)
+        d["persona_unit"] = TRAIT_UNITS[d["persona"]]
         d["persona_shares"] = _persona_shares(population)
 
         d["community"] = None
