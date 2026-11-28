@@ -1,36 +1,25 @@
-WITH base_filter AS (
-    SELECT *, COALESCE(utc_start_datetime, start_datetime) AS filtered_datetime
-    FROM trips
-    WHERE (:tripType = 'combined' OR trip_type = :tripType)
-    AND user_id = :user_id
-    AND EXTRACT(YEAR FROM COALESCE(utc_start_datetime, start_datetime))::text = :year
-    AND is_project = false
-    AND COALESCE(utc_start_datetime, start_datetime) < NOW()
-    AND countries IS NOT NULL
-),
-country_data AS (
-    SELECT 
-        key AS country_code,
+{{ base }}
+, per_country AS (
+    SELECT
+        key AS code,
         trip_id,
-        CASE 
+        filtered_datetime >= make_date(:year, 1, 1) AS in_year,
+        -- A flight still counts as a visit, but its distance is only split between its two ends.
+        CASE
+            WHEN trip_type IN ('air', 'helicopter') THEN 0
             WHEN jsonb_typeof(value) = 'number' THEN value::numeric
-            ELSE (value->>'elec')::numeric + COALESCE((value->>'nonelec')::numeric, 0)
-        END AS country_km
-    FROM base_filter,
-    LATERAL jsonb_each(countries::jsonb)
-    WHERE key != 'UN'
-),
-country_totals AS (
-    SELECT 
-        country_code,
-        COUNT(DISTINCT trip_id) AS trips,
-        SUM(country_km) AS total_km
-    FROM country_data
-    GROUP BY country_code
-    ORDER BY total_km DESC, trips DESC
+            ELSE COALESCE((value->>'elec')::numeric, 0) + COALESCE((value->>'nonelec')::numeric, 0)
+        END AS meters
+    FROM all_trips, LATERAL jsonb_each(NULLIF(countries, '')::jsonb)
+    WHERE key <> 'UN'
+    AND filtered_datetime < make_date(:year + 1, 1, 1)
 )
-SELECT 
-    country_code,
-    trips,
-    total_km
-FROM country_totals
+SELECT
+    code,
+    COUNT(DISTINCT trip_id) FILTER (WHERE in_year) AS trips,
+    COALESCE(SUM(meters) FILTER (WHERE in_year), 0) AS meters,
+    bool_and(in_year) AS is_new
+FROM per_country
+GROUP BY code
+HAVING bool_or(in_year)
+ORDER BY meters DESC, trips DESC

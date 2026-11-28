@@ -3478,6 +3478,10 @@ def vector_style(language, style):
         file_contents = file_contents.replace("{{ormTilesUrl}}", openrailwaymap.tiles_url())
         vectorStyle = json.loads(file_contents)
 
+    # ?labels=0: the bare map, for pictures where the routes are the point (Wrapped).
+    if request.args.get("labels") == "0":
+        vectorStyle["layers"] = [l for l in vectorStyle["layers"] if l.get("type") != "symbol"]
+
     # Return as proper JSON response
     return jsonify(vectorStyle)
 

@@ -1,26 +1,23 @@
-import logging
-from flask import Blueprint, render_template, session
+import json
+import math
+import time
+from bisect import bisect_left, bisect_right
+from collections import Counter
 from datetime import datetime
 
+from flask import Blueprint, abort, render_template, send_file, session, url_for
+from markupsafe import Markup
+
+from src.api.stats import get_distinct_stat_years
+from src.api.trainset import public_trainset_info
 from src.pg import pg_session
 from src.sql import wrapped as wrapped_sql
-from src.utils import lang, get_user_id, login_required
-from src.api.stats import fetch_stats, get_distinct_stat_years
-
-logger = logging.getLogger(__name__)
+from src.trip_types import TRIP_TYPES, icon_for
+from src.users import User
+from src.utils import get_user_id, lang, login_required
+from src.wrapped_map import render_year_map
 
 wrapped_blueprint = Blueprint("wrapped", __name__)
-
-DAY_NAMES = {
-    0: "Sunday", 1: "Monday", 2: "Tuesday", 3: "Wednesday",
-    4: "Thursday", 5: "Friday", 6: "Saturday"
-}
-
-MONTH_NAMES = {
-    1: "January", 2: "February", 3: "March", 4: "April",
-    5: "May", 6: "June", 7: "July", 8: "August",
-    9: "September", 10: "October", 11: "November", 12: "December"
-}
 
 # Distance comparisons in km.
 # `key` maps to a lang JSON key so names can be translated.
@@ -48,311 +45,405 @@ DURATION_COMPARISONS = [
     {"key": "durComp_bear_hibernation", "h": 3600,  "icon": "fa-solid fa-paw"},
 ]
 
+# Shown as the persona's badge; the name and blurb are lang keys
+# wrapped_persona_<key> and wrapped_persona_<key>_desc.
+PERSONA_ICONS = {
+    "trainspotter": "fa-solid fa-binoculars",
+    "border_hopper": "fa-solid fa-passport",
+    "night_owl": "fa-solid fa-moon",
+    "commuter": "fa-solid fa-repeat",
+    "city_hopper": "fa-solid fa-city",
+    "long_hauler": "fa-solid fa-route",
+    "explorer": "fa-solid fa-compass",
+    "early_bird": "fa-solid fa-mug-hot",
+    "jet_setter": "fa-solid fa-plane-departure",
+    "wanderer": "fa-solid fa-shapes",
+}
 
-def get_wrapped_data(username, year, trip_type="combined"):
-    """Fetch all data needed for the wrapped page."""
-    user_id = get_user_id(username)
-    prev_year = str(int(year) - 1)
-    
-    wrapped = {
-        "year": year,
-        "username": username,
-        "trip_type": trip_type,
+# What each persona measures, from a traveller's population.sql row. A traveller gets
+# the trait where they rank highest among everyone, so the personas spread across the
+# community instead of piling onto whichever fixed threshold is easiest to reach.
+PERSONA_TRAITS = {
+    "trainspotter": lambda u: u["trainset_trips"] / u["rail_trips"] if u["rail_trips"] >= 3 else 0,
+    "border_hopper": lambda u: u["countries"],
+    "night_owl": lambda u: u["night_trips"] / u["trips"],
+    "commuter": lambda u: u["top_route"] / u["trips"],
+    "city_hopper": lambda u: u["urban_trips"] / u["trips"],
+    "long_hauler": lambda u: (u["km"] - u["air_km"]) / u["trips"],
+    "explorer": lambda u: u["stations"],
+    "early_bird": lambda u: u["early_trips"] / u["trips"],
+    "jet_setter": lambda u: u["air_km"] / u["km"] if u["km"] else 0,
+}
+
+# How each trait's value reads on the explanation page.
+TRAIT_UNITS = {
+    "trainspotter": "share", "border_hopper": "count", "night_owl": "share",
+    "commuter": "share", "city_hopper": "share", "long_hauler": "km",
+    "explorer": "count", "early_bird": "share", "jet_setter": "share",
+    "wanderer": "share",
+}
+
+COMMUNITY_METRICS = ("km", "trips", "countries", "stations")
+
+# Ranking every traveller is a scan of the whole year, so each worker keeps it a while.
+POPULATION_TTL = 6 * 3600
+_populations = {}
+
+MAX_STRIP_UNITS = 14
+
+
+def _comparisons(value, table, field):
+    """The biggest yardstick the value beats, as a multiple, and the next one up as a share."""
+    out = []
+    beaten = [c for c in table if value >= c[field]]
+    if beaten:
+        ratio = value / beaten[-1][field]
+        out.append({**beaten[-1], "n": round(ratio, 1) if ratio < 10 else round(ratio)})
+    ahead = [c for c in table if value < c[field]]
+    if ahead:
+        out.append({**ahead[0], "key": ahead[0]["key"] + "_pct",
+                    "n": max(1, round(value / ahead[0][field] * 100))})
+    return out
+
+
+def _trip(row):
+    return {
+        "origin": row.origin_station,
+        "destination": row.destination_station,
+        "km": round(row.trip_length / 1000, 1),
+        "seconds": int(row.duration or 0),
+        "delay_min": round((row.arrival_delay or 0) / 60),
+        "date": row.local_datetime,
     }
-    
-    with pg_session() as pg:
-        # Get totals for the year
-        totals = pg.execute(
-            wrapped_sql.totals(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if totals:
-            wrapped["total_trips"] = int(totals.total_trips or 0)
-            wrapped["total_km"] = int((totals.total_km or 0) / 1000)
-            wrapped["total_duration"] = int(totals.total_duration or 0)
-            wrapped["total_co2"] = int(totals.total_co2 or 0)
-        else:
-            wrapped["total_trips"] = 0
-            wrapped["total_km"] = 0
-            wrapped["total_duration"] = 0
-            wrapped["total_co2"] = 0
-        
-        # Get previous year for comparison
-        prev_totals = pg.execute(
-            wrapped_sql.previous_year_totals(),
-            {"user_id": user_id, "tripType": trip_type, "prev_year": prev_year}
-        ).fetchone()
-        
-        if prev_totals and prev_totals.total_trips > 0:
-            wrapped["prev_trips"] = int(prev_totals.total_trips)
-            wrapped["prev_km"] = int((prev_totals.total_km or 0) / 1000)
-            wrapped["trips_change"] = round(
-                ((wrapped["total_trips"] - wrapped["prev_trips"]) / wrapped["prev_trips"]) * 100
-            )
-            wrapped["km_change"] = round(
-                ((wrapped["total_km"] - wrapped["prev_km"]) / wrapped["prev_km"]) * 100
-            ) if wrapped["prev_km"] > 0 else None
-        else:
-            wrapped["prev_trips"] = 0
-            wrapped["prev_km"] = 0
-            wrapped["trips_change"] = None
-            wrapped["km_change"] = None
-        
-        # Get longest trip
-        longest = pg.execute(
-            wrapped_sql.longest_trip(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if longest and longest.trip_length:
-            wrapped["longest_trip"] = {
-                "origin": longest.origin_station or "Unknown",
-                "destination": longest.destination_station or "Unknown",
-                "km": int(longest.trip_length / 1000),
-                "duration": int(longest.trip_duration or 0),
-            }
-        else:
-            wrapped["longest_trip"] = None
-        
-        # Get fastest trip
-        fastest = pg.execute(
-            wrapped_sql.fastest_trip(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if fastest and fastest.avg_speed_kmh:
-            wrapped["fastest_trip"] = {
-                "origin": fastest.origin_station or "Unknown",
-                "destination": fastest.destination_station or "Unknown",
-                "km": int(fastest.trip_length / 1000),
-                "speed": int(fastest.avg_speed_kmh),
-            }
-        else:
-            wrapped["fastest_trip"] = None
-        
-        # Get busiest month
-        busiest = pg.execute(
-            wrapped_sql.monthly_breakdown(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if busiest and busiest.month:
-            wrapped["busiest_month"] = {
-                "month": busiest.month,
-                "trips": int(busiest.trips),
-            }
-        else:
-            wrapped["busiest_month"] = None
-        
-        # Get favorite day of week
-        day_result = pg.execute(
-            wrapped_sql.day_of_week(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if day_result and day_result.day_of_week is not None:
-            wrapped["favorite_day"] = {
-                "day": day_result.day_of_week,
-                "trips": int(day_result.trips),
-            }
-        else:
-            wrapped["favorite_day"] = None
-        
-        # Get time of day breakdown
-        time_results = pg.execute(
-            wrapped_sql.time_of_day(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchall()
-        
-        if time_results:
-            time_breakdown = {row.time_category: int(row.trips) for row in time_results}
-            total_time_trips = sum(time_breakdown.values())
-            wrapped["time_of_day"] = {
-                "breakdown": time_breakdown,
-                "favorite": max(time_breakdown, key=time_breakdown.get) if time_breakdown else None,
-                "favorite_percent": round((max(time_breakdown.values()) / total_time_trips) * 100) if total_time_trips > 0 else 0
-            }
-        else:
-            wrapped["time_of_day"] = None
-        
-        # Get first and last trip
-        first_last = pg.execute(
-            wrapped_sql.first_last_trip(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchall()
-        
-        wrapped["first_trip"] = None
-        wrapped["last_trip"] = None
-        for row in first_last:
-            trip_data = {
-                "origin": row.origin_station or "Unknown",
-                "destination": row.destination_station or "Unknown",
-                "date": row.filtered_datetime,
-            }
-            if row.trip_type == "first":
-                wrapped["first_trip"] = trip_data
-            else:
-                wrapped["last_trip"] = trip_data
-        
-        # Get unique stations count
-        stations_result = pg.execute(
-            wrapped_sql.unique_stations(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        wrapped["unique_stations"] = int(stations_result.unique_stations) if stations_result else 0
-        
-        # Get longest streak
-        streak_result = pg.execute(
-            wrapped_sql.streak(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if streak_result and streak_result.streak_length > 1:
-            wrapped["streak"] = {
-                "days": int(streak_result.streak_length),
-                "start": streak_result.streak_start,
-                "end": streak_result.streak_end,
-            }
-        else:
-            wrapped["streak"] = None
-        
-        # Get averages
-        avg_result = pg.execute(
-            wrapped_sql.averages(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if avg_result:
-            wrapped["avg_trip_km"] = int((avg_result.avg_trip_length or 0) / 1000)
-            wrapped["avg_trip_duration"] = int(avg_result.avg_trip_duration or 0)
-            wrapped["days_traveled"] = int(avg_result.days_traveled or 0)
-        else:
-            wrapped["avg_trip_km"] = 0
-            wrapped["avg_trip_duration"] = 0
-            wrapped["days_traveled"] = 0
-        
-        # Get percentile ranking
-        percentile_result = pg.execute(
-            wrapped_sql.percentile(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        print(percentile_result)
-        if percentile_result and percentile_result.total_users > 1:
-            km_percentile = float(percentile_result.km_percentile)
-            trips_percentile = float(percentile_result.trips_percentile)
 
-            wrapped["percentile"] = {
-                "km": round(km_percentile, 2) if km_percentile > 98 else int(round(km_percentile)),
-                "trips": round(trips_percentile, 2) if trips_percentile > 98 else int(round(trips_percentile)),
-                "total_users": int(percentile_result.total_users),
-            }
-        else:
-            wrapped["percentile"] = None
-    
-        # Get countries data directly
-        countries_result = pg.execute(
-            wrapped_sql.countries(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchall()
-        
-        wrapped["top_countries"] = []
-        for row in countries_result[:5]:
-            wrapped["top_countries"].append({
-                "code": row.country_code,
-                "km": int(row.total_km / 1000),
-                "trips": int(row.trips)
-            })
-        wrapped["country_count"] = len(countries_result)
-        
-        # Get border crossings
-        crossings_result = pg.execute(
-            wrapped_sql.border_crossings(),
-            {"user_id": user_id, "tripType": trip_type, "year": year}
-        ).fetchone()
-        
-        if crossings_result and crossings_result.total_border_crossings:
-            wrapped["border_crossings"] = int(crossings_result.total_border_crossings)
-        else:
-            wrapped["border_crossings"] = 0
-    
-    # Use existing fetch_stats for operators, routes, material — ask for those
-    # three only, each unused dataset is another full pass over the trips.
-    stats = fetch_stats(
-        username, trip_type, year, datasets=("operators", "routes", "material")
+
+def _features(row):
+    return {k: float(v) if k != "user_id" else v for k, v in row._mapping.items()}
+
+
+def _ranks(user, population):
+    """Per profile, the share of travellers strictly behind this one.
+
+    The All-Rounder's measure is the average of the nine others, ranked like them:
+    being evenly strong everywhere is a profile too, not what is left over.
+    """
+    traits = population["traits"]
+    ranks = {
+        key: bisect_left(traits[key], trait(user)) / len(traits[key])
+        for key, trait in PERSONA_TRAITS.items()
+    }
+    balance = sum(ranks.values()) / len(ranks)
+    ranks["wanderer"] = bisect_left(population["balance"], balance) / len(population["balance"])
+    return ranks, balance
+
+
+def _persona(user, population):
+    """The profile this traveller ranks highest on, and the share of travellers they beat there."""
+    ranks, _ = _ranks(user, population)
+    best = max(ranks, key=ranks.get)
+    return best, round(ranks[best] * 100)
+
+
+def _population(pg, year):
+    cached = _populations.get(year)
+    if cached and time.monotonic() - cached["at"] < POPULATION_TTL:
+        return cached
+    users = [_features(r) for r in pg.execute(wrapped_sql.population(), {"year": year, "user_id": None}).fetchall()]
+    traits = {key: sorted(trait(u) for u in users) for key, trait in PERSONA_TRAITS.items()}
+    balance = sorted(
+        sum(bisect_left(traits[k], t(u)) / len(users) for k, t in PERSONA_TRAITS.items()) / len(PERSONA_TRAITS)
+        for u in users
     )
-    
-    # Top 5 operators
-    operators = stats.get("operators", [])
-    wrapped["top_operators"] = [
-        {"name": op["operator"], "trips": int(op.get("pastTrips", 0))}
-        for op in operators[:5]
-        if op.get("operator")
-    ]
-    
-    # Top 3 routes
-    routes = stats.get("routes", [])
-    wrapped["top_routes"] = []
-    for r in routes[:3]:
-        try:
-            import json
-            route_parts = json.loads(r["route"])
-            route_str = " → ".join(route_parts)
-        except:
-            route_str = r.get("route", "Unknown")
-        wrapped["top_routes"].append({
-            "name": route_str,
-            "count": int(r.get("count", 0))
-        })
-    
-    # Top 3 material/train types
-    material = stats.get("material", [])
-    wrapped["top_material"] = [
-        {"name": m["material"], "trips": int(m.get("pastTrips", 0))}
-        for m in material[:3]
-        if m.get("material")
-    ]
-    
-    # Fun calculations
-    wrapped["duration_hours"] = round(wrapped["total_duration"] / 3600)
-    wrapped["duration_days"] = round(wrapped["total_duration"] / 86400, 1)
-    
-    
-    # Calculate what percent of the year they traveled
-    if wrapped["days_traveled"] > 0:
-        wrapped["year_percent"] = round((wrapped["total_duration"] / (365 * 86400)) * 100, 1)
-    else:
-        wrapped["year_percent"] = 0
-    
-    return wrapped
+    personas = Counter(_persona(u, {"traits": traits, "balance": balance})[0] for u in users)
+    cached = _populations[year] = {
+        "at": time.monotonic(),
+        "users": len(users),
+        "trips": sum(u["trips"] for u in users),
+        "km": sum(u["km"] for u in users),
+        "traits": traits,
+        "balance": balance,
+        "metrics": {m: sorted(u[m] for u in users) for m in COMMUNITY_METRICS},
+        "persona_shares": {key: personas[key] / max(len(users), 1) * 100 for key in PERSONA_ICONS},
+        "busiest_day": pg.execute(wrapped_sql.busiest_day(), {"year": year}).fetchone(),
+    }
+    return cached
+
+
+def _trait_stats(population, me):
+    """Per profile: this traveller's value and rank, and the community's yardsticks.
+
+    `beaten` is computed exactly as _persona does, so the page explains the real pick.
+    """
+    ranks, balance = _ranks(me, population) if me else ({}, None)
+    stats = {}
+    for key in PERSONA_ICONS:
+        values = population["balance"] if key == "wanderer" else population["traits"][key]
+        mine = balance if key == "wanderer" else PERSONA_TRAITS[key](me) if me else None
+        stats[key] = {
+            "unit": TRAIT_UNITS[key],
+            "mine": mine,
+            "beaten": ranks[key] * 100 if me else None,
+            "median": values[len(values) // 2],
+            "top10": values[min(len(values) - 1, int(len(values) * 0.9))],
+            "record": values[-1],
+        }
+    return stats
+
+
+def _persona_shares(population):
+    return {key: _share(share) for key, share in population["persona_shares"].items()}
+
+
+def _top_percent(values, value):
+    top = (len(values) - bisect_right(values, value) + 1) / len(values) * 100
+    return round(top, 1) if top < 1 else math.ceil(top)
+
+
+def _share(percent):
+    return round(percent, 1) if percent < 10 else round(percent)
+
+
+def get_wrapped_data(username, year):
+    user_id = get_user_id(username)
+    params = {"user_id": user_id, "year": year}
+
+    with pg_session() as pg:
+        def rows(query, **extra):
+            return pg.execute(query(), {**params, **extra}).fetchall()
+
+        t = rows(wrapped_sql.totals)[0]
+        d = {"year": year, "username": username, "trips": t.trips}
+        if not t.trips:
+            return d
+
+        km = t.meters / 1000
+        d.update(
+            km=round(km),
+            hours=round(t.seconds / 3600),
+            full_days=round(t.seconds / 86400, 1),
+            year_percent=round(t.seconds / (365 * 86400) * 100, 1),
+            travel_days=t.travel_days,
+            avg_km=round(km / t.trips),
+            co2=round(t.co2),
+            co2_per_km=round(t.co2 * 1000 / km) if km else 0,
+            air_co2_percent=round(t.air_co2 / t.co2 * 100) if t.co2 else 0,
+            nights=t.nights,
+            borders=t.borders,
+            lifetime_percent=round(t.meters / t.lifetime_meters * 100) if t.lifetime_meters else 100,
+            distance_comparisons=_comparisons(km, DISTANCE_COMPARISONS, "km"),
+            # The one yardstick everybody gets, for the share card.
+            earth=(
+                {"key": "distComp_earth_circumference", "n": round(km / 40075, 1)}
+                if km >= 40075
+                else {"key": "distComp_earth_circumference_pct", "n": max(1, round(km / 40075 * 100))}
+            ),
+            duration_comparisons=_comparisons(t.seconds / 3600, DURATION_COMPARISONS, "h"),
+        )
+
+        prev = rows(wrapped_sql.totals, year=year - 1)[0]
+        d["trips_change"] = round((t.trips - prev.trips) / prev.trips * 100) if prev.trips else None
+        d["km_change"] = round((t.meters - prev.meters) / prev.meters * 100) if prev.meters else None
+
+        d["delays"] = None
+        if t.delay_known >= 5:
+            d["delays"] = {
+                "known": t.delay_known,
+                "on_time_percent": round(t.on_time / t.delay_known * 100),
+                "minutes": round(t.delay_seconds / 60),
+            }
+
+        d["modes"] = [
+            {
+                "type": r.trip_type,
+                "trips": r.trips,
+                "km": round(r.meters / 1000),
+                "icon": icon_for(r.trip_type),
+                "colour": (TRIP_TYPES.get(r.trip_type) or {}).get("colour") or "#e94560",
+            }
+            for r in rows(wrapped_sql.modes)
+        ]
+
+        records = {r.kind: _trip(r) for r in rows(wrapped_sql.records)}
+        fastest = records.get("fastest")
+        if fastest:
+            fastest["speed"] = round(fastest["km"] / (fastest["seconds"] / 3600))
+        d["records"] = records
+
+        months, weekdays = [0] * 12, [0] * 7
+        for r in rows(wrapped_sql.calendar):
+            (months if r.unit == "month" else weekdays)[r.k - 1] = r.trips
+        d["months"] = months
+        d["weekdays"] = weekdays
+        d["busiest_month"] = months.index(max(months)) + 1
+        d["favourite_weekday"] = weekdays.index(max(weekdays)) + 1
+
+        tod = {r.time_category: r.trips for r in rows(wrapped_sql.time_of_day)}
+        d["time_of_day"] = tod
+        d["favourite_time"] = max(tod, key=tod.get) if tod else None
+
+        streak = rows(wrapped_sql.streak)
+        d["streak"] = streak[0] if streak and streak[0].days > 1 else None
+
+        countries = rows(wrapped_sql.countries)
+        d["country_count"] = len(countries)
+        d["top_countries"] = [{"code": r.code, "km": round(r.meters / 1000)} for r in countries if r.meters][:5]
+        d["new_countries"] = [r.code for r in countries if r.is_new]
+
+        s = rows(wrapped_sql.stations)[0]
+        d["stations"] = s.stations
+        d["new_stations"] = s.new_stations
+
+        extremes = {r.kind: r for r in rows(wrapped_sql.extremes)}
+        d["extremes"] = extremes if len(extremes) == 2 and extremes["north"].lat - extremes["south"].lat >= 0.5 else None
+
+        operators = rows(wrapped_sql.operators)
+        d["operator_count"] = operators[0].operator_count if operators else 0
+        d["top_operators"] = [
+            {"name": r.name, "trips": r.trips, "logo": url_for("static", filename=r.logo) if r.logo else None}
+            for r in operators
+        ]
+
+        d["top_routes"] = [{"a": r.a, "b": r.b, "trips": r.trips} for r in rows(wrapped_sql.routes)]
+
+        d["trainset"] = None
+        if t.rail_trips:
+            d["trainset"] = {
+                "rail_trips": t.rail_trips,
+                "percent": round(t.trainset_trips / t.rail_trips * 100),
+                "top": None,
+            }
+        top_set = rows(wrapped_sql.trainset)
+        if top_set:
+            info = public_trainset_info(pg, top_set[0].value, username)
+            if info:
+                d["trainset"] = d["trainset"] or {"rail_trips": 0, "percent": None}
+                d["trainset"]["sets"] = top_set[0].sets
+                d["trainset"]["top"] = {
+                    "label": info["label"],
+                    "trips": top_set[0].trips,
+                    "units": info["units"][:MAX_STRIP_UNITS],
+                }
+
+        population = _population(pg, year)
+        me = _features(rows(wrapped_sql.population)[0])
+        d["persona"], d["persona_beaten"] = _persona(me, population)
+        d["persona_shares"] = _persona_shares(population)
+
+        d["community"] = None
+        if population["users"] > 1:
+            metrics = population["metrics"]
+            median = {m: metrics[m][len(metrics[m]) // 2] for m in ("km", "trips")}
+            busiest = population["busiest_day"]
+            d["community"] = {
+                "travellers": population["users"],
+                "trips": population["trips"],
+                "km": round(population["km"]),
+                "comparison": _comparisons(population["km"], DISTANCE_COMPARISONS, "km")[0],
+                "top": {m: _top_percent(metrics[m], me[m]) for m in COMMUNITY_METRICS},
+                "median_km": round(median["km"]),
+                "median_trips": round(median["trips"]),
+                "times_median": round(me["km"] / median["km"], 1) if median["km"] else None,
+                "km_share": round(me["km"] / population["km"] * 100, 2) if population["km"] else 0,
+                "busiest_day": {"date": busiest.day, "trips": busiest.trips} if busiest else None,
+            }
+
+    user = User.query.filter_by(username=username).first()
+    d["first_year"] = bool(user and user.creation_date and user.creation_date.year == year)
+    d["persona_icon"] = PERSONA_ICONS[d["persona"]]
+    d["persona_icons"] = PERSONA_ICONS
+    return d
+
+
+def _translations(userinfo):
+    return {**lang["en"], **lang.get(userinfo.get("lang", "en"), {})}
 
 
 @wrapped_blueprint.route("/u/<username>/wrapped")
-@wrapped_blueprint.route("/u/<username>/wrapped/<year>")
+@wrapped_blueprint.route("/u/<username>/wrapped/<int:year>")
 @login_required
 def wrapped(username, year=None):
-    """Render the wrapped page for a user."""
+    now = datetime.now()
     if year is None:
-        # "Wrapped" year: switches on Nov 26 (Dec → next year's wrapped)
-        now = datetime.now()
-        year = str(now.year if (now.month, now.day) >= (11, 26) else now.year - 1)
-    
-    # Check if year has data
-    available_years = get_distinct_stat_years(username, "combined")
+        # The new year's Wrapped opens on Nov 26; until then it is last year's.
+        year = now.year if (now.month, now.day) >= (11, 26) else now.year - 1
 
-    
-    data = get_wrapped_data(username, year, "combined")
-    
     userinfo = session.get("userinfo", {})
-    lang_dict = lang.get(userinfo.get("lang", "en"), {})
-    
+    translations = _translations(userinfo)
+
+    def fill(key, n=None, **values):
+        """A translated phrase with {n} and other placeholders filled in the browser,
+        which picks the plural form and formats the numbers for the locale."""
+        return Markup('<span class="fill" data-forms="{}" data-values="{}"></span>').format(
+            json.dumps(translations[key]), json.dumps({"n": n, **values}, default=str)
+        )
+
+    years = sorted(
+        {int(y) for y in get_distinct_stat_years(username, "combined") if y and int(y) <= now.year},
+        reverse=True,
+    )
+
     return render_template(
         "wrapped.html",
-        title=f"{lang_dict.get('about_explore_wrapped_h', lang['en']['about_explore_wrapped_h'])} {year}",
-        data=data,
-        available_years=available_years,
-        **lang_dict,
-        **userinfo,
+        **{
+            **translations,
+            **userinfo,
+            "title": f"{translations['about_explore_wrapped_h']} {year}",
+            "data": get_wrapped_data(username, year),
+            "available_years": years,
+            "fill": fill,
+            "t": translations,
+        },
     )
+
+
+@wrapped_blueprint.route("/u/<username>/wrapped/<int:year>/personas")
+@login_required
+def wrapped_personas(username, year):
+    """Every travel profile, what puts a traveller in it, and where this one stands on each."""
+    with pg_session() as pg:
+        population = _population(pg, year)
+        row = pg.execute(
+            wrapped_sql.population(), {"user_id": get_user_id(username), "year": year}
+        ).fetchone()
+    me = _features(row) if row else None
+    persona = stats = None
+    order = list(PERSONA_ICONS)
+    if population["users"]:
+        stats = _trait_stats(population, me)
+        if me:
+            persona = _persona(me, population)[0]
+            # Strongest first. The sort is stable, so ties keep the order _persona
+            # breaks them in, and the first card is the profile it would pick.
+            order = sorted(PERSONA_ICONS, key=lambda k: -stats[k]["beaten"])
+
+    userinfo = session.get("userinfo", {})
+    translations = _translations(userinfo)
+    return render_template(
+        "wrapped_personas.html",
+        **{
+            **translations,
+            **userinfo,
+            "title": translations["wrapped_personas_title"],
+            "t": translations,
+            "username": username,
+            "year": year,
+            "persona": persona,
+            "order": order,
+            "icons": PERSONA_ICONS,
+            "stats": stats,
+            "shares": _persona_shares(population) if population["users"] else None,
+        },
+    )
+
+
+@wrapped_blueprint.route("/u/<username>/wrapped/<int:year>/map.png")
+@login_required
+def wrapped_map(username, year):
+    with pg_session() as pg:
+        rows = pg.execute(
+            wrapped_sql.map_lines(), {"user_id": get_user_id(username), "year": year}
+        ).fetchall()
+    path = render_year_map([(r.trip_type, json.loads(r.geojson)) for r in rows])
+    if path is None:
+        abort(404)
+    return send_file(path, mimetype="image/png", max_age=24 * 3600)

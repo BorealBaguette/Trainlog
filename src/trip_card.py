@@ -359,7 +359,7 @@ def _inverse_mercator_y(y):
     return math.degrees(2 * math.atan(math.exp(math.radians(y))) - math.pi / 2)
 
 
-def _camera(parts):
+def _camera(parts, width=WIDTH, height=MAP_HEIGHT):
     """The camera to ask Martin for, as "lon,lat,zoom".
 
     Not the bbox form: Martin renders the largest box of the requested aspect
@@ -378,8 +378,8 @@ def _camera(parts):
     centre_lat = _inverse_mercator_y((min_y + max_y) / 2)
 
     zoom = min(
-        math.log2(WIDTH / TILE_SIZE * 360 / span_x),
-        math.log2(MAP_HEIGHT / TILE_SIZE * 360 / span_y),
+        math.log2(width / TILE_SIZE * 360 / span_x),
+        math.log2(height / TILE_SIZE * 360 / span_y),
         MAX_ZOOM,
     )
     # The centre is returned unwrapped as well: pin placement has to measure

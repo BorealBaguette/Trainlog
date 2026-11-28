@@ -20,3 +20,5 @@ styles:
     # Written by the style-init container on every start. Must be a file:
     # Martin rejects http:// entries in `sources` ("is not a file").
     dark: /styles/dark.json
+    # The same without labels, for the Wrapped share card's map.
+    dark-plain: /styles/dark-plain.json

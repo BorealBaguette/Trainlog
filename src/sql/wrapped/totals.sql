@@ -1,31 +1,27 @@
-WITH base_filter AS (
-    SELECT *, COALESCE(utc_start_datetime, start_datetime) AS filtered_datetime
-    FROM trips
-    WHERE (:tripType = 'combined' OR trip_type = :tripType)
-    AND user_id = :user_id
-    AND EXTRACT(YEAR FROM COALESCE(utc_start_datetime, start_datetime))::text = :year
-    AND is_project = false
-)
-SELECT 
-    COUNT(*) AS total_trips,
-    COALESCE(SUM(trip_length), 0) AS total_km,
-    COALESCE(SUM(
-        CASE
-            WHEN COALESCE(
-                EXTRACT(EPOCH FROM (utc_end_datetime - utc_start_datetime)),
-                manual_trip_duration,
-                estimated_trip_duration,
-                0
-            ) BETWEEN 0 AND (10 * 24 * 60 * 60)
-            THEN COALESCE(
-                EXTRACT(EPOCH FROM (utc_end_datetime - utc_start_datetime)),
-                manual_trip_duration,
-                estimated_trip_duration,
-                0
-            )
-            ELSE 0
-        END
-    ), 0) AS total_duration,
-    COALESCE(SUM(carbon), 0) AS total_co2
+{{ base }}
+SELECT
+    COUNT(*) AS trips,
+    COALESCE(SUM(trip_length), 0) AS meters,
+    COALESCE(SUM(duration), 0) AS seconds,
+    COALESCE(SUM(carbon), 0) AS co2,
+    COALESCE(SUM(carbon) FILTER (WHERE trip_type IN ('air', 'helicopter')), 0) AS air_co2,
+    COUNT(DISTINCT local_datetime::date) AS travel_days,
+    COUNT(*) FILTER (WHERE trip_type IN ('train', 'tram', 'metro', 'funicular', 'rail')) AS rail_trips,
+    COUNT(*) FILTER (
+        WHERE trip_type IN ('train', 'tram', 'metro', 'funicular', 'rail')
+        AND COALESCE(material_type_advanced, '') <> ''
+    ) AS trainset_trips,
+    COUNT(*) FILTER (
+        WHERE trip_type NOT IN ('air', 'helicopter')
+        AND end_datetime::date > start_datetime::date
+        AND duration >= 4 * 3600
+    ) AS nights,
+    COUNT(arrival_delay) AS delay_known,
+    COUNT(*) FILTER (WHERE arrival_delay <= 5 * 60) AS on_time,
+    COALESCE(SUM(arrival_delay) FILTER (WHERE arrival_delay > 0), 0) AS delay_seconds,
+    -- How many times a border was crossed, on the ground: a flight's countries are just its two ends.
+    COALESCE(SUM(GREATEST((
+        SELECT COUNT(*) FROM jsonb_object_keys(NULLIF(countries, '')::jsonb) AS k WHERE k <> 'UN'
+    ) - 1, 0)) FILTER (WHERE trip_type NOT IN ('air', 'helicopter')), 0) AS borders,
+    (SELECT COALESCE(SUM(trip_length), 0) FROM all_trips) AS lifetime_meters
 FROM base_filter
-WHERE filtered_datetime < NOW()

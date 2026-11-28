@@ -41,6 +41,8 @@ services:
       -fsS --retry 3 --retry-delay 2
       -o /styles/dark.json
       https://trainlog.me/getVectorStyle/en/trainlog-dark.json
+      -o /styles/dark-plain.json
+      https://trainlog.me/getVectorStyle/en/trainlog-dark.json?labels=0
     volumes:
       - styles:/styles
     restart: "no"

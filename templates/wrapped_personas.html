@@ -1,0 +1,125 @@
+{% extends "bootstrap/layout.html" %}
+{% block content %}
+
+<style>
+    .personas-body {
+        --ink: #0d0b1f;
+        --accent: #b388ff;
+        --muted: rgba(255, 255, 255, .72);
+        --card: rgba(255, 255, 255, .08);
+        min-height: 100vh;
+        color: #fff;
+        background:
+            radial-gradient(circle at 15% 0, color-mix(in srgb, var(--accent) 35%, transparent), transparent 40%),
+            radial-gradient(circle at 90% 60%, rgba(225, 29, 116, .35), transparent 45%),
+            var(--ink);
+        padding: 32px 16px 56px;
+    }
+    .personas-body * { box-sizing: border-box; }
+    .personas { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .personas h1 { font-size: clamp(1.7rem, 6vw, 2.3rem); font-weight: 800; margin: 0; }
+    .personas .intro { color: var(--muted); margin: 0; }
+    .back { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .back:hover { color: #fff; }
+    .persona {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        background: var(--card);
+        border-radius: 16px;
+        padding: 14px 16px;
+    }
+    .persona > div:last-child { flex: 1; min-width: 0; }
+    .persona.mine { background: color-mix(in srgb, var(--accent) 22%, transparent); outline: 2px solid var(--accent); }
+    .badge {
+        flex-shrink: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 1.3rem;
+        color: var(--ink);
+        background: conic-gradient(from 200deg, var(--accent), #e11d74, var(--accent));
+    }
+    .persona h2 { font-size: 1.15rem; font-weight: 800; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+    .persona h2 small { font-size: .8rem; font-weight: 600; color: var(--muted); }
+    .yours { font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; background: var(--accent); color: var(--ink); border-radius: 999px; padding: 2px 8px; }
+    .persona p { margin: 4px 0 0; color: var(--muted); }
+    .rule { margin-top: 8px !important; color: #fff !important; font-size: .92rem; }
+    .rule i { color: var(--accent); margin-right: 6px; }
+    .rank { margin-top: 10px; font-size: .85rem; }
+    .rank-bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .12); margin-top: 4px; overflow: hidden; }
+    .rank-bar div { height: 100%; border-radius: 4px; background: var(--accent); }
+    .rank-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, .5); }
+    .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .figures div { background: rgba(0, 0, 0, .2); border-radius: 8px; padding: 6px 4px; text-align: center; }
+    .figures b { display: block; font-size: .95rem; margin-top: 2px; }
+    .figures span { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    .figures .me { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+</style>
+
+<div class="personas-body">
+    <div class="personas">
+        <a class="back" href="{{ url_for('wrapped.wrapped', username=username, year=year) }}"><i class="fa-solid fa-arrow-left"></i> {{ t['wrapped_personas_back'] }}</a>
+        <h1>{{ t['wrapped_personas_title'] }} {{ year }}</h1>
+        <p class="intro">{{ t['wrapped_personas_intro'] }}</p>
+        {% if persona %}<p class="intro">{{ t['wrapped_personas_order'] }}</p>{% endif %}
+
+        {% for key in order %}
+        {% set s = stats[key] if stats and key in stats else None %}
+        <div class="persona {% if key == persona %}mine{% endif %}">
+            <div class="badge"><i class="{{ icons[key] }}"></i></div>
+            <div>
+                <h2>
+                    {{ t['wrapped_persona_' + key] }}
+                    {% if key == persona %}<span class="yours">{{ t['wrapped_personas_yours'] }}</span>{% endif %}
+                    {% if shares %}<small data-share="{{ shares[key] }}"></small>{% endif %}
+                </h2>
+                <p>{{ t['wrapped_persona_' + key + '_desc'] }}</p>
+                <p class="rule"><i class="fa-solid fa-ruler"></i>{{ t['wrapped_persona_' + key + '_rule'] }}</p>
+                {% if s %}
+                {% if s.beaten is not none %}
+                <div class="rank">
+                    <span data-ahead="{{ s.beaten|round(1) }}"></span>
+                    <div class="rank-bar"><div style="width: {{ s.beaten }}%"></div></div>
+                </div>
+                {% endif %}
+                <div class="figures">
+                    {% if s.mine is not none %}<div class="me"><span>{{ t['wrapped_personas_you'] }}</span><b data-value="{{ s.mine }}" data-unit="{{ s.unit }}"></b></div>{% endif %}
+                    <div><span>{{ t['wrapped_personas_median'] }}</span><b data-value="{{ s.median }}" data-unit="{{ s.unit }}"></b></div>
+                    <div><span>{{ t['wrapped_personas_top10'] }}</span><b data-value="{{ s.top10 }}" data-unit="{{ s.unit }}"></b></div>
+                    <div><span>{{ t['wrapped_personas_record'] }}</span><b data-value="{{ s.record }}" data-unit="{{ s.unit }}"></b></div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    (function () {
+        const locale = document.documentElement.lang || 'en';
+        const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+        const share = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+        const shareText = {{ t['wrapped_persona_share']|tojson }};
+        const aheadText = {{ t['wrapped_persona_beaten']|tojson }};
+        const format = {
+            share: v => share.format(v),
+            km: v => number.format(Math.round(v)) + ' km',
+            count: v => number.format(v),
+        };
+        document.querySelectorAll('[data-share]').forEach(el => {
+            el.textContent = shareText.replace('{n}', number.format(Number(el.dataset.share)));
+        });
+        document.querySelectorAll('[data-ahead]').forEach(el => {
+            el.textContent = aheadText.replace('{n}', number.format(Number(el.dataset.ahead)));
+        });
+        document.querySelectorAll('[data-value]').forEach(el => {
+            el.textContent = format[el.dataset.unit](Number(el.dataset.value));
+        });
+    })();
+</script>
+
+{% endblock %}

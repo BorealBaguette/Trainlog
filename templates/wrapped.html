@@ -1,1114 +1,1110 @@
 {% extends "bootstrap/layout.html" %}
 {% block content %}
+{% set d = data %}
 
 <style>
-    :root {
-        --primary: #1a1a2e;
-        --accent: #e94560;
-        --accent2: #0f3460;
-        --light: #f1f1f1;
-    }
-    
+    html { scroll-snap-type: y proximity; }
+
     .wrapped-body {
-        background: var(--primary);
-        color: white;
+        --ink: #0d0b1f;
+        --text: #fff;
+        --muted: rgba(255, 255, 255, 0.72);
+        --card: rgba(255, 255, 255, 0.09);
+        --card-strong: rgba(255, 255, 255, 0.16);
+        --accent: #ff4d6d;
+        background: var(--ink);
+        color: var(--text);
         min-height: 100vh;
+        overflow-x: clip;
     }
-    
-    .wrapped-container {
-        max-width: 530px;
-        margin: 0 auto;
-        padding-bottom: 50px;
-    }
-    
+
+    .wrapped-body *, .wrapped-body *::before, .wrapped-body *::after { box-sizing: border-box; }
+    .wrapped-container { max-width: 560px; margin: 0 auto; }
+
     .slide {
-        min-height: 100vh;
+        --accent: #ff4d6d;
+        --glow: #5b2be0;
+        min-height: 100svh;
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        padding: 40px 20px;
+        gap: 14px;
+        padding: 72px 20px 56px;
         text-align: center;
         position: relative;
+        scroll-snap-align: start;
+        background:
+            radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--accent) 45%, transparent) 0, transparent 45%),
+            radial-gradient(circle at 90% 85%, color-mix(in srgb, var(--glow) 60%, transparent) 0, transparent 50%),
+            var(--ink);
     }
-    
-    .slide-intro { background: linear-gradient(135deg, var(--primary) 0%, var(--accent2) 100%); }
-    .slide-stats { background: linear-gradient(135deg, var(--accent2) 0%, var(--primary) 100%); }
-    .slide-top { background: linear-gradient(135deg, #16213e 0%, var(--accent) 100%); }
-    .slide-final { background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%); }
-    .slide-alt { background: linear-gradient(135deg, #0f3460 0%, #16213e 100%); }
-    .slide-highlight { background: linear-gradient(135deg, #e94560 0%, #0f3460 100%); }
-    
-    .year-badge {
-        font-size: 1.2rem;
-        background: var(--accent);
-        padding: 8px 24px;
-        border-radius: 30px;
-        margin-bottom: 20px;
-        display: inline-block;
-    }
-    
-    .big-number {
-        font-size: 4.5rem;
-        font-weight: 800;
-        line-height: 1;
-        margin: 20px 0;
-        background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
-    
-    .medium-number {
-        font-size: 3.5rem;
-        font-weight: 800;
-        line-height: 1;
-        margin: 15px 0;
-        text-transform:capitalize;
-    }
-    
-    .stat-label {
-        font-size: 1.5rem;
-        opacity: 0.9;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-    }
-    
-    .stat-card {
-        background: rgba(255,255,255,0.1);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        padding: 30px;
-        margin: 15px 0;
-        width: 100%;
-        max-width: 350px;
-    }
-    
-    .stat-card-number { font-size: 3rem; font-weight: 700; }
-    .stat-card-label { font-size: 1rem; opacity: 0.8; }
-    
-    .top-list {
-        text-align: left;
-        width: 100%;
-        max-width: 350px;
-    }
-    
-    .top-item {
-        display: flex;
-        align-items: center;
-        background: rgba(255,255,255,0.1);
-        border-radius: 12px;
-        padding: 15px 20px;
-        margin: 10px 0;
-    }
-    
-    .top-rank {
-        font-size: 1.5rem;
-        font-weight: 800;
-        color: var(--accent);
-        width: 40px;
-    }
-    
-    .top-name { flex: 1; font-size: 1.1rem; }
-    .top-value { font-weight: 600; opacity: 0.9; }
-    
-    .fun-fact {
-        background: rgba(255,255,255,0.15);
-        border-radius: 16px;
-        padding: 25px;
-        margin: 20px 0;
-        max-width: 350px;
-        width: 100%;
-    }
-    
-    .fun-fact-icon i { font-size: 2.5rem; margin-bottom: 10px; }
-    
-    .fun-fact-small {
-        background: rgba(255,255,255,0.1);
-        border-radius: 12px;
-        padding: 15px 20px;
-        margin: 10px 0;
-        max-width: 350px;
-        width: 100%;
-        text-align: left;
-        display: flex;
-        align-items: center;
-        gap: 15px;
-    }
-    
-    .fun-fact-small .icon i {
-        font-size: 2rem;
-    }
-    
-    .comparison {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        margin-top: 10px;
-        font-size: 1.1rem;
-    }
-    
-    .comparison-up { color: #4ade80; }
-    .comparison-down { color: #f87171; }
-    
-    .divider {
-        width: 60px;
-        height: 4px;
-        background: var(--accent);
-        border-radius: 2px;
-        margin: 30px auto;
-    }
-    
-    .section-title {
-        font-size: 1.2rem;
-        text-transform: uppercase;
+    .s-pink   { --accent: #ff4d6d; --glow: #5b2be0; }
+    .s-amber  { --accent: #ffb703; --glow: #d9480f; }
+    .s-teal   { --accent: #2ec4b6; --glow: #1d4ed8; }
+    .s-violet { --accent: #b388ff; --glow: #e11d74; }
+    .s-blue   { --accent: #4cc9f0; --glow: #4361ee; }
+    .s-green  { --accent: #80ed99; --glow: #0f766e; }
+
+    .kicker {
+        font-size: 0.85rem;
+        font-weight: 700;
         letter-spacing: 3px;
-        opacity: 0.7;
-        margin-bottom: 10px;
+        text-transform: uppercase;
+        color: var(--accent);
     }
-    
-    .flag { font-size: 1.5rem; margin-right: 10px; }
-    .flagPNG {vertical-align: 0px;}
-    .logo-text {
-        background: rgba(255, 255, 255, 0.95);
-        padding: 12px 16px;
-        border-radius: 16px;
+    .headline { font-size: clamp(1.6rem, 6vw, 2.3rem); font-weight: 800; line-height: 1.15; margin: 0; }
+    .headline::first-letter, .lead-text::first-letter { text-transform: uppercase; }
+    .lead-text { font-size: 1.1rem; color: var(--muted); max-width: 420px; margin: 0; }
+    .lead-text strong, .headline strong { color: var(--text); }
+
+    .big-number {
+        font-size: clamp(3.5rem, 18vw, 6rem);
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -2px;
+        color: var(--accent);
+        text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+    .unit { font-size: 1.3rem; font-weight: 700; margin-top: -6px; }
+
+    .chip {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.50);
-        margin-bottom: 15px;
+        gap: 8px;
+        background: var(--card);
+        border: 1px solid var(--card-strong);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.95rem;
     }
+    .chip i { color: var(--accent); }
+    .chip.up i { color: #80ed99; }
+    .chip.down i { color: #ffb4a2; }
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
-    .logo-text img {
-        height: 100px;
-        width: auto;
-        display: block;
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .tile { background: var(--card); border-radius: 16px; padding: 16px 10px; }
+    .tile-number { font-size: 1.9rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+    .tile-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+    .fact {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        background: var(--card);
+        border-radius: 16px;
+        padding: 14px 16px;
+        text-align: left;
     }
-    
-    .scroll-hint {
-        position: absolute;
-        bottom: 30px;
-        animation: bounce 2s infinite;
-    }
-    
-    @keyframes bounce {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(10px); }
-    }
-    
-    .stats-grid {
+    .fact-icon {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 15px;
-        width: 100%;
-        max-width: 350px;
+        place-items: center;
+        background: color-mix(in srgb, var(--accent) 25%, transparent);
+        color: var(--accent);
+        font-size: 1.2rem;
     }
-    
-    .stats-grid .stat-card { margin: 0; padding: 20px; }
-    .stats-grid .stat-card-number { font-size: 2rem; }
-    
-    /* Shareable Recap Card */
-    .recap-card {
-        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-        border-radius: 24px;
-        padding: 30px;
-        width: 100%;
-        max-width: 450px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-        position: relative;
-        overflow: hidden;
+    .fact-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .fact-main { font-size: 1.25rem; font-weight: 800; }
+    .fact-sub { font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+    .facts { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+    .rank-list { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .rank-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--card);
+        border-radius: 14px;
+        padding: 10px 14px;
+        text-align: left;
     }
-    
-    .recap-card::before {
-        content: '';
+    .rank-item:first-child { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+    .rank-n { font-weight: 900; color: var(--accent); width: 18px; }
+    .rank-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+    .rank-value { font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .rank-logo { height: 26px; max-width: 64px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px 4px; }
+    .rank-flag { width: 30px; height: 20px; border-radius: 3px; object-fit: cover; }
+
+    .mode-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+    .mode-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--mode);
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .mode-body { flex: 1; min-width: 0; }
+    .mode-label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+    .mode-label span:last-child { color: var(--muted); white-space: nowrap; }
+    .bar { height: 10px; border-radius: 5px; background: var(--card); overflow: hidden; margin-top: 4px; }
+    .bar-fill {
+        height: 100%;
+        width: 0;
+        border-radius: 5px;
+        background: var(--mode, var(--accent));
+        transition: width 1.1s cubic-bezier(.2, .8, .2, 1);
+    }
+    .in .bar-fill { width: var(--w); }
+
+    .columns { display: flex; align-items: flex-end; gap: 4px; height: 130px; width: 100%; }
+    .column { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .column-bar {
+        width: 100%;
+        height: 0;
+        background: var(--card-strong);
+        border-radius: 6px 6px 2px 2px;
+        transition: height 1s cubic-bezier(.2, .8, .2, 1);
+    }
+    .in .column-bar { height: var(--h); }
+    .column.top .column-bar { background: var(--accent); }
+    .column-label { font-size: 0.7rem; color: var(--muted); text-transform: capitalize; }
+
+    .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+    .time-block { background: var(--card); border-radius: 14px; padding: 14px 6px; }
+    .time-block.active { background: var(--accent); color: var(--ink); }
+    .time-block i { font-size: 1.4rem; }
+    .time-block .tod-count { font-weight: 800; font-size: 1.2rem; }
+    .time-block .label { font-size: 0.68rem; text-transform: uppercase; opacity: 0.8; }
+
+    .flags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .flags img { width: 36px; height: 24px; border-radius: 4px; object-fit: cover; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+
+    .ring {
+        --p: 0;
+        width: 190px;
+        height: 190px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background:
+            radial-gradient(closest-side, var(--ink) 78%, transparent 79%),
+            conic-gradient(var(--accent) calc(var(--p) * 1%), var(--card-strong) 0);
+        transition: --p 1.2s;
+    }
+    .ring .big-number { font-size: 3.4rem; letter-spacing: -1px; }
+    @property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+    .ring { --p: 0; }
+    .in .ring { --p: var(--target); }
+
+    .strip-frame {
+        width: 100%;
+        overflow-x: auto;
+        background: rgba(0, 0, 0, 0.35);
+        border-radius: 14px;
+        padding: 16px 10px 0;
+    }
+    .strip { display: inline-flex; align-items: flex-end; min-width: 100%; justify-content: center; }
+    .strip img { display: block; }
+    .rails { height: 6px; margin: 0 -10px; background: repeating-linear-gradient(90deg, #8d99ae 0 10px, transparent 10px 16px); opacity: .6; }
+
+    .persona-badge {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 3.6rem;
+        color: var(--ink);
+        background: conic-gradient(from 200deg, var(--accent), var(--glow), var(--accent));
+        box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 60%, transparent);
+        animation: float 4s ease-in-out infinite;
+    }
+    .persona-name { font-size: clamp(2rem, 9vw, 3rem); font-weight: 900; line-height: 1.05; }
+    @keyframes float { 50% { transform: translateY(-10px) rotate(-3deg); } }
+
+    .logo-text img { height: 64px; }
+    .year-badge {
+        font-weight: 900;
+        letter-spacing: 4px;
+        background: var(--accent);
+        color: var(--ink);
+        padding: 8px 22px;
+        border-radius: 999px;
+    }
+    .track { position: relative; width: min(320px, 80vw); height: 34px; margin-top: 10px; overflow: hidden; }
+    .track::after {
+        content: "";
         position: absolute;
-        top: 0;
         left: 0;
         right: 0;
         bottom: 0;
-        background-image: url("/static/images/logo_square.png");
-        background-size: 60px 60px;
-        background-repeat: repeat;
-        opacity: 0.03;
+        height: 6px;
+        background: repeating-linear-gradient(90deg, rgba(255,255,255,.5) 0 8px, transparent 8px 14px);
+    }
+    /* Right to left: trainset drawings face left, head first, so they ride as drawn. */
+    .track .ride { position: absolute; bottom: 6px; --w: 96px; animation: ride var(--dur, 5s) linear infinite; }
+    .track svg.ride { width: 96px; transform: scaleX(-1); }
+    .track .ride-set { display: flex; align-items: flex-end; }
+    .track .ride-set img { display: block; }
+    .track .body { fill: var(--accent); }
+    .track .glass { fill: var(--ink); opacity: .8; }
+    .track .wheel { fill: #fff; }
+    @keyframes ride { from { left: 100%; } to { left: calc(-1 * var(--w)); } }
+    .scroll-hint { position: absolute; bottom: 24px; opacity: .6; animation: bob 1.6s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(8px); } }
+
+    .reveal > * { opacity: 0; transform: translateY(24px); transition: opacity .6s, transform .6s; }
+    .reveal.in > * { opacity: 1; transform: none; }
+    {% for i in range(1, 12) %}.reveal.in > *:nth-child({{ i }}) { transition-delay: {{ (i - 1) * 0.12 }}s; }
+    {% endfor %}
+    @media (prefers-reduced-motion: reduce) {
+        .reveal > *, .bar-fill, .column-bar { transition: none; }
+        .track .ride, .persona-badge, .scroll-hint { animation: none; }
+    }
+
+    .wr-top {
+        position: sticky;
+        top: 12px;
+        height: 0;
+        overflow: visible;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 16px;
+        z-index: 1000;
         pointer-events: none;
     }
-    
-    .recap-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-        position: relative;
-        z-index: 1;
-    }
-    
-    .recap-logo {
-        height: 50px;
-        width: auto;
-    }
-    
-    .recap-year-badge {
-        background: var(--accent);
-        color: white;
-        font-size: 1.5rem;
-        font-weight: 800;
-        padding: 8px 20px;
-        border-radius: 20px;
-    }
-    
-    .recap-username {
-        font-size: 1.4rem;
-        font-weight: 600;
-        margin-bottom: 25px;
-        opacity: 0.9;
-        position: relative;
-        z-index: 1;
-    }
-    
-    .recap-main-stats {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 25px;
-        position: relative;
-        z-index: 1;
-    }
-    
-    .recap-stat-big {
-        text-align: center;
-        flex: 1;
-        background: linear-gradient(180deg, rgba(233, 69, 96, 0.3) 0%, rgba(233, 69, 96, 0.1) 100%);
-        border-radius: 12px;
-        padding: 15px 10px;
-        margin: 0 5px;
-    }
-    
-    .recap-stat-big .recap-number {
-        display: block;
-        font-size: clamp(1.2rem, 5.5vw, 2.2rem);
-        font-weight: 600;
-        color: white;
-        line-height: 1.2;
-    }
-    
-    .recap-stat-big .recap-label {
-        display: block;
-        font-size: 0.75rem;
-        opacity: 0.7;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-top: 5px;
-    }
-    
-    .recap-secondary-stats {
-        display: flex;
-        justify-content: space-around;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        padding: 15px;
-        margin-bottom: 20px;
-        position: relative;
-        z-index: 1;
-    }
-    
-    .recap-stat-small {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.85rem;
-        opacity: 0.9;
-    }
-    
-    .recap-stat-small i {
-        color: var(--accent);
-    }
-    
-    .recap-countries {
-        display: flex;
-        justify-content: center;
-        gap: 10px;
-        margin-bottom: 20px;
-        position: relative;
-        z-index: 1;
-    }
-    
-    .recap-flag {
-        width: 36px;
-        height: 24px;
-        border-radius: 4px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    }
-    
-    .recap-footer {
-        text-align: center;
-        font-size: 0.9rem;
-        opacity: 0.5;
-        position: relative;
-        z-index: 1;
-    }
-    
-    .share-button {
-        margin-top: 25px;
-        background: var(--accent);
-        color: white;
+    .wr-top > * { pointer-events: auto; height: fit-content; }
+    .back-link { color: #fff; font-size: 1.4rem; opacity: .75; }
+    .back-link:hover { color: #fff; opacity: 1; }
+    .year-select {
+        background: rgba(255, 255, 255, .15);
+        color: #fff;
         border: none;
-        padding: 15px 30px;
-        border-radius: 30px;
-        font-size: 1rem;
-        font-weight: 600;
-        cursor: pointer;
+        padding: 6px 14px;
+        border-radius: 999px;
+    }
+    .year-select option { color: #000; }
+    .dots {
+        position: fixed;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        z-index: 1000;
+    }
+    .dots button { width: 8px; height: 8px; border-radius: 50%; border: none; padding: 0; background: rgba(255,255,255,.3); }
+    .dots button.on { background: #fff; height: 20px; border-radius: 4px; }
+    @media (max-width: 600px) { .dots { display: none; } }
+
+    .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .confetti i {
+        position: absolute;
+        top: -20px;
+        width: 8px;
+        height: 14px;
+        border-radius: 2px;
+        animation: fall linear infinite;
+    }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+    .info-link { color: var(--muted); opacity: .6; margin-left: 4px; text-decoration: none; }
+    .info-link:hover { color: var(--text); opacity: 1; }
+    .footnote { font-size: .82rem; color: var(--muted); max-width: 420px; margin: 0; }
+    .footnote i { color: var(--accent); }
+
+    .persona-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
+    .persona-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 2px;
+        border-radius: 12px;
+        background: var(--card);
+        opacity: .6;
+        font-size: .62rem;
+        line-height: 1.15;
+    }
+    .persona-cell i { font-size: 1.1rem; color: var(--accent); margin-bottom: 2px; }
+    .persona-cell small { color: var(--muted); font-size: .6rem; }
+    .persona-cell.mine { opacity: 1; background: color-mix(in srgb, var(--accent) 30%, transparent); outline: 2px solid var(--accent); }
+
+    /* A 9:16 story: sized from the wrapper's width so it exports the same on any screen. */
+    .recap-wrap { width: min(360px, 100%); container-type: inline-size; }
+    .recap-card {
+        font-size: calc(100cqw / 22.5);
+        aspect-ratio: 9 / 16;
+        position: relative;
+        overflow: hidden;
+        border-radius: 1.4em;
+        padding: 1.2em 1.2em 1em;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: .6em;
+        text-align: left;
+        color: #fff;
+        background:
+            radial-gradient(circle at 0 0, rgba(255, 77, 109, .6), transparent 55%),
+            radial-gradient(circle at 100% 60%, rgba(91, 43, 224, .75), transparent 55%),
+            radial-gradient(circle at 20% 100%, rgba(255, 183, 3, .35), transparent 45%),
+            #120f2b;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+    }
+    .recap-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: url("{{ static_autoversion('images/logo_square.png') }}");
+        background-size: 3.4em 3.4em;
+        opacity: .05;
+        pointer-events: none;
+    }
+    .recap-card > * { position: relative; }
+    .recap-header { display: flex; justify-content: space-between; align-items: center; }
+    .recap-logo { height: 2em; }
+    .recap-sticker {
+        font-weight: 900;
+        letter-spacing: .12em;
+        font-size: .85em;
+        background: #ffb703;
+        color: #120f2b;
+        padding: .35em .9em;
+        border-radius: .5em;
+        transform: rotate(4deg);
+        box-shadow: 0 .3em 1em rgba(0, 0, 0, .35);
+    }
+    /* The photos come drawn, frame and tilt included (src/wrapped_map.py). */
+    .recap-map { position: relative; aspect-ratio: 6 / 5; margin: 0 -.4em; }
+    .recap-map img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    /* No map (Martin down, nothing routed): the year, big, in its place. */
+    .recap-map span { display: none; }
+    .recap-map.empty img { display: none; }
+    .recap-map.empty span {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        font-size: 5em;
+        font-weight: 900;
+        color: rgba(255, 255, 255, .12);
+    }
+    .recap-who { display: flex; align-items: center; gap: .7em; }
+    .recap-badge {
+        width: 2.6em;
+        height: 2.6em;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 1em;
+        color: #120f2b;
+        background: linear-gradient(135deg, #ff4d6d, #ffb703);
+        flex-shrink: 0;
+    }
+    .recap-user { font-size: 1.25em; font-weight: 800; line-height: 1.1; }
+    .recap-persona { color: #ffb703; font-weight: 700; font-size: .9em; }
+    .recap-hero { display: flex; align-items: baseline; gap: .3em; line-height: .9; }
+    .recap-hero b { font-size: 3.6em; font-weight: 900; letter-spacing: -.03em; color: #ff4d6d; }
+    .recap-hero span { font-size: 1.5em; font-weight: 800; }
+    .recap-earth { font-size: .85em; font-weight: 600; opacity: .9; margin-top: .3em; }
+    .recap-earth i { color: #4cc9f0; }
+    .recap-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5em; }
+    .recap-stats div { background: rgba(255, 255, 255, .1); border-radius: .7em; padding: .5em .4em; text-align: center; }
+    .recap-stats b { display: block; font-size: 1.45em; line-height: 1.15; }
+    .recap-stats span { font-size: .62em; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+    .recap-line { display: flex; flex-wrap: wrap; gap: .3em .9em; font-size: .78em; opacity: .9; }
+    .recap-line i { color: #ff4d6d; margin-right: .3em; }
+    .recap-footer { display: flex; justify-content: space-between; align-items: center; }
+    .recap-modes { display: flex; gap: .35em; }
+    .recap-modes span { width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; font-size: .78em; color: #fff; }
+    .recap-flags { display: flex; gap: .3em; }
+    .recap-flags img { width: 1.7em; height: 1.15em; border-radius: .2em; object-fit: cover; }
+    .recap-url { font-size: .75em; opacity: .6; text-align: center; letter-spacing: .1em; }
+
+    .share-button {
+        background: var(--accent);
+        color: var(--ink);
+        border: none;
+        padding: 14px 28px;
+        border-radius: 999px;
+        font-weight: 800;
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        transition: transform 0.2s, box-shadow 0.2s;
+        transition: transform .2s;
     }
-    
-    .share-button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
-    }
-    
-    .year-selector {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 1000;
-    }
-    
-    .year-selector select {
-        background: rgba(255,255,255,0.2);
-        color: white;
-        border: none;
-        padding: 8px 16px;
-        border-radius: 20px;
-        font-size: 1rem;
-    }
-    
-    .no-data {
-        text-align: center;
-        padding: 100px 20px;
-        color: white;
-    }
-    
-    .back-link {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 1000;
-        color: white;
-        text-decoration: none;
-        font-size: 1.5rem;
-        opacity: 0.7;
-    }
-    
-    .back-link:hover {
-        opacity: 1;
-        color: white;
-    }
-    
-    .percentile-bar {
-        width: 100%;
-        max-width: 300px;
-        height: 20px;
-        background: rgba(255,255,255,0.2);
-        border-radius: 10px;
-        overflow: hidden;
-        margin: 15px 0;
-    }
-    
-    .percentile-fill {
-        height: 100%;
-        background: linear-gradient(90deg, var(--accent) 0%, #4ade80 100%);
-        border-radius: 10px;
-        transition: width 1s ease-out;
-    }
-    
-    .time-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
-        width: 100%;
-        max-width: 350px;
-    }
-    
-    .time-block {
-        background: rgba(255,255,255,0.1);
-        border-radius: 10px;
-        padding: 15px 10px;
-        text-align: center;
-    }
-    
-    .time-block.active {
-        background: var(--accent);
-    }
-    
-    .time-block .icon i { font-size: 1.5rem; margin-bottom: 5px; }
-    .time-block .count { font-weight: 700; font-size: 1.2rem; }
-    .time-block .label { font-size: 0.7rem; opacity: 0.8; text-transform: uppercase; }
+    .share-button:hover { transform: translateY(-2px); }
 </style>
 
 <div class="wrapped-body">
-    <a href="{{ url_for('stats', username=data.username, tripType='combined') }}" class="back-link">
-        <i class="fa-solid fa-arrow-left"></i>
-    </a>
-    {% if data.total_trips > 0 %}
-    
+    <div class="wr-top">
+        <a href="{{ url_for('stats', username=d.username, tripType='combined') }}" class="back-link" aria-label="Back">
+            <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        {% if available_years|length > 1 %}
+        <select class="year-select" onchange="location.href = '{{ url_for('wrapped.wrapped', username=d.username) }}/' + this.value">
+            {% for y in available_years %}
+            <option value="{{ y }}" {% if y == d.year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+    </div>
+
+    {% if d.trips > 0 %}
     <div class="wrapped-container">
-        
-        <!-- Intro Slide -->
-        <div class="slide slide-intro">
-            <div class="logo-text">
-                <img
-                    src="{{ static_autoversion('images/logo.png') }}"
-                    alt="Trainlog"
-                >
-            </div>
-            <div class="year-badge">{{ wrapped_title or "WRAPPED" }} {{ data.year }}</div>
-            <h1 style="font-size: 2.5rem; margin: 20px 0;">
-                {{ wrapped_your_year or "Your Year" }}<br>
-                {{ wrapped_in_travel or "in Travel" }}
-            </h1>
-            <p style="opacity: 0.8; max-width: 300px;">
-                {{ wrapped_intro or "Let's look back at all the journeys you've taken in" }} {{ data.year }}.
-            </p>
-            <div class="scroll-hint">
-                <i class="fas fa-chevron-down fa-2x" style="opacity: 0.5;"></i>
-            </div>
-        </div>
-        
-        <!-- Total Trips -->
-        <div class="slide slide-stats">
-            <div class="section-title">{{ wrapped_this_year or "This year you took" }}</div>
-            <div class="big-number">{{ "{:,}".format(data.total_trips) }}</div>
-            <div class="stat-label">{{ wrapped_trips or "Trips" }}</div>
-            {% if data.trips_change is not none %}
-            <div class="comparison {% if data.trips_change >= 0 %}comparison-up{% else %}comparison-down{% endif %}">
-                <i class="fas fa-arrow-{% if data.trips_change >= 0 %}up{% else %}down{% endif %}"></i>
-                <span>
-                    {{ data.trips_change|abs }}%
-                    {% if data.trips_change >= 0 %}
-                        {{ wrapped_more_than or "more than" }}
-                    {% else %}
-                        {{ wrapped_less_than or "less than" }}
-                    {% endif %}
-                    {{ data.year|int - 1 }}
-                </span>
-            </div>
+
+        <section class="slide s-pink reveal">
+            <div class="logo-text"><img src="{{ static_autoversion('images/logo_white.png') }}" alt="Trainlog"></div>
+            <div class="year-badge">{{ wrapped_title }} {{ d.year }}</div>
+            <h1 class="headline">{{ fill('wrapped_intro_title', year=d.year|string) }}</h1>
+            <p class="lead-text">{{ fill('wrapped_intro_text', name=d.username) }}</p>
+            {% if d.first_year %}
+            <div class="chip"><i class="fa-solid fa-champagne-glasses"></i>{{ wrapped_first_year }}</div>
             {% endif %}
-        </div>
-        
-        <!-- Distance -->
-        <div class="slide slide-top">
-            <div class="section-title">{{ wrapped_you_traveled or "You traveled" }}</div>
-            <div class="big-number">{{ "{:,}".format(data.total_km) }}</div>
-            <div class="stat-label">{{ wrapped_kilometers or "Kilometers" }}</div>
-            
-            {% if data.distance_comparisons %}
-            <div style="margin-top: 30px;">
-                {% set icon_map = {
-                    '🌍': 'fa-solid fa-earth-europe',
-                    '🗺️': 'fa-solid fa-map',
-                    '✈️': 'fa-solid fa-plane',
-                    '🚗': 'fa-solid fa-car',
-                    '🚆': 'fa-solid fa-train'
-                } %}
-                {% for comp in data.distance_comparisons[:2] %}
-                <div class="fun-fact-small">
-                    <span class="icon">
-                        <i class="{{ icon_map.get(comp.emoji, 'fa-solid fa-location-dot') }}"></i>
-                    </span>
-                    <span>
-                        {% if comp.percent %}
-                            <strong>{{ comp.percent }}%</strong> {{ wrapped_of or "of" }} {{ comp.name }}
-                        {% else %}
-                            <strong>{{ comp.times }}×</strong> {{ comp.name }}
-                        {% endif %}
-                    </span>
-                </div>
-                {% endfor %}
+            <div class="track">
+                <svg class="ride" viewBox="0 0 132 24" aria-hidden="true">
+                    <rect class="body" x="0" y="3" width="38" height="16" rx="3"/>
+                    <rect class="body" x="42" y="3" width="38" height="16" rx="3"/>
+                    <path class="body" d="M84 3 h26 q16 1 21 14 v2 h-47 z"/>
+                    <rect class="glass" x="4" y="6" width="30" height="5" rx="1.5"/>
+                    <rect class="glass" x="46" y="6" width="30" height="5" rx="1.5"/>
+                    <rect class="glass" x="88" y="6" width="18" height="5" rx="1.5"/>
+                    <path class="glass" d="M110 6 q9 1 13 7 h-13 z"/>
+                    <g class="wheel">
+                        <circle cx="8" cy="21" r="2.5"/><circle cx="30" cy="21" r="2.5"/>
+                        <circle cx="50" cy="21" r="2.5"/><circle cx="72" cy="21" r="2.5"/>
+                        <circle cx="92" cy="21" r="2.5"/><circle cx="120" cy="21" r="2.5"/>
+                    </g>
+                </svg>
             </div>
-            {% endif %}
-        </div>
-        
-        <!-- Duration & Days -->
-        <div class="slide slide-stats">
-            <div class="section-title">{{ wrapped_time_traveling or "Time on the move" }}</div>
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-card-number">{{ "{:,}".format(data.duration_hours) }}</div>
-                    <div class="stat-card-label">{{ wrapped_hours or "Hours" }}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-card-number">{{ data.duration_days }}</div>
-                    <div class="stat-card-label">{{ wrapped_days or "Days" }}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-card-number">{{ data.days_traveled }}</div>
-                    <div class="stat-card-label">{{ wrapped_travel_days or "Travel days" }}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-card-number">{{ data.year_percent }}%</div>
-                    <div class="stat-card-label">{{ wrapped_of_year or "of the year" }}</div>
-                </div>
-            </div>
-        </div>
-        <!-- Averages -->
-        <div class="slide slide-alt">
-            <div class="section-title">{{ wrapped_on_average or "On average" }}</div>
-            <div class="fun-fact">
-                <div class="fun-fact-icon"><i class="fa-solid fa-ruler"></i></div>
-                <div>
-                    {{ wrapped_avg_trip or "Your average trip was" }}<br>
-                    <strong style="font-size: 2rem;">{{ data.avg_trip_km }} km</strong>
-                </div>
-            </div>
-            {% if data.avg_trip_duration > 0 %}
-            <div class="fun-fact">
-                <div class="fun-fact-icon"><i class="fa-solid fa-stopwatch"></i></div>
-                <div>
-                    {{ wrapped_avg_duration or "Average duration" }}<br>
-                    <strong style="font-size: 2rem;">
-                        {{ (data.avg_trip_duration / 60)|int }} {{ wrapped_minutes or "min" }}
-                    </strong>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        
-        <!-- Top Countries -->
-        {% if data.top_countries %}
-        <div class="slide slide-top">
-            <div class="section-title">{{ wrapped_exploration or "Exploration" }}</div>
-            <div class="stats-grid" style="margin-bottom: 30px;">
-                <div class="stat-card">
-                    <div class="stat-card-number">{{ data.country_count }}</div>
-                    <div class="stat-card-label">{{ wrapped_countries or "Countries" }}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-card-number">~{{ data.border_crossings }}</div>
-                    <div class="stat-card-label">{{ wrapped_borders or "Borders" }}</div>
-                </div>
-            </div>
-            <div class="divider"></div>
-            <div class="top-list">
-                {% for country in data.top_countries %}
-                <div class="top-item">
-                    <span class="top-rank">{{ loop.index }}</span>
-                    <span class="flag"><img class="flagPNG" src="/static/images/flags/{{ country.code|lower }}.svg" alt="{{ country.code }} flag"/></span>
-                    <span class="top-name" data-country="{{ country.code }}"></span>
-                    <span class="top-value" data-km="{{ country.km }}"></span>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Unique Stations -->
-        {% if data.unique_stations > 0 %}
-        <div class="slide slide-highlight">
-            <div class="section-title">{{ wrapped_stations_explored or "Stations explored" }}</div>
-            <div class="big-number">{{ data.unique_stations }}</div>
-            <div class="stat-label">{{ wrapped_unique_stations or "Unique stations" }}</div>
-        </div>
-        {% endif %}
-        
-        <!-- Top Routes -->
-        {% if data.top_routes %}
-        <div class="slide slide-alt">
-            <div class="section-title">{{ wrapped_top_routes or "Most traveled routes" }}</div>
-            <div class="divider"></div>
-            <div class="top-list">
-                {% for route in data.top_routes %}
-                <div class="top-item">
-                    <span class="top-rank">{{ loop.index }}</span>
-                    <span class="top-name">{{ route.name }}</span>
-                    <span class="top-value">{{ route.count }}×</span>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Time of Day -->
-        {% if data.time_of_day %}
-        <div class="slide slide-top">
-            <div class="section-title">{{ wrapped_when_you_travel or "When you travel" }}</div>
-            <div class="time-grid">
-                <div class="time-block {% if data.time_of_day.favorite == 'morning' %}active{% endif %}">
-                    <div class="icon"><i class="fa-solid fa-mug-saucer"></i></div>
-                    <div class="count">{{ data.time_of_day.breakdown.get('morning', 0) }}</div>
-                    <div class="label">{{ wrapped_morning or "Morning" }}</div>
-                </div>
-                <div class="time-block {% if data.time_of_day.favorite == 'afternoon' %}active{% endif %}">
-                    <div class="icon"><i class="fa-solid fa-sun"></i></div>
-                    <div class="count">{{ data.time_of_day.breakdown.get('afternoon', 0) }}</div>
-                    <div class="label">{{ wrapped_afternoon or "Afternoon" }}</div>
-                </div>
-                <div class="time-block {% if data.time_of_day.favorite == 'evening' %}active{% endif %}">
-                    <div class="icon"><i class="fa-solid fa-cloud-sun"></i></div>
-                    <div class="count">{{ data.time_of_day.breakdown.get('evening', 0) }}</div>
-                    <div class="label">{{ wrapped_evening or "Evening" }}</div>
-                </div>
-                <div class="time-block {% if data.time_of_day.favorite == 'night' %}active{% endif %}">
-                    <div class="icon"><i class="fa-solid fa-moon"></i></div>
-                    <div class="count">{{ data.time_of_day.breakdown.get('night', 0) }}</div>
-                    <div class="label">{{ wrapped_night or "Night" }}</div>
-                </div>
-            </div>
-            <p style="margin-top: 20px; opacity: 0.8;">
-            {{ {
-                'morning': wrapped_you_re_a_morning_traveler,
-                'afternoon': wrapped_you_re_an_afternoon_traveler,
-                'evening': wrapped_you_re_an_evening_traveler,
-                'night': wrapped_you_re_a_night_traveler
-            }[data.time_of_day.favorite] }}
-            </p>
-        </div>
-        {% endif %}
-        <!-- Favorite Day -->
-        {% if data.favorite_day %}
-        <div class="slide slide-stats">
-            <div class="section-title">{{ wrapped_favorite_day or "Favorite travel day" }}</div>
-            <div class="medium-number">
-                <span data-intl-weekday data-weekday="{{ data.favorite_day.day }}">
-                    {{ data.favorite_day.day }}
-                </span>
-            </div>
-            <p style="opacity: 0.8;">
-                {{ wrapped_with or "with" }}
-                <strong>{{ data.favorite_day.trips }}</strong>
-                {{ trips or "trips" }}
-            </p>
-        </div>
-        {% endif %}
-        
-        <!-- Records: Longest & Fastest -->
-        <div class="slide slide-highlight">
-            <div class="section-title">{{ wrapped_your_records or "Your records" }}</div>
-            
-            {% if data.longest_trip %}
-            <div class="fun-fact">
-                <div class="fun-fact-icon">
-                    <i class="fa-solid fa-trophy"></i>
-                </div>
-                <div>
-                    <strong>{{ wrapped_longest_trip or "Longest trip" }}</strong><br>
-                    {{ data.longest_trip.origin }} → {{ data.longest_trip.destination }}<br>
-                    <span style="font-size: 1.5rem; font-weight: 700;">
-                        {{ "{:,}".format(data.longest_trip.km) }} km
-                    </span>
-                </div>
-            </div>
-            {% endif %}
-            
-            {% if data.fastest_trip %}
-            <div class="fun-fact">
-                <div class="fun-fact-icon">
-                    <i class="fa-solid fa-bolt"></i>
-                </div>
-                <div>
-                    <strong>{{ wrapped_fastest_trip or "Fastest trip" }}</strong><br>
-                    {{ data.fastest_trip.origin }} → {{ data.fastest_trip.destination }}<br>
-                    <span style="font-size: 1.5rem; font-weight: 700;">
-                        {{ data.fastest_trip.speed }} km/h
-                    </span>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        
-        <!-- Streak -->
-        {% if data.streak %}
-        <div class="slide slide-alt">
-            <div class="section-title">{{ wrapped_travel_streak or "Travel streak" }}</div>
-            <div class="big-number">{{ data.streak.days }}</div>
-            <div class="stat-label">{{ wrapped_consecutive_days or "Consecutive days" }}</div>
-            <p style="margin-top: 20px; opacity: 0.8;">
-                <span
-                    data-intl-date
-                    data-date="{{ data.streak.start.isoformat() }}"
-                    data-format="month_short_day"
-                >
-                    {{ data.streak.start.strftime('%b %d') }}
-                </span>
-                →
-                <span
-                    data-intl-date
-                    data-date="{{ data.streak.end.isoformat() }}"
-                    data-format="month_short_day"
-                >
-                    {{ data.streak.end.strftime('%b %d') }}
-                </span>
-            </p>
-        </div>
-        {% endif %}
-        
-        <!-- First & Last Trip -->
-        {% if data.first_trip and data.last_trip %}
-        <div class="slide slide-stats">
-            <div class="section-title">{{ wrapped_bookends or "Your year bookends" }}</div>
-            
-            <div class="fun-fact">
-                <div class="fun-fact-icon">
-                    <i class="fa-solid fa-calendar-plus"></i>
-                </div>
-                <div>
-                    <strong>{{ wrapped_first_trip or "First trip" }}</strong><br>
-                    {{ data.first_trip.origin }} → {{ data.first_trip.destination }}<br>
-                    <small style="opacity: 0.7;">
-                        <span
-                            data-intl-date
-                            data-date="{{ data.first_trip.date.isoformat() }}"
-                            data-format="month_long_day"
-                        >
-                            {{ data.first_trip.date.strftime('%B %d') }}
-                        </span>
-                    </small>
-                </div>
-            </div>
-            
-            <div class="fun-fact">
-                <div class="fun-fact-icon">
-                    <i class="fa-solid fa-calendar-check"></i>
-                </div>
-                <div>
-                    <strong>{{ wrapped_last_trip or "Last trip" }}</strong><br>
-                    {{ data.last_trip.origin }} → {{ data.last_trip.destination }}<br>
-                    <small style="opacity: 0.7;">
-                        <span
-                            data-intl-date
-                            data-date="{{ data.last_trip.date.isoformat() }}"
-                            data-format="month_long_day"
-                        >
-                            {{ data.last_trip.date.strftime('%B %d') }}
-                        </span>
-                    </small>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Busiest Month -->
-        {% if data.busiest_month %}
-        <div class="slide slide-top">
-            <div class="section-title">{{ wrapped_busiest_month or "Busiest month" }}</div>
-            <div class="medium-number">
-                <span data-intl-month data-month="{{ data.busiest_month.month }}">
-                    {{ data.busiest_month.month }}
-                </span>
-            </div>
-            <p style="opacity: 0.8;">
-                {{ wrapped_with or "with" }}
-                <strong>{{ data.busiest_month.trips }}</strong>
-                {{ trips or "trips" }}
-            </p>
-        </div>
-        {% endif %}
-        
-        <!-- CO2 -->
-        {% if data.total_co2 > 0 %}
-        <div class="slide slide-alt">
-            <div class="section-title">{{ wrapped_carbon_footprint or "Carbon footprint" }}</div>
-            <div class="stat-card">
-                <div class="stat-card-number">{{ "{:,.0f}".format(data.total_co2) }}</div>
-                <div class="stat-card-label">kg CO₂</div>
-            </div>
-            <div class="fun-fact">
-                <div class="fun-fact-icon">
-                    <i class="fa-solid fa-seedling"></i>
-                </div>
-                <div>
-                    {{ wrapped_eco_message or "By choosing trains over planes, you're helping the planet!" }}
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Percentile Ranking -->
-        {% if data.percentile %}
-        <div class="slide slide-highlight">
-            <div class="section-title">{{ wrapped_among_users or "Among Trainlog users" }}</div>
-            <div class="fun-fact">
-                <div>{{ wrapped_you_traveled_more or "You traveled more than" }}</div>
-                <div class="big-number" style="margin: 10px 0;">
-                    {{ data.percentile.km }}%
-                </div>
-                <div>{{ wrapped_of_users or "of users" }}</div>
-                <div class="percentile-bar">
-                    <div
-                        class="percentile-fill"
-                        style="width: {{ data.percentile.km }}%;"
-                    ></div>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Final Slide -->
-        <div class="slide slide-final">
-           <div class="logo-text">
-                <img
-                    src="{{ static_autoversion('images/logo.png') }}"
-                    alt="Trainlog"
-                >
-            </div>
-            <h1 style="font-size: 2rem; margin: 20px 0;">
-                {{ wrapped_thanks or "Thanks for traveling" }}<br>
-                {{ wrapped_in or "in" }} {{ data.year }}!
-            </h1>
-            <div class="divider"></div>
-            <p style="opacity: 0.8;">
-                {{ wrapped_see_you or "See you on the tracks in" }}
-                {{ data.year|int + 1 }}
-            </p>
-        </div>
-        
-        <!-- Shareable Recap Card -->
-        <div class="slide slide-stats">
-            <div class="section-title">{{ wrapped_share_your_year or "Share your year" }}</div>
-            
-            <div id="recap-card" class="recap-card">
-                <div class="recap-header">
-                    <img
-                        src="{{ static_autoversion('images/logo_white.png') }}"
-                        alt="Trainlog"
-                        class="recap-logo"
-                    >
-                    <div class="recap-year-badge">{{ data.year }}</div>
-                </div>
-                
-                <div class="recap-username">{{ data.username }}</div>
-                
-                <div class="recap-main-stats">
-                    <div class="recap-stat-big">
-                        <span class="recap-number" data-intl-number="{{ data.total_trips }}">{{ data.total_trips }}</span>
-                        <span class="recap-label">{{ trips or "Trips" }}</span>
-                    </div>
-                    <div class="recap-stat-big">
-                        <span class="recap-number" data-intl-number="{{ data.total_km }}">{{ data.total_km }}</span>
-                        <span class="recap-label">km</span>
-                    </div>
-                    <div class="recap-stat-big">
-                        <span class="recap-number">{{ data.country_count }}</span>
-                        <span class="recap-label">{{ wrapped_countries_visited or "Countries" }}</span>
-                    </div>
-                </div>
-                
-                <div class="recap-secondary-stats">
-                    <div class="recap-stat-small">
-                        <i class="fa-solid fa-clock"></i>
-                        <span><span data-intl-number="{{ data.duration_hours }}">{{ data.duration_hours }}</span>h</span>
-                    </div>
-                    <div class="recap-stat-small">
-                        <i class="fa-solid fa-location-dot"></i>
-                        <span><span data-intl-number="{{ data.unique_stations }}">{{ data.unique_stations }}</span> {{ wrapped_stations or "stations" }}</span>
-                    </div>
-                    <div class="recap-stat-small">
-                        <i class="fa-solid fa-leaf"></i>
-                        <span><span data-intl-number="{{ data.total_co2 }}">{{ data.total_co2|int }}</span> kg CO₂</span>
-                    </div>
-                </div>
-                
-                {% if data.top_countries %}
-                <div class="recap-countries">
-                    {% for country in data.top_countries[:3] %}
-                    <img 
-                        src="/flags/{{ country.code|lower }}.svg?w=36&h=24"
-                        alt="{{ country.code }}"
-                        class="recap-flag"
-                        crossorigin="anonymous"
-                    >
-                    {% endfor %}
+            <div class="scroll-hint"><i class="fa-solid fa-chevron-down fa-2x"></i></div>
+        </section>
+
+        <section class="slide s-violet reveal">
+            <div class="kicker">{{ fill('wrapped_trips_kicker', year=d.year|string) }}</div>
+            <div class="big-number count" data-to="{{ d.trips }}">{{ d.trips }}</div>
+            <div class="unit">{{ fill('wrapped_trips_unit', n=d.trips) }}</div>
+            <div class="chips">
+                {% if d.trips_change is not none %}
+                <div class="chip {{ 'up' if d.trips_change >= 0 else 'down' }}">
+                    <i class="fa-solid fa-arrow-trend-{{ 'up' if d.trips_change >= 0 else 'down' }}"></i>
+                    {% if d.trips_change > 0 %}{{ fill('wrapped_up_on_last', n=d.trips_change, year=(d.year - 1)|string) }}
+                    {% elif d.trips_change < 0 %}{{ fill('wrapped_down_on_last', n=-d.trips_change, year=(d.year - 1)|string) }}
+                    {% else %}{{ fill('wrapped_same_as_last', year=(d.year - 1)|string) }}{% endif %}
                 </div>
                 {% endif %}
-                
-                <div class="recap-footer">
-                    <span>trainlog.me</span>
+                <div class="chip"><i class="fa-solid fa-calendar-day"></i>{{ fill('wrapped_travel_days_count', n=d.travel_days) }}</div>
+            </div>
+        </section>
+
+        <section class="slide s-blue reveal">
+            <div class="kicker">{{ wrapped_distance_kicker }}</div>
+            <div class="big-number count" data-to="{{ d.km }}">{{ d.km }}</div>
+            <div class="unit">km</div>
+            <div class="facts">
+                {% for c in d.distance_comparisons %}
+                <div class="fact"><div class="fact-icon"><i class="{{ c.icon }}"></i></div><div class="fact-main">{{ fill(c.key, n=c.n) }}</div></div>
+                {% endfor %}
+            </div>
+            <div class="chips">
+                <div class="chip"><i class="fa-solid fa-ruler-horizontal"></i>{{ fill('wrapped_avg_km', n=d.avg_km) }}</div>
+                {% if d.km_change is not none and d.km_change != 0 %}
+                <div class="chip {{ 'up' if d.km_change > 0 else 'down' }}">
+                    <i class="fa-solid fa-arrow-trend-{{ 'up' if d.km_change > 0 else 'down' }}"></i>
+                    {% if d.km_change > 0 %}{{ fill('wrapped_up_on_last', n=d.km_change, year=(d.year - 1)|string) }}
+                    {% else %}{{ fill('wrapped_down_on_last', n=-d.km_change, year=(d.year - 1)|string) }}{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% if d.lifetime_percent < 100 %}
+            <p class="lead-text">{{ fill('wrapped_lifetime_share', n=d.lifetime_percent) }}</p>
+            {% endif %}
+        </section>
+
+        {% if d.modes %}
+        {% set top_mode = d.modes[0] %}
+        {% set max_km = [top_mode.km, 1]|max %}
+        <section class="slide s-teal reveal">
+            <div class="kicker">{{ wrapped_modes_kicker }}</div>
+            {% if d.modes|length > 1 %}
+            <h2 class="headline">{{ fill('wrapped_modes_title', n=d.modes|length) }}</h2>
+            {% else %}
+            <h2 class="headline">{{ fill('wrapped_modes_single', mode=t.get(top_mode.type, top_mode.type)) }}</h2>
+            {% endif %}
+            {% for m in d.modes[:7] %}
+            <div class="mode-row" style="--mode: {{ m.colour }}">
+                <div class="mode-icon"><i class="{{ m.icon }}"></i></div>
+                <div class="mode-body">
+                    <div class="mode-label">
+                        <strong>{{ t.get(m.type, m.type) }}</strong>
+                        <span><span class="num" data-n="{{ m.km }}">{{ m.km }}</span> km · {{ fill('wrapped_trips_count', n=m.trips) }}</span>
+                    </div>
+                    <div class="bar"><div class="bar-fill" style="--w: {{ [m.km / max_km * 100, 2]|max }}%"></div></div>
                 </div>
             </div>
-            
+            {% endfor %}
+            {% if d.co2 > 0 %}
+            <p class="footnote"><i class="fa-solid fa-leaf"></i> {{ fill('wrapped_co2_footnote', n=d.co2, g=d.co2_per_km) }}{% if d.air_co2_percent %} · {{ fill('wrapped_air_share', n=d.air_co2_percent) }}{% endif %}</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <section class="slide s-amber reveal">
+            <div class="kicker">{{ wrapped_time_kicker }}</div>
+            <div class="big-number count" data-to="{{ d.hours }}">{{ d.hours }}</div>
+            <div class="unit">{{ fill('wrapped_hours_unit', n=d.hours) }}</div>
+            <div class="grid-2">
+                <div class="tile"><div class="tile-number"><span class="num" data-n="{{ d.full_days }}">{{ d.full_days }}</span></div><div class="tile-label">{{ wrapped_full_days }}</div></div>
+                <div class="tile"><div class="tile-number"><span class="num" data-n="{{ d.year_percent }}">{{ d.year_percent }}</span>%</div><div class="tile-label">{{ wrapped_of_your_year }}</div></div>
+            </div>
+            <div class="facts">
+                {% for c in d.duration_comparisons[:1] %}
+                <div class="fact"><div class="fact-icon"><i class="{{ c.icon }}"></i></div><div class="fact-main">{{ fill(c.key, n=c.n) }}</div></div>
+                {% endfor %}
+                {% if d.nights %}
+                <div class="fact"><div class="fact-icon"><i class="fa-solid fa-bed"></i></div><div><div class="fact-main">{{ fill('wrapped_nights', n=d.nights) }}</div><div class="fact-sub">{{ wrapped_nights_sub }}</div></div></div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="slide s-pink reveal">
+            <div class="kicker">{{ wrapped_calendar_kicker }}</div>
+            <h2 class="headline">{{ fill('wrapped_busiest_month_line', n=d.months[d.busiest_month - 1], month=d.busiest_month) }}</h2>
+            {% set max_month = [d.months|max, 1]|max %}
+            <div class="columns">
+                {% for n in d.months %}
+                <div class="column {% if loop.index == d.busiest_month %}top{% endif %}">
+                    <div class="column-bar" style="--h: {{ n / max_month * 100 }}%" title="{{ n }}"></div>
+                    <div class="column-label" data-month-short="{{ loop.index }}"></div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="lead-text">{{ fill('wrapped_favourite_weekday', n=d.weekdays[d.favourite_weekday - 1], weekday=d.favourite_weekday) }}</p>
+            {% set max_day = [d.weekdays|max, 1]|max %}
+            <div class="columns" style="height: 80px">
+                {% for n in d.weekdays %}
+                <div class="column {% if loop.index == d.favourite_weekday %}top{% endif %}">
+                    <div class="column-bar" style="--h: {{ n / max_day * 100 }}%" title="{{ n }}"></div>
+                    <div class="column-label" data-weekday-short="{{ loop.index }}"></div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        {% if d.favourite_time %}
+        {% set times = [('morning', 'fa-mug-saucer'), ('afternoon', 'fa-sun'), ('evening', 'fa-cloud-sun'), ('night', 'fa-moon')] %}
+        <section class="slide s-violet reveal">
+            <div class="kicker">{{ wrapped_when_you_travel }}</div>
+            <h2 class="headline">{{ t['wrapped_you_are_' + d.favourite_time] }}</h2>
+            <div class="time-grid">
+                {% for key, icon in times %}
+                <div class="time-block {% if d.favourite_time == key %}active{% endif %}">
+                    <i class="fa-solid {{ icon }}"></i>
+                    <div class="tod-count">{{ d.time_of_day.get(key, 0) }}</div>
+                    <div class="label">{{ t['wrapped_' + key] }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="lead-text">{{ t['wrapped_time_quip_' + d.favourite_time] }}</p>
+        </section>
+        {% endif %}
+
+        {% if d.country_count %}
+        <section class="slide s-green reveal">
+            <div class="kicker">{{ wrapped_exploration }}</div>
+            <div class="big-number count" data-to="{{ d.country_count }}">{{ d.country_count }}</div>
+            <div class="unit">{{ fill('wrapped_countries_unit', n=d.country_count) }}</div>
+            <div class="chips">
+                {% if d.borders %}<div class="chip"><i class="fa-solid fa-passport"></i>{{ fill('wrapped_border_crossings', n=d.borders) }}</div>{% endif %}
+                {% if d.new_countries %}<div class="chip"><i class="fa-solid fa-star"></i>{{ fill('wrapped_new_countries', n=d.new_countries|length) }}</div>{% endif %}
+            </div>
+            {% if d.new_countries and d.new_countries|length < d.country_count %}
+            <div class="flags">
+                {% for code in d.new_countries[:12] %}<img src="/static/images/flags/{{ code|lower }}.svg" alt="{{ code }}" title="{{ code }}">{% endfor %}
+            </div>
+            {% endif %}
+            <div class="rank-list">
+                {% for c in d.top_countries %}
+                <div class="rank-item">
+                    <span class="rank-n">{{ loop.index }}</span>
+                    <img class="rank-flag" src="/static/images/flags/{{ c.code|lower }}.svg" alt="">
+                    <span class="rank-name" data-country="{{ c.code }}">{{ c.code }}</span>
+                    <span class="rank-value"><span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% if d.modes|selectattr('type', 'in', ['air', 'helicopter'])|list %}
+            <p class="footnote">{{ wrapped_ground_km_note }}</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <section class="slide s-blue reveal">
+            <div class="kicker">{{ wrapped_stations_kicker }}</div>
+            <div class="big-number count" data-to="{{ d.stations }}">{{ d.stations }}</div>
+            <div class="unit">{{ fill('wrapped_stations_unit', n=d.stations) }}</div>
+            {% if d.new_stations and d.new_stations < d.stations %}
+            <p class="lead-text">{{ fill('wrapped_new_stations', n=d.new_stations) }}</p>
+            {% elif d.new_stations %}
+            <p class="lead-text">{{ wrapped_all_stations_new }}</p>
+            {% endif %}
+            {% if d.extremes %}
+            <div class="facts">
+                {% for kind, icon in [('north', 'fa-snowflake'), ('south', 'fa-sun')] %}
+                {% set e = d.extremes[kind] %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid {{ icon }}"></i></div>
+                    <div>
+                        <div class="fact-title">{{ t['wrapped_furthest_' + kind] }}</div>
+                        <div class="fact-main">{{ '%.2f'|format(e.lat|abs) }}°{{ 'N' if e.lat >= 0 else 'S' }}</div>
+                        <div class="fact-sub">{{ e.origin_station }} → {{ e.destination_station }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+
+        {% if d.top_operators %}
+        <section class="slide s-amber reveal">
+            <div class="kicker">{{ wrapped_operators_kicker }}</div>
+            <h2 class="headline">{{ fill('wrapped_operators_title', n=d.operator_count) }}</h2>
+            <div class="rank-list">
+                {% for op in d.top_operators %}
+                <div class="rank-item">
+                    <span class="rank-n">{{ loop.index }}</span>
+                    {% if op.logo %}<img class="rank-logo" src="{{ op.logo }}" alt="">{% endif %}
+                    <span class="rank-name">{{ op.name }}</span>
+                    <span class="rank-value">{{ fill('wrapped_trips_count', n=op.trips) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if d.top_routes %}
+        <section class="slide s-teal reveal">
+            <div class="kicker">{{ wrapped_routes_kicker }}</div>
+            <h2 class="headline">{{ wrapped_routes_title }}</h2>
+            <div class="rank-list">
+                {% for r in d.top_routes %}
+                <div class="rank-item">
+                    <span class="rank-n">{{ loop.index }}</span>
+                    <span class="rank-name">{{ r.a }} <i class="fa-solid fa-arrow-right-arrow-left mx-1" style="color: var(--accent)"></i> {{ r.b }}</span>
+                    <span class="rank-value">{{ r.trips }}×</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if d.trainset %}
+        {% set ts = d.trainset %}
+        <section class="slide s-violet reveal">
+            <div class="kicker">{{ wrapped_trainset_kicker }}</div>
+            {% if ts.percent is not none %}
+            <div class="ring" style="--target: {{ ts.percent }}"><div class="big-number"><span class="count" data-to="{{ ts.percent }}">{{ ts.percent }}</span>%</div></div>
+            <p class="lead-text">{{ fill('wrapped_trainset_share_rail', n=ts.rail_trips) }}</p>
+            <p class="lead-text">{{ t['wrapped_trainset_' + ('high' if ts.percent >= 80 else 'mid' if ts.percent >= 30 else 'low')] }}</p>
+            {% endif %}
+            {% if ts.top %}
+            <div class="fact-title">{{ wrapped_trainset_top }}</div>
+            <div class="strip-frame">
+                <div class="strip" id="top-trainset" data-units="{{ ts.top.units|tojson|forceescape }}"></div>
+                <div class="rails"></div>
+            </div>
+            <div>
+                {% if ts.top.label %}<div class="fact-main">{{ ts.top.label }}</div>{% endif %}
+                <div class="fact-sub">{{ fill('wrapped_trainset_rides', n=ts.top.trips) }}{% if ts.sets > 1 %} · {{ fill('wrapped_trainset_sets', n=ts.sets) }}{% endif %}</div>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% set r = d.records %}
+        {% if r.longest %}
+        <section class="slide s-pink reveal">
+            <div class="kicker">{{ wrapped_records_kicker }}</div>
+            <h2 class="headline">{{ wrapped_records_title }}</h2>
+            <div class="facts">
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-trophy"></i></div>
+                    <div>
+                        <div class="fact-title">{{ wrapped_longest_trip }}</div>
+                        <div class="fact-main"><span class="num" data-n="{{ r.longest.km|round|int }}"></span> km</div>
+                        <div class="fact-sub">{{ r.longest.origin }} → {{ r.longest.destination }}</div>
+                    </div>
+                </div>
+                {% if r.longest_ride and r.longest_ride.seconds >= 3600 %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                    <div>
+                        <div class="fact-title">{{ wrapped_longest_ride }}</div>
+                        <div class="fact-main">{{ r.longest_ride.seconds // 3600 }} h {{ '%02d'|format(r.longest_ride.seconds % 3600 // 60) }}</div>
+                        <div class="fact-sub">{{ r.longest_ride.origin }} → {{ r.longest_ride.destination }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if r.fastest %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div>
+                        <div class="fact-title">{{ wrapped_fastest_trip }}</div>
+                        <div class="fact-main">{{ fill('wrapped_avg_speed', n=r.fastest.speed) }}</div>
+                        <div class="fact-sub">{{ r.fastest.origin }} → {{ r.fastest.destination }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if r.shortest and r.shortest.km < r.longest.km %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-shoe-prints"></i></div>
+                    <div>
+                        <div class="fact-title">{{ wrapped_shortest_trip }}</div>
+                        <div class="fact-main">{% if r.shortest.km < 1 %}{{ (r.shortest.km * 1000)|round|int }} m{% else %}<span class="num" data-n="{{ r.shortest.km }}"></span> km{% endif %}</div>
+                        <div class="fact-sub">{{ r.shortest.origin }} → {{ r.shortest.destination }}</div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="chip"><i class="fa-solid fa-plane-slash"></i>{{ wrapped_flights_excluded }}</div>
+        </section>
+        {% endif %}
+
+        <section class="slide s-green reveal">
+            <div class="kicker">{{ wrapped_bookends_kicker }}</div>
+            {% if d.streak %}
+            <div class="big-number count" data-to="{{ d.streak.days }}">{{ d.streak.days }}</div>
+            <div class="unit">{{ fill('wrapped_streak', n=d.streak.days) }}</div>
+            <div class="chip"><i class="fa-solid fa-fire"></i><span data-date="{{ d.streak.streak_start.isoformat() }}"></span> → <span data-date="{{ d.streak.streak_end.isoformat() }}"></span></div>
+            {% endif %}
+            <div class="facts">
+                {% for kind, icon in [('first', 'fa-flag'), ('last', 'fa-flag-checkered')] %}
+                {% set trip = r[kind] %}
+                {% if trip %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid {{ icon }}"></i></div>
+                    <div>
+                        <div class="fact-title">{{ t['wrapped_' + kind + '_trip'] }} · <span data-date="{{ trip.date.isoformat() }}"></span></div>
+                        <div class="fact-main" style="font-size: 1.05rem">{{ trip.origin }} → {{ trip.destination }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        {% if d.delays %}
+        {% set dl = d.delays %}
+        <section class="slide s-amber reveal">
+            <div class="kicker">{{ wrapped_delays_kicker }}</div>
+            <div class="ring" style="--target: {{ dl.on_time_percent }}"><div class="big-number"><span class="count" data-to="{{ dl.on_time_percent }}">{{ dl.on_time_percent }}</span>%</div></div>
+            <p class="lead-text">{{ wrapped_on_time }}</p>
+            <div class="facts">
+                {% if dl.minutes %}
+                <div class="fact"><div class="fact-icon"><i class="fa-solid fa-hourglass-end"></i></div><div class="fact-main">{{ fill('wrapped_delay_total', n=dl.minutes) }}</div></div>
+                {% endif %}
+                {% if r.most_delayed %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-face-grimace"></i></div>
+                    <div>
+                        <div class="fact-title">{{ wrapped_worst_delay }}</div>
+                        <div class="fact-main">+{{ fill('wrapped_minutes_count', n=r.most_delayed.delay_min) }}</div>
+                        <div class="fact-sub">{{ r.most_delayed.origin }} → {{ r.most_delayed.destination }}</div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="fact-sub">{{ fill('wrapped_delay_basis', n=dl.known) }}</div>
+        </section>
+        {% endif %}
+
+        {% if d.community %}
+        {% set c = d.community %}
+        <section class="slide s-blue reveal">
+            <div class="kicker">{{ wrapped_community_kicker }}</div>
+            <h2 class="headline">{{ fill('wrapped_community_title', n=c.travellers, trips=c.trips, year=d.year|string) }}</h2>
+            <div class="big-number count" style="font-size: clamp(2.6rem, 13vw, 4.5rem)" data-to="{{ c.km }}">{{ c.km }}</div>
+            <div class="unit">{{ wrapped_community_km }}</div>
+            <div class="chip"><i class="{{ c.comparison.icon }}"></i>{{ fill(c.comparison.key, n=c.comparison.n) }}</div>
+            <div class="fact-title">{{ wrapped_your_rank }}</div>
+            <div class="grid-2">
+                {% for m in ['km', 'trips', 'countries', 'stations'] %}
+                <div class="tile">
+                    <div class="tile-number">{{ fill('wrapped_top_percent', n=c.top[m]) }}</div>
+                    <div class="tile-label">{{ t['wrapped_rank_' + m] }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="facts">
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-user-group"></i></div>
+                    <div>
+                        <div class="fact-main" style="font-size: 1.05rem">{{ fill('wrapped_typical', km=c.median_km, trips=c.median_trips) }}</div>
+                        {% if c.times_median and c.times_median >= 1.5 %}<div class="fact-sub">{{ fill('wrapped_times_typical', n=c.times_median) }}</div>{% endif %}
+                    </div>
+                </div>
+                {% if c.busiest_day %}
+                <div class="fact">
+                    <div class="fact-icon"><i class="fa-solid fa-calendar-day"></i></div>
+                    <div class="fact-main" style="font-size: 1.05rem">{{ fill('wrapped_busiest_day', n=c.busiest_day.trips, date=c.busiest_day.date) }}</div>
+                </div>
+                {% endif %}
+            </div>
+            {% if c.km_share >= 0.01 %}<p class="footnote">{{ fill('wrapped_km_share', n=c.km_share) }}</p>{% endif %}
+        </section>
+        {% endif %}
+
+        <section class="slide s-violet reveal">
+            <div class="kicker">{{ fill('wrapped_persona_kicker', year=d.year|string) }}</div>
+            <div class="persona-badge"><i class="{{ d.persona_icon }}"></i></div>
+            <div class="persona-name">{{ t['wrapped_persona_' + d.persona] }}</div>
+            <p class="lead-text">{{ t['wrapped_persona_' + d.persona + '_desc'] }}</p>
+            <div class="chips">
+                {% if d.persona_beaten %}<div class="chip"><i class="fa-solid fa-ranking-star"></i>{{ fill('wrapped_persona_beaten', n=d.persona_beaten) }}</div>{% endif %}
+                <div class="chip"><i class="fa-solid fa-users"></i>{{ fill('wrapped_persona_share', n=d.persona_shares[d.persona]) }}</div>
+            </div>
+            <div class="fact-title">
+                {{ wrapped_persona_others }}
+                <a class="info-link" href="{{ url_for('wrapped.wrapped_personas', username=d.username, year=d.year) }}" title="{{ wrapped_persona_info }}" aria-label="{{ wrapped_persona_info }}"><i class="fa-solid fa-circle-info"></i></a>
+            </div>
+            <div class="persona-grid">
+                {% for key, icon in d.persona_icons.items() %}
+                <div class="persona-cell {% if key == d.persona %}mine{% endif %}">
+                    <i class="{{ icon }}"></i>
+                    <span>{{ t['wrapped_persona_' + key] }}</span>
+                    <small><span class="num" data-n="{{ d.persona_shares[key] }}"></span>%</small>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="slide s-pink reveal" id="final-slide">
+            <div class="confetti" aria-hidden="true"></div>
+            <h2 class="headline">{{ fill('wrapped_thanks_year', year=d.year|string) }}</h2>
+            <p class="lead-text">{{ fill('wrapped_see_you_year', year=(d.year + 1)|string) }}</p>
+
+            <div class="recap-wrap">
+                <div id="recap-card" class="recap-card">
+                    <div class="recap-header">
+                        <img src="{{ static_autoversion('images/logo_white.png') }}" alt="Trainlog" class="recap-logo">
+                        <div class="recap-sticker">{{ wrapped_title }} {{ d.year }}</div>
+                    </div>
+                    <div class="recap-map">
+                        <img src="{{ url_for('wrapped.wrapped_map', username=d.username, year=d.year) }}" alt="" onerror="this.parentNode.classList.add('empty')">
+                        <span>{{ d.year }}</span>
+                    </div>
+                    <div class="recap-who">
+                        <div class="recap-badge"><i class="{{ d.persona_icon }}"></i></div>
+                        <div>
+                            <div class="recap-user">{{ d.username }}</div>
+                            <div class="recap-persona">{{ t['wrapped_persona_' + d.persona] }}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="recap-hero"><b class="num" data-n="{{ d.km }}">{{ d.km }}</b><span>km</span></div>
+                        <div class="recap-earth"><i class="fa-solid fa-earth-europe"></i> {{ fill(d.earth.key, n=d.earth.n) }}</div>
+                    </div>
+                    <div class="recap-stats">
+                        <div><b class="num" data-n="{{ d.trips }}">{{ d.trips }}</b><span>{{ wrapped_recap_trips }}</span></div>
+                        <div><b>{{ d.country_count }}</b><span>{{ wrapped_recap_countries }}</span></div>
+                        <div><b class="num" data-n="{{ d.hours }}">{{ d.hours }}</b><span>{{ wrapped_recap_hours }}</span></div>
+                    </div>
+                    <div class="recap-line">
+                        <span><i class="fa-solid fa-location-dot"></i>{{ fill('wrapped_stations_unit_count', n=d.stations) }}</span>
+                        {% if d.community %}<span><i class="fa-solid fa-ranking-star"></i>{{ fill('wrapped_recap_top', n=d.community.top.km) }}</span>{% endif %}
+                    </div>
+                    <div class="recap-footer">
+                        <div class="recap-modes">
+                            {% for m in d.modes[:5] %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
+                        </div>
+                        <div class="recap-flags">
+                            {% for c in d.top_countries[:4] %}<img src="/flags/{{ c.code|lower }}.svg?w=30&h=20" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
+                        </div>
+                    </div>
+                    <div class="recap-url">trainlog.me</div>
+                </div>
+            </div>
+
             <button id="download-recap" class="share-button">
-                <i class="fa-solid fa-download"></i>
-                {{ wrapped_download_image or "Download image" }}
+                <i class="fa-solid fa-download"></i><span>{{ wrapped_download_image }}</span>
             </button>
-        </div>
-        
+        </section>
     </div>
-    
-    <script>
-        (function () {
-            const locale =
-                document.documentElement.lang ||
-                navigator.language ||
-                undefined;
+    <nav class="dots" aria-hidden="true"></nav>
 
-            function formatWeekdayFromIndex(weekdayIndex, locale) {
-                const idx = Number(weekdayIndex);
-                if (!Number.isFinite(idx)) return null;
-
-                const base = new Date(Date.UTC(2021, 10, 1));
-                const d = new Date(
-                    base.getTime() + idx * 24 * 60 * 60 * 1000
-                );
-
-                return new Intl.DateTimeFormat(locale, {
-                    weekday: "long"
-                }).format(d);
-            }
-
-            function formatMonthFromNumber(monthNumber, locale) {
-                const m = Number(monthNumber);
-                if (!Number.isFinite(m) || m < 1 || m > 12) return null;
-
-                const d = new Date(Date.UTC(2021, m - 1, 1));
-                return new Intl.DateTimeFormat(locale, {
-                    month: "long"
-                }).format(d);
-            }
-
-            function formatDate(isoString, formatKey, locale) {
-                if (!isoString) return null;
-                const d = new Date(isoString);
-                if (Number.isNaN(d.getTime())) return null;
-
-                let opts;
-                switch (formatKey) {
-                    case "month_short_day":
-                        opts = { month: "short", day: "2-digit" };
-                        break;
-                    case "month_long_day":
-                    default:
-                        opts = { month: "long", day: "2-digit" };
-                        break;
-                }
-                return new Intl.DateTimeFormat(locale, opts).format(d);
-            }
-
-            document.querySelectorAll("[data-intl-weekday]").forEach((el) => {
-                const formatted = formatWeekdayFromIndex(
-                    el.getAttribute("data-weekday"),
-                    locale
-                );
-                if (formatted) el.textContent = formatted;
-            });
-
-            document.addEventListener('DOMContentLoaded', () => {
-                const button = document.getElementById('download-recap');
-
-                if (navigator.share && navigator.canShare) {
-                    button.innerHTML = `
-                        <i class="fa-solid fa-share-nodes"></i>
-                        {{ wrapped_share_image or "Share image" }}
-                    `;
-                }
-            });
-
-            document.querySelectorAll("[data-intl-month]").forEach((el) => {
-                const formatted = formatMonthFromNumber(
-                    el.getAttribute("data-month"),
-                    locale
-                );
-                if (formatted) el.textContent = formatted;
-            });
-
-            document.querySelectorAll("[data-intl-date]").forEach((el) => {
-                const iso = el.getAttribute("data-date");
-                const fmt =
-                    el.getAttribute("data-format") ||
-                    "month_long_day";
-                const formatted = formatDate(iso, fmt, locale);
-                if (formatted) el.textContent = formatted;
-            });
-
-            document.querySelectorAll('.top-name').forEach(el => {
-                const code = el.dataset.country;
-                el.textContent = new Intl.DisplayNames(['{{lang}}'], { type: 'region' }).of(code);
-            });
-
-            document.querySelectorAll('.top-value').forEach(el => {
-                const km = el.dataset.km;
-                el.textContent = new Intl.NumberFormat('{{lang}}').format(km) + ' km';
-            });
-            
-            document.querySelectorAll('[data-intl-number]').forEach(el => {
-                const num = Number(el.getAttribute('data-intl-number'));
-                if (Number.isFinite(num)) {
-                    el.textContent = new Intl.NumberFormat('{{lang}}').format(num);
-                }
-            });
-        })();
-    </script>
-    
+    <script src="{{ static_autoversion('js/wagon_img.js') }}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script>
-        document.getElementById('download-recap').addEventListener('click', async function() {
-            const card = document.getElementById('recap-card');
-            const button = this;
+    (function () {
+        const locale = document.documentElement.lang || 'en';
+        const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+        const plural = new Intl.PluralRules(locale);
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-            button.disabled = true;
-            button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> {{ wrapped_generating or "Generating..." }}';
+        const monthName = (m, style) => new Intl.DateTimeFormat(locale, { month: style }).format(new Date(Date.UTC(2021, m - 1, 15)));
+        // 2021-11-01 was a Monday, ISO weekday 1.
+        const weekdayName = (w, style) => new Intl.DateTimeFormat(locale, { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2021, 10, w)));
 
-            try {
-                const canvas = await html2canvas(card, {
-                    scale: 4,
-                    backgroundColor: null,
-                    useCORS: true,
-                    allowTaint: true,
-                    logging: false
-                });
+        function show(key, value) {
+            if (key === 'month') return monthName(value, 'long');
+            if (key === 'weekday') return weekdayName(value, 'long');
+            if (key === 'date') return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+                .format(new Date(value.slice(0, 10) + 'T12:00:00Z'));
+            return typeof value === 'number' ? nf.format(value) : String(value);
+        }
 
-                const blob = await new Promise(resolve =>
-                    canvas.toBlob(resolve, 'image/png')
-                );
-
-                const file = new File(
-                    [blob],
-                    'trainlog-wrapped-{{ data.year }}.png',
-                    { type: 'image/png' }
-                );
-
-                const data = { files: [file], title: 'Trainlog Wrapped {{ data.year }}', text: 'My Trainlog Wrapped {{ data.year }}' };
-
-                if (navigator.share && navigator.canShare?.(data)) {
-                    await navigator.share(data);
+        document.querySelectorAll('.fill').forEach(el => {
+            const forms = JSON.parse(el.dataset.forms);
+            const values = JSON.parse(el.dataset.values);
+            const text = typeof forms === 'string' ? forms
+                : forms[plural.select(values.n ?? 0)] || forms.other || forms.one;
+            text.split(/(\{\w+\})/).forEach(part => {
+                const key = part.match(/^\{(\w+)\}$/)?.[1];
+                if (key && values[key] != null) {
+                    const b = document.createElement('strong');
+                    b.textContent = show(key, values[key]);
+                    el.append(b);
                 } else {
-                    const a = document.createElement("a");
+                    el.append(part);
+                }
+            });
+        });
+
+        document.querySelectorAll('.num').forEach(el => { el.textContent = nf.format(Number(el.dataset.n)); });
+        document.querySelectorAll('.count').forEach(el => { el.textContent = nf.format(Number(el.dataset.to)); });
+        document.querySelectorAll('[data-month-short]').forEach(el => { el.textContent = monthName(el.dataset.monthShort, 'short').replace('.', ''); });
+        document.querySelectorAll('[data-weekday-short]').forEach(el => { el.textContent = weekdayName(el.dataset.weekdayShort, 'short').replace('.', ''); });
+        document.querySelectorAll('[data-date]').forEach(el => {
+            el.textContent = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+                .format(new Date(el.dataset.date.slice(0, 10) + 'T12:00:00Z'));
+        });
+        const regions = new Intl.DisplayNames([locale], { type: 'region' });
+        document.querySelectorAll('[data-country]').forEach(el => {
+            try { el.textContent = regions.of(el.dataset.country); } catch (e) { /* not a region code */ }
+        });
+
+        function countUp(el) {
+            const to = Number(el.dataset.to);
+            if (reduceMotion || !to) return;
+            const start = performance.now(), length = 1400;
+            (function frame(now) {
+                const p = Math.min((now - start) / length, 1);
+                el.textContent = nf.format(Math.round(to * (1 - Math.pow(1 - p, 3))));
+                if (p < 1) requestAnimationFrame(frame);
+            })(start);
+        }
+
+        const slides = [...document.querySelectorAll('.slide')];
+        const dots = document.querySelector('.dots');
+        slides.forEach(slide => {
+            const dot = document.createElement('button');
+            dot.addEventListener('click', () => slide.scrollIntoView({ behavior: 'smooth' }));
+            dots.append(dot);
+        });
+        const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const slide = entry.target;
+            dots.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', slides[i] === slide));
+            if (slide.classList.contains('in')) return;
+            slide.classList.add('in');
+            slide.querySelectorAll('.count').forEach(countUp);
+        }), { threshold: 0.35 });
+        slides.forEach(s => observer.observe(s));
+
+        const strip = document.getElementById('top-trainset');
+        if (strip) {
+            const base = {{ static_autoversion('images/wagons')|tojson }};
+            const units = JSON.parse(strip.dataset.units);
+            const wagon = u => {
+                const img = document.createElement('img');
+                img.src = u.image ? wagonImgSrc(base, u, u._side) : base + '/placeholder_mid.svg';
+                if (!u.image) img.className = 'wagon-placeholder-img';
+                if (u.px_per_meter) img.dataset.ppm = u.px_per_meter;
+                img.title = u.label || '';
+                return img;
+            };
+            units.forEach(u => strip.append(wagon(u)));
+            normalizeStrip(strip, { target: 40, min: 24, max: 80 });
+
+            // The intro's train is the year's most ridden set, its first few cars.
+            const head = units.slice(0, 6);
+            if (head.some(u => u.image)) {
+                const track = document.querySelector('.track');
+                const set = document.createElement('div');
+                set.className = 'ride ride-set';
+                head.forEach(u => set.append(wagon(u)));
+                track.querySelector('svg.ride').replaceWith(set);
+                const fit = () => {
+                    set.style.setProperty('--w', set.scrollWidth + 'px');
+                    set.style.setProperty('--dur', (track.clientWidth + set.scrollWidth) / 70 + 's');
+                };
+                normalizeStrip(set, { target: 20, min: 12, max: 32, onApply: fit });
+            }
+        }
+
+        const confetti = document.querySelector('.confetti');
+        if (confetti && !reduceMotion) {
+            const colours = ['#ff4d6d', '#ffb703', '#2ec4b6', '#b388ff', '#4cc9f0', '#80ed99'];
+            for (let i = 0; i < 40; i++) {
+                const piece = document.createElement('i');
+                piece.style.left = Math.random() * 100 + '%';
+                piece.style.background = colours[i % colours.length];
+                piece.style.animationDuration = 4 + Math.random() * 5 + 's';
+                piece.style.animationDelay = -Math.random() * 8 + 's';
+                confetti.append(piece);
+            }
+        }
+
+        const button = document.getElementById('download-recap');
+        const label = button.querySelector('span');
+        const canShare = !!(navigator.share && navigator.canShare);
+        if (canShare) {
+            button.querySelector('i').className = 'fa-solid fa-share-nodes';
+            label.textContent = {{ wrapped_share_image|tojson }};
+        }
+        const idleLabel = label.textContent;
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            label.textContent = {{ wrapped_generating|tojson }};
+            try {
+                await document.querySelector('.recap-map img').decode().catch(() => {});
+                const canvas = await html2canvas(document.getElementById('recap-card'), {
+                    scale: 4, backgroundColor: null, useCORS: true, logging: false,
+                });
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                const file = new File([blob], 'trainlog-wrapped-{{ d.year }}.png', { type: 'image/png' });
+                const shareData = { files: [file], title: 'Trainlog Wrapped {{ d.year }}' };
+                if (canShare && navigator.canShare(shareData)) {
+                    await navigator.share(shareData);
+                } else {
+                    const a = document.createElement('a');
                     a.download = file.name;
                     a.href = URL.createObjectURL(blob);
                     a.click();
                     URL.revokeObjectURL(a.href);
                 }
-
             } catch (error) {
-                console.error('Error generating image:', error);
-                alert('{{ wrapped_download_error or "Error generating image. Please try again." }}');
+                if (error.name !== 'AbortError') alert({{ wrapped_download_error|tojson }});
             }
-
             button.disabled = false;
-
-            if (navigator.share && navigator.canShare) {
-                    button.innerHTML = `
-                        <i class="fa-solid fa-share-nodes"></i>
-                        {{ wrapped_share_image or "Share image" }}
-                    `;
-                }
-            else{
-                button.innerHTML = '<i class="fa-solid fa-download"></i> {{ wrapped_download_image or "Download image" }}';
-            }
+            label.textContent = idleLabel;
         });
+    })();
     </script>
-    
+
     {% else %}
-    <div class="no-data">
-        <h2>
-            {{ wrapped_no_trips or "No trips recorded for" }}
-            {{ data.year }}
-        </h2>
-        <p>
-            {{ wrapped_start_logging or "Start logging your journeys to see your wrapped!" }}
-        </p>
-    </div>
+    <section class="slide s-pink">
+        <div class="persona-badge"><i class="fa-solid fa-suitcase"></i></div>
+        <h2 class="headline">{{ fill('wrapped_no_trips_year', year=d.year|string) }}</h2>
+        <p class="lead-text">{{ wrapped_start_logging }}</p>
+    </section>
+    <script>
+    document.querySelectorAll('.fill').forEach(el => {
+        const forms = JSON.parse(el.dataset.forms), values = JSON.parse(el.dataset.values);
+        el.textContent = (typeof forms === 'string' ? forms : forms.other).replace(/\{(\w+)\}/g, (m, k) => values[k] ?? m);
+    });
+    </script>
     {% endif %}
 </div>
 
