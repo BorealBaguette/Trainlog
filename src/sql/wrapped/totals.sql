@@ -17,7 +17,15 @@ SELECT
         AND duration >= 4 * 3600
     ) AS nights,
     COUNT(arrival_delay) AS delay_known,
-    COUNT(*) FILTER (WHERE arrival_delay <= 5 * 60) AS on_time,
+    -- Journeys that run to a timetable. Few people log a delay of 0, so one with no
+    -- delay logged counts as on time.
+    COUNT(*) FILTER (WHERE trip_type IN (
+        'train', 'tram', 'metro', 'funicular', 'rail', 'bus', 'ferry', 'air', 'helicopter', 'aerialway'
+    )) AS scheduled,
+    COUNT(*) FILTER (
+        WHERE trip_type IN ('train', 'tram', 'metro', 'funicular', 'rail', 'bus', 'ferry', 'air', 'helicopter', 'aerialway')
+        AND COALESCE(arrival_delay, 0) <= 5 * 60
+    ) AS on_time,
     COALESCE(SUM(arrival_delay) FILTER (WHERE arrival_delay > 0), 0) AS delay_seconds,
     -- How many times a border was crossed, on the ground: a flight's countries are just its two ends.
     COALESCE(SUM(GREATEST((

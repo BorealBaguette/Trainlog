@@ -332,10 +332,10 @@ def get_wrapped_data(username, year):
         d["km_change"] = round((t.meters - prev.meters) / prev.meters * 100) if prev.meters else None
 
         d["delays"] = None
-        if t.delay_known >= 5:
+        if t.delay_known >= 5 and t.scheduled:
             d["delays"] = {
-                "known": t.delay_known,
-                "on_time_percent": round(t.on_time / t.delay_known * 100),
+                "known": t.scheduled,
+                "on_time_percent": round(t.on_time / t.scheduled * 100),
                 "on_time": t.on_time,
                 "minutes": round(t.delay_seconds / 60),
             }
