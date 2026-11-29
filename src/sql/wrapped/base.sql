@@ -9,7 +9,9 @@ WITH all_trips AS (
     FROM trips,
     LATERAL (
         SELECT COALESCE(
-            EXTRACT(EPOCH FROM (utc_end_datetime - utc_start_datetime)),
+            -- The stored times are the timetable's; the delays make it the real ride.
+            EXTRACT(EPOCH FROM (utc_end_datetime - utc_start_datetime))
+                + COALESCE(arrival_delay, 0) - COALESCE(departure_delay, 0),
             manual_trip_duration,
             estimated_trip_duration,
             0
