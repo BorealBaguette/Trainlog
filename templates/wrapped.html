@@ -497,7 +497,6 @@
     /* Every flag in a cell as wide as a 2:1 flag, so the grid lines up whatever the shapes. */
     .recap-flags { display: grid; grid-template-columns: repeat(var(--cols), 2.6em); gap: .25em; place-items: center; }
     .recap-flags img {
-        height: 1.3em;
         border-radius: .15em;
         box-shadow: 0 .15em .45em rgba(0, 0, 0, .55);
     }
@@ -1044,7 +1043,8 @@
                         {% set flags = (d.top_countries|rejectattr('transit')|list)[:8] %}
                         {% set flag_rows = ((flags|length) / 4)|round(0, 'ceil')|int %}
                         <div class="recap-flags" style="--cols: {{ ((flags|length) / [flag_rows, 1]|max)|round(0, 'ceil')|int }}">
-                            {% for c in flags %}<img src="/flags/{{ c.code|lower }}.svg?w={{ (60 * c.ratio)|round|int }}&h=60" style="width: {{ (1.3 * c.ratio)|round(2) }}em" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
+                            {# Same area for every flag (that of a 3:2 one 1.3em tall): a 2:1 flag is lower, a square one taller, none cropped #}
+                            {% for c in flags %}<img src="/flags/{{ c.code|lower }}.svg?w={{ (60 * c.ratio)|round|int }}&h=60" style="width: {{ (2.535 * c.ratio) ** 0.5 }}em; height: {{ (2.535 / c.ratio) ** 0.5 }}em" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
                         </div>
                     </div>
                 </div>

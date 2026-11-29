@@ -20,9 +20,14 @@ import os
 
 import requests
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from shapely.geometry import MultiLineString
+from shapely.ops import linemerge
 
 from py.utils import load_config
-from src.trip_card import FONT_FILE, RENDER_TIMEOUT, SCALE, _camera, _parts, _simplify, _unwrap
+from src.trip_card import (
+    FONT_FILE, RENDER_TIMEOUT, SCALE, TILE_SIZE,
+    _camera, _inverse_mercator_y, _mercator_y, _parts, _simplify, _unwrap,
+)
 from src.trip_types import TRIP_TYPES
 
 logger = logging.getLogger(__name__)
@@ -31,8 +36,11 @@ logger = logging.getLogger(__name__)
 SIZE = (1200, 1000)
 CACHE_DIR = "databases/cache/wrapped"
 # Bumped whenever the drawing changes, so cached images are redrawn.
-VERSION = 5
+VERSION = 8
 FLIGHT_TYPES = ("air", "helicopter")
+# Martin reads the overlay with actix-web's default body limit, 256 KiB, which is not
+# configurable ("413 payload reached size limit"): requests are kept under it.
+MAX_PAYLOAD = 250_000
 
 # Routes closer than about this many degrees (~280 km) belong to the same place.
 BLOB_CELL = 2.5
@@ -70,6 +78,25 @@ def _bright(hex_colour):
     return "#{:02x}{:02x}{:02x}".format(*(round(v * 255) for v in colorsys.hls_to_rgb(h, l, s)))
 
 
+def _view(centre_lon, centre_lat, zoom, width, height):
+    """(west, south, east, north) the camera shows, with a margin."""
+    degrees = 360 / (TILE_SIZE * 2**zoom)
+    half_x = width * degrees * 0.6
+    half_y = height * degrees * 0.6
+    centre_y = _mercator_y(centre_lat)
+    return (
+        centre_lon - half_x, _inverse_mercator_y(centre_y - half_y),
+        centre_lon + half_x, _inverse_mercator_y(centre_y + half_y),
+    )
+
+
+def _visible(part, view):
+    west, south, east, north = view
+    lons = [p[0] for p in part]
+    lats = [p[1] for p in part]
+    return max(lons) >= west and min(lons) <= east and max(lats) >= south and min(lats) <= north
+
+
 def _feature(parts, paint):
     return {
         "type": "Feature",
@@ -78,16 +105,42 @@ def _feature(parts, paint):
     }
 
 
-def _overlay(lines, zoom):
+def _network(parts, zoom):
+    """The routes as the photo can show them, each stretch drawn once.
+
+    Simplified, then snapped to half a pixel at this zoom: below that nothing on
+    the image changes. Stretches ridden many times then become identical segments,
+    kept once and joined back into lines. A commuter's year shrinks from thousands
+    of copies of one line to that line, with nothing visible lost.
+    """
+    grid = 0.5 * 360 / (TILE_SIZE * 2**zoom)
+    digits = max(0, min(9, math.ceil(-math.log10(grid)) + 1))
+    segments = set()
+    for part in _simplify(parts, zoom):
+        points = [(round(round(x / grid) * grid, digits), round(round(y / grid) * grid, digits)) for x, y in part]
+        for a, b in zip(points, points[1:]):
+            if a != b:
+                segments.add((a, b) if a < b else (b, a))
+    if not segments:
+        return []
+    merged = linemerge(MultiLineString(list(segments)))
+    lines = merged.geoms if hasattr(merged, "geoms") else [merged]
+    return [[[round(x, digits), round(y, digits)] for x, y in line.coords] for line in lines]
+
+
+def _overlay(lines, zoom, view, casing=True):
     features = []
     for trip_type, parts in sorted(lines, key=lambda line: line[0] not in FLIGHT_TYPES):
-        parts = _simplify(parts, zoom)
+        network = _network([p for p in parts if _visible(p, view)], zoom)
+        if not network:
+            continue
         if trip_type in FLIGHT_TYPES:
-            features.append(_feature(parts, {"line-color": "#ffffff", "line-opacity": 0.25, "line-width": 1}))
+            features.append(_feature(network, {"line-color": "#ffffff", "line-opacity": 0.25, "line-width": 1}))
             continue
         colour = _bright((TRIP_TYPES.get(trip_type) or {}).get("colour") or "#52b0fe")
-        features.append(_feature(parts, {"line-color": "#000000", "line-opacity": 0.55, "line-width": 9}))
-        features.append(_feature(parts, {"line-color": colour, "line-width": 4.5}))
+        if casing:
+            features.append(_feature(network, {"line-color": "#000000", "line-opacity": 0.55, "line-width": 9}))
+        features.append(_feature(network, {"line-color": colour, "line-width": 4.5}))
     return {"type": "FeatureCollection", "features": features}
 
 
@@ -97,15 +150,30 @@ def _render(lines, framed, size):
     # The label-free copy of the style when there is one: the routes are the picture.
     style = config.get("wrapped_style") or config["style"]
     width, height = size[0] // SCALE, size[1] // SCALE
-    camera, _, _, zoom = _camera(framed, width, height)
+    camera, centre_lon, centre_lat, zoom = _camera(framed, width, height)
+    view = _view(centre_lon, centre_lat, zoom, width, height)
+
+    def body(detail, casing=True):
+        return json.dumps(_overlay(lines, detail, view, casing), separators=(",", ":"))
+
+    # Only for years too dense even drawn once per pixel: without the dark casing
+    # (every line sent twice), then a zoom level coarser at a time.
+    payload, detail = body(zoom), zoom
+    while len(payload) > MAX_PAYLOAD and detail > zoom - 4:
+        payload = body(detail, casing=False)
+        detail -= 1
     url = f"{config['url'].rstrip('/')}/style/{style}/static/{camera}/{width}x{height}@{SCALE}x.png"
     try:
-        response = requests.post(url, json=_overlay(lines, zoom), timeout=RENDER_TIMEOUT)
+        response = requests.post(
+            url, data=payload, headers={"Content-Type": "application/json"}, timeout=RENDER_TIMEOUT
+        )
     except requests.RequestException as e:
         logger.warning("Martin unreachable for a Wrapped map: %s", e)
         return None
     if response.status_code != 200:
-        logger.warning("Martin refused a Wrapped map: %s %s", response.status_code, response.text[:200])
+        logger.warning(
+            "Martin refused a Wrapped map: %s %s (%d bytes)", response.status_code, response.text[:200], len(payload)
+        )
         return None
     return Image.open(io.BytesIO(response.content)).convert("RGBA")
 

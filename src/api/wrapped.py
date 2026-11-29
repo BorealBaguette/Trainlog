@@ -1,6 +1,10 @@
 import json
+import logging
 import math
+import os
+import pickle
 import re
+import threading
 import time
 from bisect import bisect_left, bisect_right
 from collections import Counter
@@ -86,9 +90,14 @@ TRAIT_UNITS = {
 
 COMMUNITY_METRICS = ("km", "trips", "countries", "stations")
 
-# Ranking every traveller is a scan of the whole year, so each worker keeps it a while.
+# Ranking every traveller is a scan of the whole year: kept on disk for all the
+# workers, and once stale, refreshed in the background while the old one is served.
 POPULATION_TTL = 6 * 3600
+POPULATION_DIR = "databases/cache/wrapped"
 _populations = {}
+_refreshing = set()
+_refreshing_lock = threading.Lock()
+logger = logging.getLogger(__name__)
 
 MAX_STRIP_UNITS = 14
 
@@ -165,10 +174,12 @@ def _persona(user, population):
     return best, math.floor(beaten * 10) / 10 if beaten >= 99 else math.floor(beaten)
 
 
-def _population(pg, year):
-    cached = _populations.get(year)
-    if cached and time.monotonic() - cached["at"] < POPULATION_TTL:
-        return cached
+def _population_path(year):
+    return os.path.join(POPULATION_DIR, f"population-{year}.pickle")
+
+
+def _compute_population(pg, year):
+    started = time.monotonic()
     users = [_features(r) for r in pg.execute(wrapped_sql.population(), {"year": year, "user_id": None}).fetchall()]
     traits = {key: sorted(trait(u) for u in users) for key, trait in PERSONA_TRAITS.items()}
     balance = sorted(
@@ -176,8 +187,9 @@ def _population(pg, year):
         for u in users
     )
     personas = Counter(_persona(u, {"traits": traits, "balance": balance})[0] for u in users)
-    cached = _populations[year] = {
-        "at": time.monotonic(),
+    busiest = pg.execute(wrapped_sql.busiest_day(), {"year": year}).fetchone()
+    population = {
+        "at": time.time(),
         "users": len(users),
         "trips": sum(u["trips"] for u in users),
         "km": sum(u["km"] for u in users),
@@ -185,9 +197,54 @@ def _population(pg, year):
         "balance": balance,
         "metrics": {m: sorted(u[m] for u in users) for m in COMMUNITY_METRICS},
         "persona_shares": {key: personas[key] / max(len(users), 1) * 100 for key in PERSONA_ICONS},
-        "busiest_day": pg.execute(wrapped_sql.busiest_day(), {"year": year}).fetchone(),
+        "busiest_day": {"day": busiest.day, "trips": busiest.trips} if busiest else None,
     }
-    return cached
+    os.makedirs(POPULATION_DIR, exist_ok=True)
+    partial = f"{_population_path(year)}.{os.getpid()}"
+    with open(partial, "wb") as f:
+        pickle.dump(population, f)
+    os.replace(partial, _population_path(year))
+    _populations[year] = population
+    logger.info("Wrapped %s population: %d travellers ranked in %.1fs", year, len(users), time.monotonic() - started)
+    return population
+
+
+def _refresh_population(year):
+    """Recompute in a thread; one at a time per year in this worker."""
+    with _refreshing_lock:
+        if year in _refreshing:
+            return
+        _refreshing.add(year)
+
+    def run():
+        try:
+            with pg_session() as pg:
+                _compute_population(pg, year)
+        except Exception:
+            logger.exception("Wrapped %s population refresh failed", year)
+        finally:
+            _refreshing.discard(year)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _population(pg, year):
+    """The year's ranking, at once: from memory, else from disk, refreshed in the
+    background when stale. Only a first ever request waits for the computation."""
+    population = _populations.get(year)
+    try:
+        # Another worker's newer copy; the margin covers this worker's own write,
+        # which lands just after the time it records.
+        if population is None or os.path.getmtime(_population_path(year)) > population["at"] + 60:
+            with open(_population_path(year), "rb") as f:
+                population = _populations[year] = pickle.load(f)
+    except (OSError, pickle.UnpicklingError, EOFError):
+        pass
+    if population is None:
+        return _compute_population(pg, year)
+    if time.time() - population["at"] > POPULATION_TTL:
+        _refresh_population(year)
+    return population
 
 
 def _trait_stats(population, me):
@@ -389,7 +446,7 @@ def get_wrapped_data(username, year):
                 "median_trips": round(median["trips"]),
                 "times_median": round(me["km"] / median["km"], 1) if median["km"] else None,
                 "km_share": round(me["km"] / population["km"] * 100, 2) if population["km"] else 0,
-                "busiest_day": {"date": busiest.day, "trips": busiest.trips} if busiest else None,
+                "busiest_day": {"date": busiest["day"], "trips": busiest["trips"]} if busiest else None,
             }
 
     user = User.query.filter_by(username=username).first()
