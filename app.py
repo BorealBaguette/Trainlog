@@ -14936,8 +14936,19 @@ def get_flag(code):
     w = request.args.get("w", type=int)
     h = request.args.get("h", type=int)
     svg = open(f"static/images/flags/{code}.svg").read()
-    svg = re.sub(r'<svg([^>]*)>',
-                 lambda m: f'<svg{m.group(1)} width="{w}" height="{h}">', svg, count=1)
+
+    def resize(m):
+        # A few files (nc.svg) size themselves with width/height and no viewBox:
+        # repeating those attributes is invalid XML, and without a viewBox the new
+        # size would crop the drawing instead of scaling it.
+        attrs = m.group(1)
+        size = dict(re.findall(r'\s(width|height)="([\d.]+)"', attrs))
+        attrs = re.sub(r'\s(width|height)="[^"]*"', "", attrs)
+        if "viewBox" not in attrs and len(size) == 2:
+            attrs += f' viewBox="0 0 {size["width"]} {size["height"]}"'
+        return f'<svg{attrs} width="{w}" height="{h}">'
+
+    svg = re.sub(r"<svg([^>]*)>", resize, svg, count=1)
 
     resp = make_response(svg)
     resp.mimetype = "image/svg+xml"

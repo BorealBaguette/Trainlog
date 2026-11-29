@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 SIZE = (1200, 1000)
 CACHE_DIR = "databases/cache/wrapped"
 # Bumped whenever the drawing changes, so cached images are redrawn.
-VERSION = 4
+VERSION = 5
 FLIGHT_TYPES = ("air", "helicopter")
 
 # Routes closer than about this many degrees (~280 km) belong to the same place.
@@ -108,6 +108,18 @@ def _render(lines, framed, size):
         logger.warning("Martin refused a Wrapped map: %s %s", response.status_code, response.text[:200])
         return None
     return Image.open(io.BytesIO(response.content)).convert("RGBA")
+
+
+def _normalise(part):
+    """One route, continuous across the antimeridian, starting in [-180, 180).
+
+    Each route on its own: unwrapping a year's routes as one sequence shifted every
+    route after a Pacific crossing by 360°, so Europe after a trip to Japan sat in
+    another copy of the world and was split into several places.
+    """
+    line = _unwrap([part])[0]
+    shift = 360 * math.floor((line[0][0] + 180) / 360)
+    return [[lon - shift, lat] for lon, lat in line]
 
 
 def _km(part):
@@ -203,8 +215,7 @@ def render_year_map(layers):
     if os.path.exists(path):
         return path
 
-    lines = [(trip_type, _unwrap(_parts(geometry))) for trip_type, geometry in layers]
-    lines = [(t, [p for p in parts if p]) for t, parts in lines]
+    lines = [(trip_type, [_normalise(p) for p in _parts(geometry) if p]) for trip_type, geometry in layers]
     ground = [p for t, parts in lines if t not in FLIGHT_TYPES for p in parts]
     # Framed on the ground: a single long-haul flight would otherwise shrink a year
     # of train travel to a smudge. Only a year of flights alone is framed on them.

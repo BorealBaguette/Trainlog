@@ -1,5 +1,6 @@
 import json
 import math
+import re
 import time
 from bisect import bisect_left, bisect_right
 from collections import Counter
@@ -104,6 +105,23 @@ def _comparisons(value, table, field):
         out.append({**ahead[0], "key": ahead[0]["key"] + "_pct",
                     "n": max(1, round(value / ahead[0][field] * 100))})
     return out
+
+
+def _flag_ratio(code):
+    """Width over height of a country's flag, as drawn: Switzerland is square,
+    Ireland twice as wide as tall. Boxing them all at 3:2 crops or squashes them."""
+    try:
+        with open(f"static/images/flags/{code.lower()}.svg") as f:
+            head = f.read(1000)
+        box = re.search(r'viewBox="([\d.\s-]+)"', head)
+        if box:
+            _, _, width, height = (float(v) for v in box.group(1).split())
+        else:
+            # A few files (nc.svg) are sized with attributes instead
+            width, height = (float(re.search(rf'<svg[^>]*\s{a}="([\d.]+)"', head).group(1)) for a in ("width", "height"))
+        return width / height
+    except (OSError, AttributeError, ValueError):
+        return 1.5
 
 
 def _trip(row):
@@ -291,7 +309,13 @@ def get_wrapped_data(username, year):
         countries = rows(wrapped_sql.countries)
         d["country_count"] = len(countries)
         d["top_countries"] = [
-            {"code": r.code, "km": round(r.meters / 1000), "transit": not r.stopped, "new": r.is_new}
+            {
+                "code": r.code,
+                "km": round(r.meters / 1000),
+                "transit": not r.stopped,
+                "new": r.is_new,
+                "ratio": _flag_ratio(r.code),
+            }
             for r in countries
         ]
         d["transit_count"] = sum(not r.stopped for r in countries)

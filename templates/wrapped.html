@@ -133,7 +133,23 @@
     .rank-name.route { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; text-wrap: balance; }
     .rank-name.route i { grid-row: 1 / 3; align-self: center; color: var(--accent); }
     .rank-item.transit { opacity: .6; }
-    .rank-item.tight { padding: 6px 14px; }
+    .country-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+    .country-grid > div {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--card);
+        border-radius: 10px;
+        padding: 6px 10px;
+        font-size: .8rem;
+        text-align: left;
+        min-width: 0;
+    }
+    .country-grid > div.transit { opacity: .6; }
+    .country-grid img { height: 14px; max-width: 28px; border-radius: 2px; flex-shrink: 0; }
+    .country-grid span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .country-grid .fa-star { color: var(--accent); font-size: .7rem; }
+    .country-grid small { color: var(--muted); white-space: nowrap; }
     .transit-tag.new-tag { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
     .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
     .transit-tag {
@@ -147,7 +163,9 @@
         padding: 1px 7px;
         white-space: nowrap;
     }
-    .rank-flag { width: 30px; height: 20px; border-radius: 3px; object-fit: cover; }
+    /* As wide as the widest flags (2:1), so the names line up whatever the shape. */
+    .flag-slot { width: 40px; flex-shrink: 0; display: flex; justify-content: center; }
+    .rank-flag { height: 20px; max-width: 40px; border-radius: 3px; }
 
     .mode-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
     .mode-icon {
@@ -427,7 +445,8 @@
         box-shadow: 0 .3em 1em rgba(0, 0, 0, .35);
     }
     /* The photos come drawn, frame and tilt included (src/wrapped_map.py). */
-    .recap-map { position: relative; aspect-ratio: 6 / 5; margin: 0 -.4em; }
+    /* Whatever height the rest of the card leaves: a two-row footer shrinks the map, not the card. */
+    .recap-map { position: relative; flex: 1 1 0; min-height: 0; margin: 0 -.4em; }
     .recap-map img { width: 100%; height: 100%; object-fit: contain; display: block; }
     /* No map (Martin down, nothing routed): the year, big, in its place. */
     .recap-map span { display: none; }
@@ -455,7 +474,7 @@
     .recap-user { font-size: 1.25em; font-weight: 800; line-height: 1.1; }
     .recap-persona { color: #ffb703; font-weight: 700; font-size: .9em; }
     .recap-hero { display: flex; align-items: baseline; gap: .3em; line-height: .9; }
-    .recap-hero b { font-size: 3.6em; font-weight: 900; letter-spacing: -.03em; color: #ff4d6d; }
+    .recap-hero b { font-size: 3em; font-weight: 900; letter-spacing: -.03em; color: #ff4d6d; }
     .recap-hero span { font-size: 1.5em; font-weight: 800; }
     .recap-earth { font-size: .85em; font-weight: 600; opacity: .9; margin-top: .3em; }
     .recap-earth i { color: #4cc9f0; }
@@ -466,12 +485,16 @@
     .recap-line { display: flex; flex-wrap: wrap; gap: .3em .9em; font-size: .78em; opacity: .9; }
     .recap-line i { color: #ff4d6d; margin-right: .3em; }
     .recap-footer { display: flex; justify-content: space-between; align-items: center; gap: .6em; }
-    /* One row whatever the count: the badges share the width, up to their full size. */
-    .recap-modes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1em)); gap: .2em; flex: 1; }
+    /* Two rows at most: a long list makes the badges smaller rather than taller. */
+    .recap-modes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1.5em)); gap: .25em; flex: 1; }
     .recap-modes span { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; container-type: inline-size; }
-    .recap-modes i { font-size: 55cqw; }
-    .recap-flags { display: flex; gap: .3em; }
-    .recap-flags img { width: 1.7em; height: 1.15em; border-radius: .2em; object-fit: cover; }
+    .recap-modes i { font-size: 53cqw; }
+    .recap-flags { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: .25em; place-items: center; }
+    .recap-flags img {
+        height: 1.3em;
+        border-radius: .15em;
+        box-shadow: 0 .15em .45em rgba(0, 0, 0, .55);
+    }
 
     .share-button {
         background: var(--accent);
@@ -682,10 +705,10 @@
                 {% if d.transit_count %}<div class="chip"><i class="fa-solid fa-person-walking-luggage"></i>{{ fill('wrapped_transit_countries', n=d.transit_count) }}</div>{% endif %}
             </div>
             <div class="rank-list">
-                {% for c in d.top_countries %}
-                <div class="rank-item {% if c.transit %}transit{% endif %} {% if d.top_countries|length > 8 %}tight{% endif %}">
+                {% for c in d.top_countries[:8] %}
+                <div class="rank-item {% if c.transit %}transit{% endif %}">
                     <span class="rank-n">{{ loop.index }}</span>
-                    <img class="rank-flag" src="/static/images/flags/{{ c.code|lower }}.svg" alt="">
+                    <span class="flag-slot"><img class="rank-flag" src="/static/images/flags/{{ c.code|lower }}.svg" style="width: {{ (20 * c.ratio)|round|int }}px" alt=""></span>
                     <span class="rank-name">
                         <span data-country="{{ c.code }}">{{ c.code }}</span>
                         {% if c.new or c.transit %}
@@ -699,6 +722,19 @@
                 </div>
                 {% endfor %}
             </div>
+            {% if d.top_countries|length > 8 %}
+            <div class="fact-title">{{ wrapped_countries_more }}</div>
+            <div class="country-grid">
+                {% for c in d.top_countries[8:] %}
+                <div class="{% if c.transit %}transit{% endif %}"{% if c.transit %} title="{{ wrapped_in_transit }}"{% endif %}>
+                    <img src="/static/images/flags/{{ c.code|lower }}.svg" style="width: {{ (14 * c.ratio)|round|int }}px" alt="">
+                    <span data-country="{{ c.code }}">{{ c.code }}</span>
+                    {% if c.new %}<i class="fa-solid fa-star" title="{{ wrapped_new_tag }}"></i>{% endif %}
+                    <small>{% if c.km %}<span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km{% else %}<i class="fa-solid fa-plane"></i>{% endif %}</small>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
             {% if d.top_countries|selectattr('km', 'equalto', 0)|list %}
             <p class="footnote">{{ wrapped_countries_note }}</p>
             {% endif %}
@@ -990,11 +1026,19 @@
                         {% if d.community %}<span><i class="fa-solid fa-ranking-star"></i>{{ fill('wrapped_recap_top', n=d.community.top.km) }}</span>{% endif %}
                     </div>
                     <div class="recap-footer">
-                        <div class="recap-modes" style="--n: {{ d.modes|length }}">
-                            {% for m in d.modes %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
+                        {# Balanced rows: as few as fit (6 badges, 4 flags a row), split evenly #}
+                        {# "Other" says nothing on its own: shown only to even out two rows #}
+                        {% set card_modes = d.modes|rejectattr('type', 'equalto', 'other')|list %}
+                        {% set other = d.modes|selectattr('type', 'equalto', 'other')|list %}
+                        {% if other and card_modes|length > 6 and card_modes|length is odd %}{% set card_modes = card_modes + other %}{% endif %}
+                        {% set mode_rows = 1 if card_modes|length <= 6 else 2 %}
+                        <div class="recap-modes" style="--cols: {{ ((card_modes|length) / mode_rows)|round(0, 'ceil')|int }}">
+                            {% for m in card_modes %}<span style="background: {{ m.colour }}"><i class="{{ m.icon }}"></i></span>{% endfor %}
                         </div>
-                        <div class="recap-flags">
-                            {% for c in (d.top_countries|rejectattr('transit')|list)[:4] %}<img src="/flags/{{ c.code|lower }}.svg?w=30&h=20" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
+                        {% set flags = (d.top_countries|rejectattr('transit')|list)[:8] %}
+                        {% set flag_rows = ((flags|length) / 4)|round(0, 'ceil')|int %}
+                        <div class="recap-flags" style="--cols: {{ ((flags|length) / [flag_rows, 1]|max)|round(0, 'ceil')|int }}">
+                            {% for c in flags %}<img src="/flags/{{ c.code|lower }}.svg?w={{ (60 * c.ratio)|round|int }}&h=60" style="width: {{ (1.3 * c.ratio)|round(2) }}em" alt="{{ c.code }}" crossorigin="anonymous">{% endfor %}
                         </div>
                     </div>
                 </div>
