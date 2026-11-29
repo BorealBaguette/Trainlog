@@ -259,8 +259,7 @@
       <li  class="nav-item tripCurrent">
         <a class="nav-link" href="{{ url_for('current', username=username) }}"><i class="bi bi-broadcast"></i> {{current}}</a>
       </li>
-      <!-- Remove wrapped until next year -->
-      <!-- <li class="nav-item">
+      <li class="nav-item">
         <a class="nav-link" href="{{ url_for('wrapped.wrapped', username=username) }}">
           <span class="gift-wrap">
             <span class="gift-lid">🎁</span>
@@ -268,7 +267,7 @@
           </span>
           Trainlog {{wrapped_title}}
         </a>
-      </li> -->
+      </li>
       </ul>
       <ul class="navbar-nav ms-auto">
         {% if is_owner %}
