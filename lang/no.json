@@ -1072,7 +1072,7 @@
     "wrapped_new_countries": {"one": "{n} nytt land for deg", "other": "{n} nye land for deg"},
     "wrapped_stations_kicker": "Stasjoner, holdeplasser og flyplasser",
     "wrapped_stations_unit": {"one": "forskjellig sted", "other": "forskjellige steder"},
-    "wrapped_stations_unit_count": {"one": "{n} stasjon", "other": "{n} stasjoner"},
+    "wrapped_stations_unit_count": {"one": "{n} stasjon besøkt", "other": "{n} stasjoner besøkt"},
     "wrapped_new_stations": {"one": "hvorav {n} helt nytt for deg", "other": "hvorav {n} helt nye for deg"},
     "wrapped_all_stations_new": "Hvert eneste ett var nytt for deg!",
     "wrapped_furthest_north": "Lengst nord",

@@ -1069,7 +1069,7 @@
     "wrapped_new_countries": {"other": "처음 가 본 나라 {n}곳"},
     "wrapped_stations_kicker": "역, 정류장, 공항",
     "wrapped_stations_unit": {"other": "곳"},
-    "wrapped_stations_unit_count": {"other": "역 {n}곳"},
+    "wrapped_stations_unit_count": {"other": "방문한 역 {n}곳"},
     "wrapped_new_stations": {"other": "그중 {n}곳은 처음"},
     "wrapped_all_stations_new": "모두 처음 가 본 곳이었어요!",
     "wrapped_furthest_north": "가장 북쪽",

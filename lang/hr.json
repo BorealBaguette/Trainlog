@@ -1075,7 +1075,7 @@
     "wrapped_new_countries": {"one": "{n} nova zemlja za tebe", "few": "{n} nove zemlje za tebe", "other": "{n} novih zemalja za tebe"},
     "wrapped_stations_kicker": "Kolodvori, stajališta i zračne luke",
     "wrapped_stations_unit": {"one": "različito mjesto", "few": "različita mjesta", "other": "različitih mjesta"},
-    "wrapped_stations_unit_count": {"one": "{n} kolodvor", "few": "{n} kolodvora", "other": "{n} kolodvora"},
+    "wrapped_stations_unit_count": {"one": "{n} posjećeni kolodvor", "few": "{n} posjećena kolodvora", "other": "{n} posjećenih kolodvora"},
     "wrapped_new_stations": {"one": "od toga {n} potpuno novo za tebe", "few": "od toga {n} potpuno nova za tebe", "other": "od toga {n} potpuno novih za tebe"},
     "wrapped_all_stations_new": "Svako od njih bilo je novo za tebe!",
     "wrapped_furthest_north": "Najdalje na sjever",

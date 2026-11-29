@@ -1069,7 +1069,7 @@
     "wrapped_new_countries": {"other": "初めての国が {n} か国"},
     "wrapped_stations_kicker": "駅、停留所、空港",
     "wrapped_stations_unit": {"other": "か所"},
-    "wrapped_stations_unit_count": {"other": "{n} 駅"},
+    "wrapped_stations_unit_count": {"other": "訪れた駅 {n} か所"},
     "wrapped_new_stations": {"other": "そのうち {n} か所は初めて"},
     "wrapped_all_stations_new": "どれもあなたにとって初めての場所でした！",
     "wrapped_furthest_north": "最北地点",

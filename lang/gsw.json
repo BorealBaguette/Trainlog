@@ -1070,7 +1070,7 @@
     "wrapped_new_countries": {"one": "{n} neus Land für dich", "other": "{n} neui Länder für dich"},
     "wrapped_stations_kicker": "Bahnhöf, Haltestelle und Flughäfe",
     "wrapped_stations_unit": {"one": "verschiedene Ort", "other": "verschiedeni Ort"},
-    "wrapped_stations_unit_count": {"one": "{n} Bahnhof", "other": "{n} Bahnhöf"},
+    "wrapped_stations_unit_count": {"one": "{n} Bahnhof bsuecht", "other": "{n} Bahnhöf bsuecht"},
     "wrapped_new_stations": {"one": "devo {n} ganz neu für dich", "other": "devo {n} ganz neu für dich"},
     "wrapped_all_stations_new": "Jede einzelni isch neu für dich gsi!",
     "wrapped_furthest_north": "Am wiitischte im Norde",

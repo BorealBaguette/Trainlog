@@ -1070,7 +1070,7 @@
     "wrapped_new_countries": {"one": "{n} uusi maa sinulle", "other": "{n} uutta maata sinulle"},
     "wrapped_stations_kicker": "Asemat, pysäkit ja lentoasemat",
     "wrapped_stations_unit": {"one": "eri paikka", "other": "eri paikkaa"},
-    "wrapped_stations_unit_count": {"one": "{n} asema", "other": "{n} asemaa"},
+    "wrapped_stations_unit_count": {"one": "{n} asema käyty", "other": "{n} asemaa käyty"},
     "wrapped_new_stations": {"one": "joista {n} täysin uusi sinulle", "other": "joista {n} täysin uusia sinulle"},
     "wrapped_all_stations_new": "Jokainen niistä oli sinulle uusi!",
     "wrapped_furthest_north": "Pohjoisimmillaan",

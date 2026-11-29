@@ -1072,7 +1072,7 @@
     "wrapped_new_countries": {"one": "{n} nieuw land voor jou", "other": "{n} nieuwe landen voor jou"},
     "wrapped_stations_kicker": "Stations, haltes en luchthavens",
     "wrapped_stations_unit": {"one": "verschillende plek", "other": "verschillende plekken"},
-    "wrapped_stations_unit_count": {"one": "{n} station", "other": "{n} stations"},
+    "wrapped_stations_unit_count": {"one": "{n} station bezocht", "other": "{n} stations bezocht"},
     "wrapped_new_stations": {"one": "waarvan {n} gloednieuw voor jou", "other": "waarvan {n} gloednieuw voor jou"},
     "wrapped_all_stations_new": "Elk van hen was nieuw voor jou!",
     "wrapped_furthest_north": "Het verst naar het noorden",

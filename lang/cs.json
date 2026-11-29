@@ -1077,7 +1077,7 @@
     "wrapped_new_countries": {"one": "{n} nová země pro tebe", "few": "{n} nové země pro tebe", "many": "{n} nové země pro tebe", "other": "{n} nových zemí pro tebe"},
     "wrapped_stations_kicker": "Stanice, zastávky a letiště",
     "wrapped_stations_unit": {"one": "různé místo", "few": "různá místa", "many": "různého místa", "other": "různých míst"},
-    "wrapped_stations_unit_count": {"one": "{n} stanice", "few": "{n} stanice", "many": "{n} stanice", "other": "{n} stanic"},
+    "wrapped_stations_unit_count": {"one": "{n} navštívená stanice", "few": "{n} navštívené stanice", "many": "{n} navštívené stanice", "other": "{n} navštívených stanic"},
     "wrapped_new_stations": {"one": "z toho {n} úplně nové pro tebe", "few": "z toho {n} úplně nová pro tebe", "many": "z toho {n} úplně nového pro tebe", "other": "z toho {n} úplně nových pro tebe"},
     "wrapped_all_stations_new": "Každé z nich bylo pro tebe nové!",
     "wrapped_furthest_north": "Nejdál na sever",

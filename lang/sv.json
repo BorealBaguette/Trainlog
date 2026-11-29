@@ -1072,7 +1072,7 @@
     "wrapped_new_countries": {"one": "{n} nytt land för dig", "other": "{n} nya länder för dig"},
     "wrapped_stations_kicker": "Stationer, hållplatser och flygplatser",
     "wrapped_stations_unit": {"one": "olika plats", "other": "olika platser"},
-    "wrapped_stations_unit_count": {"one": "{n} station", "other": "{n} stationer"},
+    "wrapped_stations_unit_count": {"one": "{n} station besökt", "other": "{n} stationer besökta"},
     "wrapped_new_stations": {"one": "varav {n} helt ny för dig", "other": "varav {n} helt nya för dig"},
     "wrapped_all_stations_new": "Varenda en var ny för dig!",
     "wrapped_furthest_north": "Längst norrut",

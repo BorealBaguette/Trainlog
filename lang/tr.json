@@ -1069,7 +1069,7 @@
     "wrapped_new_countries": {"one": "Senin için {n} yeni ülke", "other": "Senin için {n} yeni ülke"},
     "wrapped_stations_kicker": "İstasyonlar, duraklar ve havalimanları",
     "wrapped_stations_unit": {"one": "farklı yer", "other": "farklı yer"},
-    "wrapped_stations_unit_count": {"one": "{n} istasyon", "other": "{n} istasyon"},
+    "wrapped_stations_unit_count": {"one": "{n} istasyon ziyaret edildi", "other": "{n} istasyon ziyaret edildi"},
     "wrapped_new_stations": {"one": "{n} tanesi senin için yepyeni", "other": "{n} tanesi senin için yepyeni"},
     "wrapped_all_stations_new": "Hepsi senin için yeniydi!",
     "wrapped_furthest_north": "En kuzey",

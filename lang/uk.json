@@ -1075,7 +1075,7 @@
     "wrapped_new_countries": {"one": "{n} нова країна для тебе", "few": "{n} нові країни для тебе", "many": "{n} нових країн для тебе", "other": "{n} нової країни для тебе"},
     "wrapped_stations_kicker": "Станції, зупинки й аеропорти",
     "wrapped_stations_unit": {"one": "різне місце", "few": "різні місця", "many": "різних місць", "other": "різного місця"},
-    "wrapped_stations_unit_count": {"one": "{n} станція", "few": "{n} станції", "many": "{n} станцій", "other": "{n} станції"},
+    "wrapped_stations_unit_count": {"one": "{n} відвідана станція", "few": "{n} відвідані станції", "many": "{n} відвіданих станцій", "other": "{n} відвіданої станції"},
     "wrapped_new_stations": {"one": "з них {n} — зовсім нове для тебе", "few": "з них {n} — зовсім нові для тебе", "many": "з них {n} — зовсім нові для тебе", "other": "з них {n} — зовсім нові для тебе"},
     "wrapped_all_stations_new": "Кожне з них було для тебе новим!",
     "wrapped_furthest_north": "Найдалі на північ",

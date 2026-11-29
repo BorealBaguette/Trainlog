@@ -1069,7 +1069,7 @@
     "wrapped_new_countries": {"one": "{n} új ország számodra", "other": "{n} új ország számodra"},
     "wrapped_stations_kicker": "Állomások, megállók és repülőterek",
     "wrapped_stations_unit": {"one": "különböző hely", "other": "különböző hely"},
-    "wrapped_stations_unit_count": {"one": "{n} állomás", "other": "{n} állomás"},
+    "wrapped_stations_unit_count": {"one": "{n} meglátogatott állomás", "other": "{n} meglátogatott állomás"},
     "wrapped_new_stations": {"one": "ebből {n} vadonatúj számodra", "other": "ebből {n} vadonatúj számodra"},
     "wrapped_all_stations_new": "Mindegyik új volt számodra!",
     "wrapped_furthest_north": "Legészakabbra",

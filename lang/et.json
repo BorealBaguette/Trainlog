@@ -1069,7 +1069,7 @@
     "wrapped_new_countries": {"one": "{n} uus riik sinu jaoks", "other": "{n} uut riiki sinu jaoks"},
     "wrapped_stations_kicker": "Jaamad, peatused ja lennujaamad",
     "wrapped_stations_unit": {"one": "erinev koht", "other": "erinevat kohta"},
-    "wrapped_stations_unit_count": {"one": "{n} jaam", "other": "{n} jaama"},
+    "wrapped_stations_unit_count": {"one": "{n} külastatud jaam", "other": "{n} külastatud jaama"},
     "wrapped_new_stations": {"one": "neist {n} täiesti uus sinu jaoks", "other": "neist {n} täiesti uued sinu jaoks"},
     "wrapped_all_stations_new": "Iga viimane neist oli sulle uus!",
     "wrapped_furthest_north": "Kõige põhjapoolsem",

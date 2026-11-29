@@ -1072,7 +1072,7 @@
     "wrapped_new_countries": {"one": "{n} país nuevo para ti", "other": "{n} países nuevos para ti"},
     "wrapped_stations_kicker": "Estaciones, paradas y aeropuertos",
     "wrapped_stations_unit": {"one": "lugar distinto", "other": "lugares distintos"},
-    "wrapped_stations_unit_count": {"one": "{n} estación", "other": "{n} estaciones"},
+    "wrapped_stations_unit_count": {"one": "{n} estación visitada", "other": "{n} estaciones visitadas"},
     "wrapped_new_stations": {"one": "{n} de ellos, totalmente nuevo para ti", "other": "{n} de ellos, totalmente nuevos para ti"},
     "wrapped_all_stations_new": "¡Todos y cada uno eran nuevos para ti!",
     "wrapped_furthest_north": "Lo más al norte",
