@@ -1034,7 +1034,7 @@
     "wrapped_rank_stations": "pod względem stacji",
     "wrapped_typical": "Mediana: {km} km w {trips} podróżach",
     "wrapped_times_typical": "To {n}× więcej kilometrów",
-    "wrapped_busiest_day": {"one": "Najbardziej ruchliwy dzień na Trainlogu: {date}, {n} zapisana podróż", "few": "Najbardziej ruchliwy dzień na Trainlogu: {date}, {n} zapisane podróże", "many": "Najbardziej ruchliwy dzień na Trainlogu: {date}, {n} zapisanych podróży", "other": "Najbardziej ruchliwy dzień na Trainlogu: {date}, {n} zapisanej podróży"},
+    "wrapped_busiest_day": {"one": "Dzień z największą liczbą podróży na Trainlogu: {date}, tego dnia {n} podróż", "few": "Dzień z największą liczbą podróży na Trainlogu: {date}, tego dnia {n} podróże", "many": "Dzień z największą liczbą podróży na Trainlogu: {date}, tego dnia {n} podróży", "other": "Dzień z największą liczbą podróży na Trainlogu: {date}, tego dnia {n} podróży"},
     "wrapped_km_share": "{n}% wszystkich kilometrów zapisanych w tym roku na Trainlogu należy do ciebie.",
     "wrapped_persona_beaten": "Lepiej niż {n}% społeczności",
     "wrapped_persona_share": "{n}% społeczności ma ten profil",

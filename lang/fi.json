@@ -1029,7 +1029,7 @@
     "wrapped_rank_stations": "asemissa",
     "wrapped_typical": "Mediaani: {km} km, {trips} matkaa",
     "wrapped_times_typical": "Se on {n}× enemmän kilometrejä",
-    "wrapped_busiest_day": {"one": "Trainlogin vilkkain päivä: {date}, {n} kirjattu matka", "other": "Trainlogin vilkkain päivä: {date}, {n} kirjattua matkaa"},
+    "wrapped_busiest_day": {"one": "Trainlogin vilkkain matkapäivä: {date}, jolloin tehtiin {n} matka", "other": "Trainlogin vilkkain matkapäivä: {date}, jolloin tehtiin {n} matkaa"},
     "wrapped_km_share": "{n} % kaikista tänä vuonna Trainlogiin kirjatuista kilometreistä oli sinun.",
     "wrapped_persona_beaten": "Parempi kuin {n} % yhteisöstä",
     "wrapped_persona_share": "{n} %:lla yhteisöstä on tämä profiili",

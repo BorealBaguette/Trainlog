@@ -1034,7 +1034,7 @@
     "wrapped_rank_stations": "po kolodvorima",
     "wrapped_typical": "Medijan: {km} km u {trips} putovanja",
     "wrapped_times_typical": "To je {n}× više kilometara",
-    "wrapped_busiest_day": {"one": "Najprometniji dan na Trainlogu: {date}, {n} zabilježeno putovanje", "few": "Najprometniji dan na Trainlogu: {date}, {n} zabilježena putovanja", "other": "Najprometniji dan na Trainlogu: {date}, {n} zabilježenih putovanja"},
+    "wrapped_busiest_day": {"one": "Najprometniji putni dan na Trainlogu: {date}, tog dana {n} putovanje", "few": "Najprometniji putni dan na Trainlogu: {date}, tog dana {n} putovanja", "other": "Najprometniji putni dan na Trainlogu: {date}, tog dana {n} putovanja"},
     "wrapped_km_share": "{n} % svih kilometara zabilježenih ove godine na Trainlogu tvoji su.",
     "wrapped_persona_beaten": "Bolje od {n} % zajednice",
     "wrapped_persona_share": "Ovaj profil ima {n} % zajednice",

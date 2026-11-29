@@ -1031,7 +1031,7 @@
     "wrapped_rank_stations": "op stations",
     "wrapped_typical": "De mediaan: {km} km in {trips} reizen",
     "wrapped_times_typical": "Dat is {n}× zoveel kilometers",
-    "wrapped_busiest_day": {"one": "Drukste dag op Trainlog: {date}, met {n} vastgelegde reis", "other": "Drukste dag op Trainlog: {date}, met {n} vastgelegde reizen"},
+    "wrapped_busiest_day": {"one": "Drukste reisdag op Trainlog: {date}, met {n} reis die dag", "other": "Drukste reisdag op Trainlog: {date}, met {n} reizen die dag"},
     "wrapped_km_share": "{n}% van alle kilometers die dit jaar op Trainlog zijn vastgelegd, waren van jou.",
     "wrapped_persona_beaten": "Beter dan {n}% van de community",
     "wrapped_persona_share": "{n}% van de community heeft dit profiel",

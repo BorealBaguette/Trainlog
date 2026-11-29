@@ -1028,7 +1028,7 @@
     "wrapped_rank_stations": "按车站数",
     "wrapped_typical": "中位数：{trips} 次行程，{km} 公里",
     "wrapped_times_typical": "相当于其 {n} 倍的距离",
-    "wrapped_busiest_day": {"other": "Trainlog 最繁忙的一天：{date}，共记录 {n} 次行程"},
+    "wrapped_busiest_day": {"other": "Trainlog 出行最多的一天：{date}，当天共 {n} 次行程"},
     "wrapped_km_share": "今年 Trainlog 上记录的所有公里数中，有 {n}% 属于你。",
     "wrapped_persona_beaten": "超过社区中 {n}% 的人",
     "wrapped_persona_share": "社区中 {n}% 的人是这个画像",

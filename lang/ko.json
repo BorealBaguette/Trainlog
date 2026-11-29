@@ -1028,7 +1028,7 @@
     "wrapped_rank_stations": "역 수",
     "wrapped_typical": "중앙값: {trips}회 여정에 {km} km",
     "wrapped_times_typical": "그보다 {n}배 더 많은 거리",
-    "wrapped_busiest_day": {"other": "Trainlog에서 가장 붐빈 날: {date}, 기록된 여정 {n}회"},
+    "wrapped_busiest_day": {"other": "Trainlog에서 여행이 가장 많았던 날: {date}, 그날 {n}회 여정"},
     "wrapped_km_share": "올해 Trainlog에 기록된 전체 거리의 {n}%가 당신의 것이었습니다.",
     "wrapped_persona_beaten": "커뮤니티의 {n}%보다 높음",
     "wrapped_persona_share": "커뮤니티의 {n}%가 이 프로필",

@@ -1061,7 +1061,7 @@
     "wrapped_rank_stations": "by stations",
     "wrapped_typical": "The typical traveller: {km} km over {trips} journeys",
     "wrapped_times_typical": "You went {n}× as far",
-    "wrapped_busiest_day": {"one": "Busiest day on Trainlog: {date}, with {n} journey logged", "other": "Busiest day on Trainlog: {date}, with {n} journeys logged"},
+    "wrapped_busiest_day": {"one": "Busiest travel day on Trainlog: {date}, with {n} journey made that day", "other": "Busiest travel day on Trainlog: {date}, with {n} journeys made that day"},
     "wrapped_km_share": "{n}% of all the kilometres logged on Trainlog this year were yours.",
     "wrapped_persona_beaten": "Better than {n}% of the community",
     "wrapped_persona_share": "{n}% of travellers got this one",

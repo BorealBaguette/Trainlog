@@ -1031,7 +1031,7 @@
     "wrapped_rank_stations": "efter stationer",
     "wrapped_typical": "Medianen: {km} km på {trips} rejser",
     "wrapped_times_typical": "Det er {n}× så mange kilometer",
-    "wrapped_busiest_day": {"one": "Travleste dag på Trainlog: {date}, med {n} registreret rejse", "other": "Travleste dag på Trainlog: {date}, med {n} registrerede rejser"},
+    "wrapped_busiest_day": {"one": "Travleste rejsedag på Trainlog: {date}, med {n} rejse den dag", "other": "Travleste rejsedag på Trainlog: {date}, med {n} rejser den dag"},
     "wrapped_km_share": "{n} % af alle kilometer registreret på Trainlog i år var dine.",
     "wrapped_persona_beaten": "Bedre end {n} % af fællesskabet",
     "wrapped_persona_share": "{n} % af fællesskabet har denne profil",

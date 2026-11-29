@@ -1028,7 +1028,7 @@
     "wrapped_rank_stations": "jaamade järgi",
     "wrapped_typical": "Mediaan: {km} km, {trips} reisi",
     "wrapped_times_typical": "See on {n}× rohkem kilomeetreid",
-    "wrapped_busiest_day": {"one": "Trainlogi kiireim päev: {date}, {n} kirja pandud reis", "other": "Trainlogi kiireim päev: {date}, {n} kirja pandud reisi"},
+    "wrapped_busiest_day": {"one": "Trainlogi kiireim reisipäev: {date}, sel päeval tehti {n} reis", "other": "Trainlogi kiireim reisipäev: {date}, sel päeval tehti {n} reisi"},
     "wrapped_km_share": "{n}% kõigist sel aastal Trainlogis kirja pandud kilomeetritest olid sinu omad.",
     "wrapped_persona_beaten": "Parem kui {n}% kogukonnast",
     "wrapped_persona_share": "{n}% kogukonnast on see profiil",

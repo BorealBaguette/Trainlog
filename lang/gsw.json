@@ -1029,7 +1029,7 @@
     "wrapped_rank_stations": "nach Bahnhöf",
     "wrapped_typical": "Im Median: {km} km i {trips} Fahrte",
     "wrapped_times_typical": "Das sind {n}× so vill Kilometer",
-    "wrapped_busiest_day": {"one": "Strübschte Tag uf Trainlog: am {date}, mit {n} erfasste Fahrt", "other": "Strübschte Tag uf Trainlog: am {date}, mit {n} erfasste Fahrte"},
+    "wrapped_busiest_day": {"one": "Reisestärchschte Tag uf Trainlog: {date}, mit {n} Fahrt a däm Tag", "other": "Reisestärchschte Tag uf Trainlog: {date}, mit {n} Fahrte a däm Tag"},
     "wrapped_km_share": "{n} % vo allne Kilometer, wo das Jahr uf Trainlog erfasst worde sind, ghöred dir.",
     "wrapped_persona_beaten": "Besser als {n} % vo de Community",
     "wrapped_persona_share": "{n} % vo de Community händ das Profil",

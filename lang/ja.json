@@ -1028,7 +1028,7 @@
     "wrapped_rank_stations": "駅の数",
     "wrapped_typical": "中央値：{trips} 回の移動で {km} km",
     "wrapped_times_typical": "その {n} 倍の距離です",
-    "wrapped_busiest_day": {"other": "Trainlogで最もにぎわった日：{date}（記録された移動 {n} 回）"},
+    "wrapped_busiest_day": {"other": "Trainlogで最も移動が多かった日：{date}（この日の移動 {n} 回）"},
     "wrapped_km_share": "今年Trainlogに記録された全距離の {n}% があなたのものでした。",
     "wrapped_persona_beaten": "コミュニティの {n}% より上",
     "wrapped_persona_share": "コミュニティの {n}% がこのプロフィール",

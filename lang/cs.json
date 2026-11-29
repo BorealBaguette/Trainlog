@@ -1036,7 +1036,7 @@
     "wrapped_rank_stations": "podle stanic",
     "wrapped_typical": "Medián: {km} km za {trips} cest",
     "wrapped_times_typical": "To je {n}× víc kilometrů",
-    "wrapped_busiest_day": {"one": "Nejrušnější den na Trainlogu: {date}, {n} zaznamenaná cesta", "few": "Nejrušnější den na Trainlogu: {date}, {n} zaznamenané cesty", "many": "Nejrušnější den na Trainlogu: {date}, {n} zaznamenané cesty", "other": "Nejrušnější den na Trainlogu: {date}, {n} zaznamenaných cest"},
+    "wrapped_busiest_day": {"one": "Nejrušnější cestovní den na Trainlogu: {date}, ten den {n} cesta", "few": "Nejrušnější cestovní den na Trainlogu: {date}, ten den {n} cesty", "many": "Nejrušnější cestovní den na Trainlogu: {date}, ten den {n} cesty", "other": "Nejrušnější cestovní den na Trainlogu: {date}, ten den {n} cest"},
     "wrapped_km_share": "{n} % všech kilometrů zaznamenaných letos na Trainlogu je tvých.",
     "wrapped_persona_beaten": "Lépe než {n} % komunity",
     "wrapped_persona_share": "Tento profil má {n} % komunity",

@@ -1034,7 +1034,7 @@
     "wrapped_rank_stations": "по станциям",
     "wrapped_typical": "Медиана: {km} км за {trips} поездок",
     "wrapped_times_typical": "Это в {n}× больше километров",
-    "wrapped_busiest_day": {"one": "Самый насыщенный день на Trainlog: {date}, {n} поездка", "few": "Самый насыщенный день на Trainlog: {date}, {n} поездки", "many": "Самый насыщенный день на Trainlog: {date}, {n} поездок", "other": "Самый насыщенный день на Trainlog: {date}, {n} поездки"},
+    "wrapped_busiest_day": {"one": "Самый насыщенный день поездок на Trainlog: {date}, в этот день {n} поездка", "few": "Самый насыщенный день поездок на Trainlog: {date}, в этот день {n} поездки", "many": "Самый насыщенный день поездок на Trainlog: {date}, в этот день {n} поездок", "other": "Самый насыщенный день поездок на Trainlog: {date}, в этот день {n} поездки"},
     "wrapped_km_share": "{n} % всех километров, записанных на Trainlog в этом году, — ваши.",
     "wrapped_persona_beaten": "Лучше, чем {n} % сообщества",
     "wrapped_persona_share": "Этот профиль у {n} % сообщества",

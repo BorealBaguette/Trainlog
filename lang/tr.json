@@ -1028,7 +1028,7 @@
     "wrapped_rank_stations": "istasyonda",
     "wrapped_typical": "Medyan: {trips} yolculukta {km} km",
     "wrapped_times_typical": "Bu {n}× daha fazla kilometre",
-    "wrapped_busiest_day": {"one": "Trainlog'un en yoğun günü: {date}, {n} kayıtlı yolculuk", "other": "Trainlog'un en yoğun günü: {date}, {n} kayıtlı yolculuk"},
+    "wrapped_busiest_day": {"one": "Trainlog'un en yoğun yolculuk günü: {date}, o gün {n} yolculuk yapıldı", "other": "Trainlog'un en yoğun yolculuk günü: {date}, o gün {n} yolculuk yapıldı"},
     "wrapped_km_share": "Bu yıl Trainlog'a kaydedilen tüm kilometrelerin %{n} kadarı senindi.",
     "wrapped_persona_beaten": "Topluluğun %{n} kadarından iyi",
     "wrapped_persona_share": "Topluluğun %{n} kadarı bu profilde",

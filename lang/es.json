@@ -1031,7 +1031,7 @@
     "wrapped_rank_stations": "en estaciones",
     "wrapped_typical": "La mediana: {km} km en {trips} viajes",
     "wrapped_times_typical": "Eso es {n}× más kilómetros",
-    "wrapped_busiest_day": {"one": "El día con más actividad en Trainlog: {date}, con {n} viaje registrado", "other": "El día con más actividad en Trainlog: {date}, con {n} viajes registrados"},
+    "wrapped_busiest_day": {"one": "Día de más viajes en Trainlog: el {date}, con {n} viaje hecho ese día", "other": "Día de más viajes en Trainlog: el {date}, con {n} viajes hechos ese día"},
     "wrapped_km_share": "El {n} % de todos los kilómetros registrados en Trainlog este año fueron tuyos.",
     "wrapped_persona_beaten": "Mejor que el {n} % de la comunidad",
     "wrapped_persona_share": "El {n} % de la comunidad tiene este perfil",

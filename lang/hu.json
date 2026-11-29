@@ -1028,7 +1028,7 @@
     "wrapped_rank_stations": "állomások szerint",
     "wrapped_typical": "A medián: {km} km, {trips} utazás",
     "wrapped_times_typical": "Ez {n}× annyi kilométer",
-    "wrapped_busiest_day": {"one": "A legforgalmasabb nap a Trainlogon: {date}, {n} rögzített utazással", "other": "A legforgalmasabb nap a Trainlogon: {date}, {n} rögzített utazással"},
+    "wrapped_busiest_day": {"one": "A legforgalmasabb utazási nap a Trainlogon: {date}, aznap {n} utazással", "other": "A legforgalmasabb utazási nap a Trainlogon: {date}, aznap {n} utazással"},
     "wrapped_km_share": "Az idén a Trainlogon rögzített összes kilométer {n}%-a a tiéd volt.",
     "wrapped_persona_beaten": "Jobb, mint a közösség {n}%-a",
     "wrapped_persona_share": "A közösség {n}%-ának ez a profilja",
