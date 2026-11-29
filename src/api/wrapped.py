@@ -283,7 +283,7 @@ def _share(percent):
 
 def get_wrapped_data(username, year):
     user_id = get_user_id(username)
-    params = {"user_id": user_id, "year": year}
+    params = {"user_id": user_id, "year": year, "until": None}
 
     with pg_session() as pg:
         def rows(query, **extra):
@@ -318,7 +318,16 @@ def get_wrapped_data(username, year):
             duration_comparisons=_comparisons(t.seconds / 3600, DURATION_COMPARISONS, "h"),
         )
 
-        prev = rows(wrapped_sql.totals, year=year - 1)[0]
+        # A year still under way is compared with the same part of the previous one.
+        now = datetime.now()
+        d["compare_ytd"] = year == now.year
+        until = None
+        if d["compare_ytd"]:
+            try:
+                until = now.replace(year=year - 1)
+            except ValueError:  # 29 February
+                until = now.replace(year=year - 1, day=28)
+        prev = rows(wrapped_sql.totals, year=year - 1, until=until)[0]
         d["trips_change"] = round((t.trips - prev.trips) / prev.trips * 100) if prev.trips else None
         d["km_change"] = round((t.meters - prev.meters) / prev.meters * 100) if prev.meters else None
 
@@ -543,7 +552,7 @@ def wrapped_personas(username, year):
 def wrapped_map(username, year):
     with pg_session() as pg:
         rows = pg.execute(
-            wrapped_sql.map_lines(), {"user_id": get_user_id(username), "year": year}
+            wrapped_sql.map_lines(), {"user_id": get_user_id(username), "year": year, "until": None}
         ).fetchall()
     path = render_year_map([(r.trip_type, json.loads(r.geojson)) for r in rows])
     if path is None:

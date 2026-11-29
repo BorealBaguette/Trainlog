@@ -422,7 +422,7 @@ def dashboard_year(username):
     user_id = get_user_id(username)
     # The year's totals, counted the way Wrapped counts them.
     with pg_session() as pg:
-        params = {"user_id": user_id, "year": selected_year}
+        params = {"user_id": user_id, "year": selected_year, "until": None}
         totals = pg.execute(wrapped_sql.totals(), params).fetchone()
         months = [r for r in pg.execute(wrapped_sql.calendar(), params).fetchall() if r.unit == "month"]
     busiest = max(months, key=lambda r: r.trips, default=None)

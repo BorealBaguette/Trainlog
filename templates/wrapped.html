@@ -568,9 +568,9 @@
                 {% if d.trips_change is not none %}
                 <div class="chip {{ 'up' if d.trips_change >= 0 else 'down' }}">
                     <i class="fa-solid fa-arrow-trend-{{ 'up' if d.trips_change >= 0 else 'down' }}"></i>
-                    {% if d.trips_change > 0 %}{{ fill('wrapped_up_on_last', n=d.trips_change, year=(d.year - 1)|string) }}
-                    {% elif d.trips_change < 0 %}{{ fill('wrapped_down_on_last', n=-d.trips_change, year=(d.year - 1)|string) }}
-                    {% else %}{{ fill('wrapped_same_as_last', year=(d.year - 1)|string) }}{% endif %}
+                    {% if d.trips_change > 0 %}{{ fill('wrapped_up_on_last' ~ ('_ytd' if d.compare_ytd else ''), n=d.trips_change, year=(d.year - 1)|string) }}
+                    {% elif d.trips_change < 0 %}{{ fill('wrapped_down_on_last' ~ ('_ytd' if d.compare_ytd else ''), n=-d.trips_change, year=(d.year - 1)|string) }}
+                    {% else %}{{ fill('wrapped_same_as_last' ~ ('_ytd' if d.compare_ytd else ''), year=(d.year - 1)|string) }}{% endif %}
                 </div>
                 {% endif %}
                 <div class="chip"><i class="fa-solid fa-calendar-day"></i>{{ fill('wrapped_travel_days_count', n=d.travel_days) }}</div>
@@ -591,8 +591,8 @@
                 {% if d.km_change is not none and d.km_change != 0 %}
                 <div class="chip {{ 'up' if d.km_change > 0 else 'down' }}">
                     <i class="fa-solid fa-arrow-trend-{{ 'up' if d.km_change > 0 else 'down' }}"></i>
-                    {% if d.km_change > 0 %}{{ fill('wrapped_up_on_last', n=d.km_change, year=(d.year - 1)|string) }}
-                    {% else %}{{ fill('wrapped_down_on_last', n=-d.km_change, year=(d.year - 1)|string) }}{% endif %}
+                    {% if d.km_change > 0 %}{{ fill('wrapped_up_on_last' ~ ('_ytd' if d.compare_ytd else ''), n=d.km_change, year=(d.year - 1)|string) }}
+                    {% else %}{{ fill('wrapped_down_on_last' ~ ('_ytd' if d.compare_ytd else ''), n=-d.km_change, year=(d.year - 1)|string) }}{% endif %}
                 </div>
                 {% endif %}
             </div>

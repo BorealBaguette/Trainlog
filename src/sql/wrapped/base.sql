@@ -24,4 +24,6 @@ base_filter AS (
     SELECT * FROM all_trips
     WHERE filtered_datetime >= make_date(:year, 1, 1)
     AND filtered_datetime < make_date(:year + 1, 1, 1)
+    -- :until cuts a past year at the same moment as today, to compare like with like
+    AND filtered_datetime < COALESCE(CAST(:until AS timestamp), 'infinity')
 )
