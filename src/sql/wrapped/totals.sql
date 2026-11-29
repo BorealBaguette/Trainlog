@@ -27,9 +27,10 @@ SELECT
         AND COALESCE(arrival_delay, 0) <= 5 * 60
     ) AS on_time,
     COALESCE(SUM(arrival_delay) FILTER (WHERE arrival_delay > 0), 0) AS delay_seconds,
-    -- How many times a border was crossed, on the ground: a flight's countries are just its two ends.
+    -- How many times a border was crossed. A flight's countries are its two ends, so
+    -- an international flight is one crossing and a domestic one none.
     COALESCE(SUM(GREATEST((
         SELECT COUNT(*) FROM jsonb_object_keys(NULLIF(countries, '')::jsonb) AS k WHERE k <> 'UN'
-    ) - 1, 0)) FILTER (WHERE trip_type NOT IN ('air', 'helicopter')), 0) AS borders,
+    ) - 1, 0)), 0) AS borders,
     (SELECT COALESCE(SUM(trip_length), 0) FROM all_trips) AS lifetime_meters
 FROM base_filter
