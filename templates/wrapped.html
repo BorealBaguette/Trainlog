@@ -492,6 +492,8 @@
        text baseline, and grid centring left them low in the exported picture. */
     .recap-modes span { width: 100%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; container-type: inline-size; }
     .recap-modes i { font-size: 53cqw; line-height: 1; display: block; }
+    .recap-modes img { width: 100%; height: 100%; display: block; }
+    .recap-glyph { width: 1.25em; height: 1.25em; margin-right: .3em; vertical-align: -.25em; }
     /* Every flag in a cell as wide as a 2:1 flag, so the grid lines up whatever the shapes. */
     .recap-flags { display: grid; grid-template-columns: repeat(var(--cols), 2.6em); gap: .25em; place-items: center; }
     .recap-flags img {
@@ -1215,6 +1217,48 @@
             logo.src = canvas.toDataURL();
         };
         if (logo.complete) invert(); else logo.addEventListener('load', invert, { once: true });
+
+        // The card's icons become images: the image export (html2canvas) places
+        // icon-font glyphs from text metrics that vary by browser, so they came out
+        // off-centre in their circles. Drawn here, each glyph is centred on its
+        // measured ink, and the export copies the picture as it is.
+        function glyphImage(icon, size, background) {
+            const before = getComputedStyle(icon, '::before');
+            const glyph = before.content.replace(/^["']|["']$/g, '');
+            const px = size * 4;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = px;
+            const ctx = canvas.getContext('2d');
+            if (background) {
+                ctx.fillStyle = background;
+                ctx.beginPath();
+                ctx.arc(px / 2, px / 2, px / 2, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            ctx.font = `${before.fontWeight} ${px * (background ? 0.53 : 0.9)}px ${before.fontFamily}`;
+            ctx.fillStyle = getComputedStyle(icon).color;
+            const m = ctx.measureText(glyph);
+            ctx.fillText(glyph,
+                px / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2,
+                px / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+            return canvas.toDataURL();
+        }
+        document.fonts.ready.then(() => {
+            document.querySelectorAll('.recap-modes span').forEach(badge => {
+                const img = document.createElement('img');
+                img.src = glyphImage(badge.querySelector('i'), badge.clientWidth, badge.style.background);
+                img.alt = '';
+                badge.replaceChildren(img);
+                badge.style.background = 'none';
+            });
+            document.querySelectorAll('.recap-line i, .recap-earth i').forEach(icon => {
+                const img = document.createElement('img');
+                img.src = glyphImage(icon, icon.getBoundingClientRect().height || 16);
+                img.className = 'recap-glyph';
+                img.alt = '';
+                icon.replaceWith(img);
+            });
+        });
 
         const button = document.getElementById('download-recap');
         const label = button.querySelector('span');
