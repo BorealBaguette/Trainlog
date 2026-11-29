@@ -3,7 +3,9 @@
 {% set d = data %}
 
 <style>
-    html { scroll-snap-type: y proximity; }
+    /* Mandatory: every scroll settles on a slide. A slide taller than the screen
+       still scrolls freely within itself. */
+    html { scroll-snap-type: y mandatory; }
 
     .wrapped-body {
         --ink: #0d0b1f;
