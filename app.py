@@ -5602,19 +5602,13 @@ def build_plan_trip_list(plan_uuid, allowed_visibilities=None):
     prev_end_pos = None  # arrival position of the previous timed leg, for connection checks
     anchor = plan._mapping["anchor_date"] or RELATIVE_REF_DATE
     ordered = _plan_display_order(rows, anchor)
-    # Day N legs on the Day-1 preview date, in seconds, for comparing them with dated
-    # legs (span, connections).
-    anchor_shift = (anchor - RELATIVE_REF_DATE).days * 86400.0
     for idx, (chrono_key, r) in enumerate(ordered):
         pt = r._mapping
         coords = geom_geojson_to_coords(pt["geojson"])
         # Impossible connection: this timed leg departs before the previous one arrives.
-        # Positions are timezone-correct (see _plan_leg_positions); Day N legs are moved
-        # onto the Day-1 preview date so they compare with dated legs (a linked flight).
-        cur_start_pos, cur_end_pos = _plan_leg_positions(pt, coords)
-        if pt["start_day"] is not None:
-            cur_start_pos = None if cur_start_pos is None else cur_start_pos + anchor_shift
-            cur_end_pos = None if cur_end_pos is None else cur_end_pos + anchor_shift
+        # Positions are timezone-correct (see _plan_leg_positions); Day N legs sit on the
+        # Day-1 preview date so they compare with dated legs (a linked flight).
+        cur_start_pos, cur_end_pos = _plan_leg_positions(pt, coords, anchor)
         impossible = (
             prev_end_pos is not None
             and cur_start_pos is not None
@@ -5901,14 +5895,14 @@ def _fmt_dhm(seconds):
     return " ".join(parts)
 
 
-def _plan_leg_positions(pt, coords):
+def _plan_leg_positions(pt, coords, anchor):
     """(departure, arrival) UTC-epoch positions for a plan-trip, used only to order and
     compare consecutive legs (span + impossible-connection checks).
 
-    Relative ("Day N") legs are resolved on the fixed reference date (RELATIVE_REF_DATE)
-    and converted to UTC from the path endpoints, so the comparison is correct even when
-    consecutive legs sit in different timezones — and it never touches the stored
-    datetimes, so anchor_date drift on legacy data can't fabricate false conflicts.
+    Relative ("Day N") legs are resolved with Day 1 on `anchor` and converted to UTC from
+    the path endpoints, so the comparison is correct even when consecutive legs sit in
+    different timezones, and DST matches the dated legs they sit next to. It never
+    touches the stored datetimes, so drift on legacy data can't fabricate false conflicts.
     Absolute (precise) legs use their stored UTC instants. `coords` is [[lat,lng],...].
     Returns (None, None) for untimed legs."""
     # Seconds since the Unix epoch, from a naive UTC datetime. (Not datetime.timestamp(),
@@ -5921,8 +5915,8 @@ def _plan_leg_positions(pt, coords):
             return None, None
         ed = pt["end_day"] or sd
         et = et if et is not None else st
-        local_s = datetime.combine(RELATIVE_REF_DATE + timedelta(days=sd - 1), st)
-        local_e = datetime.combine(RELATIVE_REF_DATE + timedelta(days=ed - 1), et)
+        local_s = datetime.combine(anchor + timedelta(days=sd - 1), st)
+        local_e = datetime.combine(anchor + timedelta(days=ed - 1), et)
         if coords:
             us = getUtcDatetime(lat=coords[0][0], lng=coords[0][1], dateTime=local_s)
             ue = getUtcDatetime(lat=coords[-1][0], lng=coords[-1][1], dateTime=local_e)
@@ -5963,7 +5957,7 @@ def compute_plan_stats(trip_list, costs=None):
         if t.get("user_currency"):
             user_currency = t["user_currency"]
         if travels:
-            # Timezone-correct, anchor-independent positions (see _plan_leg_positions);
+            # Timezone-correct positions (see _plan_leg_positions);
             # day numbers feed the fallback when the plan is day-only (no clock times).
             ps, pe = item.get("span_start"), item.get("span_end")
             if ps is not None and pe is not None:
