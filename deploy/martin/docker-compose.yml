@@ -40,7 +40,7 @@ services:
     command: >
       -fsS --retry 3 --retry-delay 2
       -o /styles/dark.json
-      https://trainlog.me/getVectorStyle/en/trainlog-dark.json?absolute=1
+      https://trainlog.me/getVectorStyle/en/trainlog-dark.json?absolute=1&transit=0
       -o /styles/dark-plain.json
       https://trainlog.me/getVectorStyle/en/trainlog-dark.json?absolute=1&labels=0
     volumes:

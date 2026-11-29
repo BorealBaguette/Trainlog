@@ -3486,6 +3486,10 @@ def vector_style(language, style):
     # ?labels=0: the bare map, for pictures where the routes are the point (Wrapped).
     if request.args.get("labels") == "0":
         vectorStyle["layers"] = [l for l in vectorStyle["layers"] if l.get("type") != "symbol"]
+    # ?transit=0: no stop and station icons (the rail lines stay), for trip cards
+    # where they would crowd the route.
+    if request.args.get("transit") == "0":
+        vectorStyle["layers"] = [l for l in vectorStyle["layers"] if not l.get("id", "").startswith("public-transport")]
 
     # Return as proper JSON response
     return jsonify(vectorStyle)

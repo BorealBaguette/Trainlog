@@ -477,19 +477,23 @@
     .recap-hero b { font-size: 3em; font-weight: 900; letter-spacing: -.03em; color: #ff4d6d; }
     .recap-hero span { font-size: 1.5em; font-weight: 800; }
     .recap-earth { font-size: .85em; font-weight: 600; opacity: .9; margin-top: .3em; }
-    .recap-earth i { color: #4cc9f0; }
+    .recap-earth i { color: #4cc9f0; width: 1.25em; text-align: center; }
     .recap-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5em; }
     .recap-stats div { background: rgba(255, 255, 255, .1); border-radius: .7em; padding: .5em .4em; text-align: center; }
     .recap-stats b { display: block; font-size: 1.45em; line-height: 1.15; }
     .recap-stats span { font-size: .62em; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
     .recap-line { display: flex; flex-wrap: wrap; gap: .3em .9em; font-size: .78em; opacity: .9; }
-    .recap-line i { color: #ff4d6d; margin-right: .3em; }
+    /* Fixed-width icons, so the texts start at the same place whatever the glyph. */
+    .recap-line i { color: #ff4d6d; width: 1.25em; margin-right: .3em; text-align: center; }
     .recap-footer { display: flex; justify-content: space-between; align-items: center; gap: .6em; }
     /* Two rows at most: a long list makes the badges smaller rather than taller. */
     .recap-modes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1.5em)); gap: .25em; flex: 1; }
-    .recap-modes span { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; container-type: inline-size; }
-    .recap-modes i { font-size: 53cqw; }
-    .recap-flags { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: .25em; place-items: center; }
+    /* Flex centring and a line height of 1: the image export places glyphs by their
+       text baseline, and grid centring left them low in the exported picture. */
+    .recap-modes span { width: 100%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; container-type: inline-size; }
+    .recap-modes i { font-size: 53cqw; line-height: 1; display: block; }
+    /* Every flag in a cell as wide as a 2:1 flag, so the grid lines up whatever the shapes. */
+    .recap-flags { display: grid; grid-template-columns: repeat(var(--cols), 2.6em); gap: .25em; place-items: center; }
     .recap-flags img {
         height: 1.3em;
         border-radius: .15em;
