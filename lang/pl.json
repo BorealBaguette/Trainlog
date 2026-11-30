@@ -1982,5 +1982,22 @@
     "planPassTrack": "Licz dni podróży z biletem kolejowym (Interrail, Eurail…)",
     "planPassMarkTrain": "Oznacz dni z pociągiem",
     "planCountPlans": {"one": "{n} plan", "few": "{n} plany", "many": "{n} planów", "other": "{n} planu"},
-    "planCalWeekend": "Weekend"
+    "planCalWeekend": "Weekend",
+    "airframeVariant": "Rysunek",
+    "airframeTag_sharklets": "Sharklety",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Winglety blended",
+    "airframeTag_scimitarWinglets": "Winglety Split Scimitar",
+    "airframeTag_noWinglets": "Bez wingletów",
+    "airframeTag_winglets": "Winglety",
+    "airframeTag_newWinglets": "Nowe winglety",
+    "airframeTag_oldWinglets": "Oryginalne winglety",
+    "airframeTag_foldedWingtips": "Złożone końcówki skrzydeł",
+    "airframeTag_passenger": "Pasażerski",
+    "airframeTag_freighter": "Towarowy",
+    "airframeTag_convertedFreighter": "Przebudowany na towarowy",
+    "airframeTag_combi": "Combi",
+    "airframeTag_retrofitted": "Zmodernizowany",
+    "airframeTag_paintedEngines": "Malowane silniki",
+    "airframeTag_bareMetalEngines": "Silniki z gołego metalu"
 }

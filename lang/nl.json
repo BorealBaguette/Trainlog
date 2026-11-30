@@ -1952,5 +1952,22 @@
     "planPassTrack": "Reisdagen van de treinpas tellen (Interrail, Eurail…)",
     "planPassMarkTrain": "Dagen met een trein markeren",
     "planCountPlans": {"one": "{n} plan", "other": "{n} plannen"},
-    "planCalWeekend": "Weekend"
+    "planCalWeekend": "Weekend",
+    "airframeVariant": "Tekening",
+    "airframeTag_sharklets": "Sharklets",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended winglets",
+    "airframeTag_scimitarWinglets": "Split scimitar-winglets",
+    "airframeTag_noWinglets": "Zonder winglets",
+    "airframeTag_winglets": "Winglets",
+    "airframeTag_newWinglets": "Nieuwe winglets",
+    "airframeTag_oldWinglets": "Originele winglets",
+    "airframeTag_foldedWingtips": "Vleugeltips ingeklapt",
+    "airframeTag_passenger": "Passagiers",
+    "airframeTag_freighter": "Vrachtvliegtuig",
+    "airframeTag_convertedFreighter": "Omgebouwd vrachtvliegtuig",
+    "airframeTag_combi": "Combi",
+    "airframeTag_retrofitted": "Gemoderniseerd",
+    "airframeTag_paintedEngines": "Gelakte motoren",
+    "airframeTag_bareMetalEngines": "Motoren in blank metaal"
 }

@@ -9,6 +9,11 @@ def load_aircraft_emissions():
         src = json.load(f)
     fc = {k: dict(v) for k, v in src.get("flight_categories", {}).items()}
     ac = {k: {kk: float(vv) for kk, vv in v.items()} for k, v in src.get("aircraft", {}).items()}
+    # Codes flown as another code's aircraft (B73X → B738, E75S → E75L…): see ALIASES
+    # in base_data/carbon/export.py, which writes this file.
+    for alias, target in src.get("aliases", {}).items():
+        if target in ac and alias not in ac:
+            ac[alias] = ac[target]
     return fc, ac
 
 def load_train_emissions():

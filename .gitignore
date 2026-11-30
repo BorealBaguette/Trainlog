@@ -25,3 +25,6 @@ country_percent/countries/preprocessed/
 databases/cache/
 backup/
 databases/health/
+
+# Norebbo aircraft drawings: licensed, built from the private trainlog_norebbo repo (src/airframes.py)
+static/images/airframes/

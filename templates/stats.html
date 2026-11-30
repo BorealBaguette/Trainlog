@@ -414,7 +414,7 @@
     // airframe silhouettes are 500x200. Feeding both the same box was what
     // squashed the aircraft flat.
     var LOGO_ASPECT = 240 / 40;
-    var AIRLINER_ASPECT = 500 / 200;
+    var AIRFRAME_ASPECT = 600 / 200;    // Norebbo set, static/images/airframes
     var WAGON_ASPECT = 218 / 41;      // measured median of the wagon artwork
     var PLACEHOLDER_ASPECT = 176 / 44;  // the outline SVGs' own viewBox
 
@@ -566,8 +566,14 @@
     // Airframe artwork, keyed by ICAO type code. A miss is normal — roughly a
     // hundred types are drawn and the rest are hand-typed — so callers must
     // cope with null.
+    // The Norebbo set first (the code's default variant, gear up — a chart axis
+    // cannot hover), else the legacy drawing. `airframes` is the manifest, loaded
+    // before the first draw like the registrations below.
+    var airframes = null;
     function airlinerImageUrl(code) {
-        return code ? `/static/images/airliners/${encodeURIComponent(code)}.png` : null;
+        if (!code) return null;
+        const vs = airframeVariants(airframes, code);
+        return vs.length ? `/static/images/airframes/${vs[0].file}_up.png?v=${airframes.version || 0}` : null;
     }
 
     // Aircraft registration prefix -> country, from the shared table the trip
@@ -712,7 +718,7 @@
             // the chart falls back to the plain inline label.
             image: item => airlinerImageUrl(item.image_code),
             axisImage: true,
-            imageAspect: AIRLINER_ASPECT,
+            imageAspect: AIRFRAME_ASPECT,
             inlineLabel: value => value
         },
         {
@@ -3534,7 +3540,12 @@
         const registrationsReady = isAirType(tripType) || isCombinedMode
             ? loadRegistrations(REGISTRATIONS_URL).then(table => { registrations = table; })
             : Promise.resolve();
-        await Promise.all([registrationsReady, fetchDataAndRenderCharts()]);
+        // The airframe manifest is small and revalidated (304); the axis needs it
+        // synchronously, so the charts wait for it on air stats.
+        const airframesReady = isAirType(tripType) || isCombinedMode
+            ? airframeManifest().then(m => { airframes = m; })
+            : Promise.resolve();
+        await Promise.all([registrationsReady, airframesReady.then(fetchDataAndRenderCharts)]);
     }
 
     initializeStats();

@@ -1967,5 +1967,22 @@
     "planPassTrack": "Broji dane putovanja s propusnicom (Interrail, Eurail…)",
     "planPassMarkTrain": "Označi dane s vlakom",
     "planCountPlans": {"one": "{n} plan", "few": "{n} plana", "other": "{n} planova"},
-    "planCalWeekend": "Vikend"
+    "planCalWeekend": "Vikend",
+    "airframeVariant": "Crtež",
+    "airframeTag_sharklets": "Sharkleti",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended wingleti",
+    "airframeTag_scimitarWinglets": "Split scimitar wingleti",
+    "airframeTag_noWinglets": "Bez wingleta",
+    "airframeTag_winglets": "Wingleti",
+    "airframeTag_newWinglets": "Novi wingleti",
+    "airframeTag_oldWinglets": "Izvorni wingleti",
+    "airframeTag_foldedWingtips": "Preklopljeni vrhovi krila",
+    "airframeTag_passenger": "Putnički",
+    "airframeTag_freighter": "Teretni",
+    "airframeTag_convertedFreighter": "Preuređeni teretni",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Moderniziran",
+    "airframeTag_paintedEngines": "Obojeni motori",
+    "airframeTag_bareMetalEngines": "Motori od golog metala"
 }

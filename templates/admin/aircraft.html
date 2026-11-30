@@ -1,0 +1,363 @@
+{% extends "bootstrap/layout.html" %}
+{% block content %}
+{% include nav %}
+{# Read-only: see src/api/admin/aircraft.py for where each field comes from. #}
+<style>
+  :root {
+    --ac-sky: linear-gradient(180deg, light-dark(#d4e3f3, #1c2a3a), light-dark(#f2f6fb, #121a24));
+    --ac-card: light-dark(#ffffff, var(--bs-tertiary-bg));
+    --ac-line: light-dark(#e3e7ec, #2d3846);
+    --ac-muted: var(--bs-secondary-color);
+  }
+  .ac-page { padding: 1.25rem 1rem 3rem; max-width: 1600px; margin: 0 auto; }
+  .ac-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1rem; }
+  .ac-head h3 { margin: 0; }
+  .ac-head p { margin: .25rem 0 0; color: var(--ac-muted); font-size: .85rem; max-width: 52rem; }
+
+  /* Count tiles double as filters */
+  .ac-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+  .ac-tile {
+    text-align: left; border: 1px solid var(--ac-line); border-radius: 10px; background: var(--ac-card);
+    padding: .6rem .8rem; cursor: pointer; color: inherit; transition: border-color .15s, box-shadow .15s;
+  }
+  .ac-tile:hover { border-color: light-dark(#b7c6d8, #46576b); }
+  .ac-tile.is-active { border-color: var(--bs-primary); box-shadow: 0 0 0 1px var(--bs-primary) inset; }
+  .ac-tile b { display: block; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ac-tile span { font-size: .8rem; color: var(--ac-muted); }
+
+  .ac-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
+  .ac-tools input[type=search] { max-width: 20rem; }
+  .ac-tools select { width: auto; }
+  .ac-count { font-size: .85rem; color: var(--ac-muted); margin-left: auto; }
+
+  /* Cards */
+  .ac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: .9rem; }
+  .ac-card {
+    display: flex; flex-direction: column; text-align: left; padding: 0; color: inherit;
+    border: 1px solid var(--ac-line); border-radius: 12px; background: var(--ac-card); overflow: hidden;
+    cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .ac-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px light-dark(rgba(30,50,80,.12), rgba(0,0,0,.4)); border-color: light-dark(#c6d3e2, #3f4f62); }
+  .ac-card:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+  .ac-art { position: relative; background: var(--ac-sky); padding: 14px 14px 10px; height: 108px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ac-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .ac-art .ac-none { color: light-dark(#9aabbf, #5d6f84); font-size: .8rem; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+  .ac-art .ac-none i { font-size: 1.6rem; opacity: .6; }
+  .ac-variants-chip {
+    position: absolute; top: 8px; right: 8px; font-size: .7rem; font-weight: 600;
+    padding: .1rem .45rem; border-radius: 999px; background: light-dark(rgba(255,255,255,.85), rgba(10,16,24,.7));
+    color: light-dark(#2f4a6b, #b8cde6);
+  }
+  .ac-body { padding: .65rem .8rem .7rem; display: flex; flex-direction: column; gap: .45rem; flex: 1; }
+  .ac-title { display: flex; align-items: baseline; gap: .5rem; }
+  .ac-code { font-family: var(--bs-font-monospace); font-weight: 700; font-size: 1rem; letter-spacing: .02em; }
+  .ac-trips { margin-left: auto; font-size: .75rem; color: var(--ac-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ac-name { font-size: .9rem; line-height: 1.25; min-height: 1.25em; }
+  .ac-name.is-missing { color: var(--ac-muted); font-style: italic; }
+  .ac-chips { display: flex; flex-wrap: wrap; gap: .3rem; min-height: 0; }
+  .ac-chip { font-size: .68rem; padding: .08rem .45rem; border-radius: 999px; background: light-dark(#eef2f6, #263140); color: light-dark(#4a5a6c, #a9b8c9); white-space: nowrap; }
+  .ac-missing { color: var(--ac-muted); font-style: italic; }
+  .ac-chip.is-warn { background: light-dark(#fff3dc, #3a2f17); color: light-dark(#8a5a00, #e9c27a); }
+
+  /* CO2: the overall figure, then the value for each flight category. Numbers, not
+     bars: the airliners sit within 50-90 g on a 0-250 g range, so bars all looked alike. */
+  .ac-co2 { display: flex; align-items: flex-end; gap: .75rem; margin-top: auto; padding-top: .35rem; border-top: 1px solid var(--ac-line); }
+  .ac-co2-all { line-height: 1; white-space: nowrap; }
+  .ac-co2-all b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .ac-co2-all small { display: block; font-size: .66rem; color: var(--ac-muted); margin-top: .15rem; }
+  .ac-co2-all.is-default b { color: var(--ac-muted); font-weight: 600; font-size: .85rem; }
+  /* Only the categories the aircraft has a figure for: a 747 has no short-haul one,
+     and a row of dashes said nothing. */
+  .ac-cats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; flex: 1; }
+  .ac-cat { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.1; min-width: 1.6rem; }
+  .ac-cat b { font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ac-cat span { font-size: .6rem; color: var(--ac-muted); letter-spacing: .03em; }
+  /* Detail popup */
+  .acd-sub { color: var(--bs-secondary-color); font-size: .9rem; }
+  .acd-section { margin-top: 1.25rem; }
+  .acd-section h6 { font-weight: 600; margin-bottom: .5rem; }
+  .acd-variant {
+    border: 1px solid var(--bs-border-color); border-radius: 8px; padding: .6rem .75rem; margin-bottom: .75rem;
+  }
+  .acd-variant.is-default { border-color: var(--bs-primary); }
+  .acd-variant-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-bottom: .4rem; }
+  .acd-variant-head b { font-size: .95rem; }
+  .acd-variant-head code, .acd-meta { font-size: .78rem; color: var(--bs-secondary-color); }
+  .acd-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .5rem; }
+  .acd-view {
+    border-radius: 6px; padding: 6px 8px 4px; text-align: center;
+    background: linear-gradient(180deg, light-dark(#d9e6f4, #1c2a3a), light-dark(#f3f7fb, #121a24));
+  }
+  .acd-view img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: contain; }
+  .acd-view span { font-size: .72rem; color: var(--bs-secondary-color); }
+  .acd-co2 td, .acd-co2 th { font-variant-numeric: tabular-nums; font-size: .85rem; }
+  .acd-co2 td.num, .acd-co2 th.num { text-align: right; }
+  .acd-badge { font-size: .7rem; }
+</style>
+
+<div class="ac-page">
+  <div class="ac-head">
+    <div>
+      <h3>Aircraft types</h3>
+      <p>Read-only. Names from <code>base_data/airliners.csv</code>; drawings from the private
+        <code>trainlog_norebbo</code> repo (hover for gear down); CO₂ from
+        <code>base_data/carbon/aircraft_emissions.csv</code>, in g per seat·km before the
+        ×{{ non_co2_factor }} non-CO₂ factor, overall then by flight category: SR short regional,
+        R regional, SH short haul, MH medium haul, LH long haul. Click a card for everything.</p>
+    </div>
+  </div>
+
+  <div class="ac-tiles" role="group" aria-label="Filter">
+    <button type="button" class="ac-tile is-active" data-filter="all"><b>{{ counts.total }}</b><span>codes</span></button>
+    <button type="button" class="ac-tile" data-filter="used"><b>{{ rows|selectattr('trips')|list|length }}</b><span>used in trips</span></button>
+    <button type="button" class="ac-tile" data-filter="noname"><b>{{ counts.total - counts.named }}</b><span>without a name</span></button>
+    <button type="button" class="ac-tile" data-filter="nodrawing"><b>{{ counts.total - counts.drawn }}</b><span>without a drawing</span></button>
+    <button type="button" class="ac-tile" data-filter="noco2"><b>{{ counts.total - counts.co2 }}</b><span>on the default CO₂</span></button>
+  </div>
+
+  <div class="ac-tools">
+    <input type="search" id="acSearch" class="form-control form-control-sm" placeholder="Search a code or a name…" aria-label="Search">
+    <select id="acSort" class="form-select form-select-sm" aria-label="Sort">
+      <option value="trips">Most used first</option>
+      <option value="code">By code</option>
+      <option value="name">By name</option>
+    </select>
+    <span class="ac-count" id="acShown"></span>
+  </div>
+
+  {% set short = {'short_regional': 'SR', 'regional': 'R', 'short_haul': 'SH', 'medium_haul': 'MH', 'long_haul': 'LH'} %}
+  <div class="ac-grid" id="acGrid">
+    {% for r in rows %}
+    {% set dv = r.variants[0] if r.variants else none %}
+    <div class="ac-card" role="button" tabindex="0" data-code="{{ r.code }}" data-trips="{{ r.trips }}"
+         data-name-sort="{{ (r.name or '~')|lower }}" data-search="{{ (r.code ~ ' ' ~ (r.name or ''))|lower }}"
+         data-name="{{ 1 if r.name else 0 }}" data-drawn="{{ 1 if r.variants else 0 }}" data-co2="{{ 1 if r.co2 else 0 }}">
+      <div class="ac-art">
+        {% if dv %}
+          <img loading="lazy" alt="" src="{{ dv.up }}" data-up="{{ dv.up }}" data-down="{{ dv.down }}" title="© {{ dv.credit }}">
+          {% if r.variants|length > 1 %}<span class="ac-variants-chip">{{ r.variants|length }} variants</span>{% endif %}
+        {% else %}
+          <div class="ac-none"><i class="fa-solid fa-plane"></i>Not drawn</div>
+        {% endif %}
+      </div>
+      <div class="ac-body">
+        <div class="ac-title">
+          <span class="ac-code">{{ r.code }}</span>
+          <span class="ac-trips">{% if r.trips %}{{ '{:,}'.format(r.trips) }} trip{{ 's' if r.trips != 1 }}{% else %}unused{% endif %}</span>
+        </div>
+        <div class="ac-name{% if not r.name %} is-missing{% endif %}">{{ r.name or 'No name' }}</div>
+        <div class="ac-chips">
+          {% if r.drawn_as %}<span class="ac-chip">drawing of {{ r.drawn_as }}</span>{% endif %}
+          {% if r.co2_as %}<span class="ac-chip">CO₂ of {{ r.co2_as }}</span>{% endif %}
+          {% if not r.name %}<span class="ac-chip is-warn">no name</span>{% endif %}
+          {% if not r.variants %}<span class="ac-chip is-warn">no drawing</span>{% endif %}
+        </div>
+        <div class="ac-co2">
+          {% if r.co2 %}
+            <div class="ac-co2-all"><b>{{ '%.0f'|format(r.co2['all'] * 1000) }}</b><small>g CO₂/seat·km</small></div>
+            <div class="ac-cats">
+              {% for c in categories if r.co2.get(c) is not none %}
+              <div class="ac-cat" title="{{ c|replace('_', ' ') }}: {{ '%.0f g'|format(r.co2[c] * 1000) }}">
+                <b>{{ '%.0f'|format(r.co2[c] * 1000) }}</b><span>{{ short.get(c, c) }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="ac-co2-all is-default"><b>Generic default</b><small>{{ (default_factors.short * 1000)|round|int }} / {{ (default_factors.medium * 1000)|round|int }} / {{ (default_factors.long * 1000)|round|int }} g by distance</small></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="modal fade" id="acDetail" tabindex="-1" aria-labelledby="acDetailTitle" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="acDetailTitle"></h5>
+          <div class="acd-sub" id="acDetailSub"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="acDetailBody"></div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="acData">{{ {
+  'rows': rows,
+  'categories': flight_categories,
+  'non_co2': non_co2_factor,
+  'defaults': default_factors,
+}|tojson }}</script>
+
+<script>
+(function () {
+  var grid = document.getElementById('acGrid');
+  var cards = Array.prototype.slice.call(grid.children);
+  var $ = function (id) { return document.getElementById(id); };
+  var filter = 'all';
+
+  function apply() {
+    var q = $('acSearch').value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (c) {
+      var d = c.dataset;
+      var ok = (!q || d.search.indexOf(q) !== -1) && (
+        filter === 'all' ||
+        (filter === 'used' && +d.trips > 0) ||
+        (filter === 'noname' && d.name === '0') ||
+        (filter === 'nodrawing' && d.drawn === '0') ||
+        (filter === 'noco2' && d.co2 === '0'));
+      c.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    $('acShown').textContent = shown + ' of ' + cards.length;
+  }
+
+  function sort() {
+    var key = $('acSort').value;
+    cards.sort(function (a, b) {
+      if (key === 'trips') return (+b.dataset.trips - +a.dataset.trips) || a.dataset.code.localeCompare(b.dataset.code);
+      if (key === 'name') return a.dataset.nameSort.localeCompare(b.dataset.nameSort) || a.dataset.code.localeCompare(b.dataset.code);
+      return a.dataset.code.localeCompare(b.dataset.code);
+    });
+    cards.forEach(function (c) { grid.appendChild(c); });
+  }
+
+  document.querySelectorAll('.ac-tile').forEach(function (t) {
+    t.addEventListener('click', function () {
+      filter = t.dataset.filter;
+      document.querySelectorAll('.ac-tile').forEach(function (x) { x.classList.toggle('is-active', x === t); });
+      apply();
+    });
+  });
+  $('acSearch').addEventListener('input', apply);
+  $('acSort').addEventListener('change', function () { sort(); apply(); });
+  // Gear down on hover, as on the trip pages.
+  grid.addEventListener('mouseover', function (e) {
+    if (e.target.dataset && e.target.dataset.down) e.target.src = e.target.dataset.down;
+  });
+  grid.addEventListener('mouseout', function (e) {
+    if (e.target.dataset && e.target.dataset.up) e.target.src = e.target.dataset.up;
+  });
+  sort();
+  apply();
+
+  /* ── Detail popup ─────────────────────────────────────────────────────── */
+  var DATA = JSON.parse($('acData').textContent);
+  var BY_CODE = {};
+  DATA.rows.forEach(function (r) { BY_CODE[r.code] = r; });
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k === 'class') e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function codeLinks(codes) {
+    var span = el('span');
+    codes.forEach(function (c, i) {
+      if (i) span.appendChild(document.createTextNode(', '));
+      var a = el('a', { href: '#', 'data-goto': c, text: c });
+      span.appendChild(a);
+    });
+    return span;
+  }
+  function range(cat) {
+    var c = DATA.categories[cat] || {};
+    return (c.distance_km_min || 0).toLocaleString() + '–' +
+      (c.distance_km_max ? c.distance_km_max.toLocaleString() : '∞') + ' km';
+  }
+  function g(v) { return Math.round(v * 1000) + ' g'; }
+
+  function showDetail(code) {
+    var r = BY_CODE[code];
+    if (!r) return;
+    $('acDetailTitle').textContent = r.code + (r.name ? ' — ' + r.name : '');
+    $('acDetailSub').textContent = r.trips
+      ? r.trips.toLocaleString() + ' trip' + (r.trips === 1 ? '' : 's') + ' logged with this code'
+      : 'No trip logged with this code';
+    var body = $('acDetailBody');
+    body.innerHTML = '';
+    if (!r.name) body.appendChild(el('div', { class: 'alert alert-secondary py-2', text:
+      'No name: add it to base_data/airliners.csv.' }));
+
+    // Drawings
+    var dr = el('div', { class: 'acd-section' }, [el('h6', { text: 'Drawings' })]);
+    if (r.drawn_as) dr.appendChild(el('p', { class: 'acd-meta' }, ['No drawing of its own: uses ', codeLinks([r.drawn_as]), '\'s (alias in variants.json).']));
+    if (r.drawn_for.length) dr.appendChild(el('p', { class: 'acd-meta' }, ['Also used for: ', codeLinks(r.drawn_for), '.']));
+    if (!r.variants.length) dr.appendChild(el('p', { class: 'ac-missing', text: 'Not drawn.' }));
+    r.variants.forEach(function (v) {
+      var head = el('div', { class: 'acd-variant-head' }, [
+        el('b', { text: v.label || (r.variants.length > 1 ? v.key : 'Standard') }),
+        el('code', { text: v.key }),
+        v.default ? el('span', { class: 'badge text-bg-primary acd-badge', text: 'default' }) : null,
+        el('span', { class: 'acd-meta', text: '© ' + v.credit }),
+      ]);
+      var views = el('div', { class: 'acd-views' }, [
+        el('div', { class: 'acd-view' }, [el('img', { src: v.up, alt: '' }), el('span', { text: 'Gear up' })]),
+        el('div', { class: 'acd-view' }, [el('img', { src: v.down, alt: '' }), el('span', { text: 'Gear down' })]),
+      ]);
+      dr.appendChild(el('div', { class: 'acd-variant' + (v.default ? ' is-default' : '') }, [head, views]));
+    });
+    body.appendChild(dr);
+
+    // CO2
+    var co = el('div', { class: 'acd-section' }, [el('h6', { text: 'CO₂' })]);
+    if (r.co2_as) co.appendChild(el('p', { class: 'acd-meta' }, ['No figure of its own: uses ', codeLinks([r.co2_as]), '\'s (alias in export.py).']));
+    if (r.co2_for.length) co.appendChild(el('p', { class: 'acd-meta' }, ['Also used for: ', codeLinks(r.co2_for), '.']));
+    var thead = el('tr', {}, [el('th', { text: 'Flight category' }), el('th', { text: 'Distance' }),
+      el('th', { class: 'num', text: 'CO₂ / seat·km' }), el('th', { class: 'num', text: '× ' + DATA.non_co2 + ' (counted)' })]);
+    var tb = el('tbody');
+    if (r.co2) {
+      // Only the categories with a figure; a flight in any other uses the overall one.
+      Object.keys(DATA.categories).forEach(function (cat) {
+        var v = r.co2[cat];
+        if (v == null) return;
+        tb.appendChild(el('tr', {}, [el('td', { text: cat.replace(/_/g, ' ') }), el('td', { text: range(cat) }),
+          el('td', { class: 'num', text: g(v) }), el('td', { class: 'num', text: g(v * DATA.non_co2) })]));
+      });
+      co.appendChild(el('p', { class: 'acd-meta', text: 'Flights in other distance ranges use the overall figure.' }));
+      tb.appendChild(el('tr', {}, [el('td', { text: 'overall' }), el('td', { text: 'other distances' }),
+        el('td', { class: 'num', text: g(r.co2.all) }), el('td', { class: 'num', text: g(r.co2.all * DATA.non_co2) })]));
+    } else {
+      co.appendChild(el('p', { class: 'acd-meta', text: 'No figure: flights use the generic per-distance default.' }));
+      [['under 1,000 km', DATA.defaults.short], ['1,000–3,500 km', DATA.defaults.medium], ['beyond 3,500 km', DATA.defaults.long]].forEach(function (d) {
+        tb.appendChild(el('tr', {}, [el('td', { text: 'default' }), el('td', { text: d[0] }),
+          el('td', { class: 'num', text: g(d[1]) }), el('td', { class: 'num', text: g(d[1] * DATA.non_co2) })]));
+      });
+    }
+    co.appendChild(el('table', { class: 'table table-sm acd-co2' }, [el('thead', {}, [thead]), tb]));
+    body.appendChild(co);
+
+    bootstrap.Modal.getOrCreateInstance($('acDetail')).show();
+  }
+
+
+  grid.addEventListener('click', function (e) {
+    var card = e.target.closest('.ac-card');
+    if (card) showDetail(card.dataset.code);
+  });
+  grid.addEventListener('keydown', function (e) {
+    var card = e.target.closest && e.target.closest('.ac-card');
+    if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showDetail(card.dataset.code); }
+  });
+  // Alias links inside the popup jump to that code's details.
+  $('acDetailBody').addEventListener('click', function (e) {
+    var code = e.target.dataset && e.target.dataset.goto;
+    if (!code) return;
+    e.preventDefault();
+    showDetail(code);
+    $('acDetailBody').scrollTop = 0;
+  });
+})();
+</script>
+{% endblock %}

@@ -1967,5 +1967,22 @@
     "planPassTrack": "Считать дни поездок по пассу (Interrail, Eurail…)",
     "planPassMarkTrain": "Отметить дни с поездом",
     "planCountPlans": {"one": "{n} план", "few": "{n} плана", "many": "{n} планов", "other": "{n} плана"},
-    "planCalWeekend": "Выходные"
+    "planCalWeekend": "Выходные",
+    "airframeVariant": "Рисунок",
+    "airframeTag_sharklets": "Шарклеты",
+    "airframeTag_wingtipFences": "Законцовки-перегородки",
+    "airframeTag_blendedWinglets": "Законцовки blended",
+    "airframeTag_scimitarWinglets": "Законцовки Split Scimitar",
+    "airframeTag_noWinglets": "Без законцовок",
+    "airframeTag_winglets": "Законцовки крыла",
+    "airframeTag_newWinglets": "Новые законцовки",
+    "airframeTag_oldWinglets": "Исходные законцовки",
+    "airframeTag_foldedWingtips": "Сложенные законцовки крыла",
+    "airframeTag_passenger": "Пассажирский",
+    "airframeTag_freighter": "Грузовой",
+    "airframeTag_convertedFreighter": "Переоборудованный грузовой",
+    "airframeTag_combi": "Комби",
+    "airframeTag_retrofitted": "Модернизированный",
+    "airframeTag_paintedEngines": "Окрашенные двигатели",
+    "airframeTag_bareMetalEngines": "Двигатели из голого металла"
 }

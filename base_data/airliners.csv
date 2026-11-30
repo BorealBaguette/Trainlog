@@ -103,3 +103,58 @@ B767,Boeing,767
 B717,Boeing,717
 B777,Boeing,777
 E295,Embraer,E195-E2
+A310,Airbus,A310
+A358,Airbus,A350-800
+AJ27,Comac,C909 (ARJ21)
+AT72,ATR,72
+AT73,ATR,72-210
+AT7X,ATR,72
+B190,Beechcraft,1900
+B462,BAe,146-200
+B703,Boeing,707-320
+B721,Boeing,727-100
+B722,Boeing,727-200
+B727,Boeing,727
+B747,Boeing,747
+B74R,Boeing,747SR
+B74S,Boeing,747SP
+BE20,Beechcraft,King Air 200
+C17,Boeing,C-17 Globemaster III
+C208,Cessna,208 Caravan
+C750,Cessna,Citation X
+CONC,Aérospatiale/BAC,Concorde
+CRJ1,Mitsubishi,CRJ100
+D328,Dornier,328
+DC10,McDonnell Douglas,DC-10
+DC3,Douglas,DC-3
+DC4,Douglas,DC-4
+DC85,Douglas,DC-8-50
+DC86,Douglas,DC-8-60
+DC87,McDonnell Douglas,DC-8-70
+DC9,McDonnell Douglas,DC-9
+DC93,McDonnell Douglas,DC-9-30
+DC94,McDonnell Douglas,DC-9-40
+DC95,McDonnell Douglas,DC-9-50
+E45X,Embraer,ERJ 145XR
+F70,Fokker,70
+FA50,Dassault,Falcon 50
+GL5T,Bombardier,Global 5000
+GL7T,Bombardier,Global 7500
+GLF5,Gulfstream,G550
+GLF6,Gulfstream,G650
+J328,Dornier,328JET
+JS41,BAe,Jetstream 41
+L101,Lockheed,L-1011 TriStar
+LJ45,Learjet,45
+LJ60,Learjet,60
+MC23,Irkut,MC-21-300
+MD10,Boeing,MD-10
+MD11,McDonnell Douglas,MD-11
+MD80,McDonnell Douglas,MD-80
+MD81,McDonnell Douglas,MD-81
+MD83,McDonnell Douglas,MD-83
+MD87,McDonnell Douglas,MD-87
+MD90,McDonnell Douglas,MD-90
+SH36,Short,360
+SU95,Sukhoi,Superjet 100
+VISC,Vickers,Viscount

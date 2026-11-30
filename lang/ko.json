@@ -1939,5 +1939,22 @@
     "planPassTrack": "철도 패스 이용일 세기 (Interrail, Eurail 등)",
     "planPassMarkTrain": "기차가 있는 날 표시",
     "planCountPlans": {"other": "플랜 {n}개"},
-    "planCalWeekend": "주말"
+    "planCalWeekend": "주말",
+    "airframeVariant": "도면",
+    "airframeTag_sharklets": "샤클렛",
+    "airframeTag_wingtipFences": "윙팁 펜스",
+    "airframeTag_blendedWinglets": "블렌디드 윙렛",
+    "airframeTag_scimitarWinglets": "스플릿 시미터 윙렛",
+    "airframeTag_noWinglets": "윙렛 없음",
+    "airframeTag_winglets": "윙렛",
+    "airframeTag_newWinglets": "신형 윙렛",
+    "airframeTag_oldWinglets": "초기형 윙렛",
+    "airframeTag_foldedWingtips": "접힌 날개 끝",
+    "airframeTag_passenger": "여객기",
+    "airframeTag_freighter": "화물기",
+    "airframeTag_convertedFreighter": "개조 화물기",
+    "airframeTag_combi": "콤비",
+    "airframeTag_retrofitted": "개량형",
+    "airframeTag_paintedEngines": "도장 엔진",
+    "airframeTag_bareMetalEngines": "무도장 금속 엔진"
 }

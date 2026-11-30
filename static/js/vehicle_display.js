@@ -15,15 +15,13 @@
  *   renderMaterialType. That bracket form is a display-layer encoding invented there
  *   and decoded immediately after, in processHiddenData; it is never stored.
  *
- * airframeImgSrc(base, code)
- *   URL of the side-view shape for an ICAO type code. `base` is the airliners image
- *   directory (no trailing slash).
  *
- * loadAirframe(base, code, onLoad)
+ * loadAirframe(code, onLoad, variant)
  *   Resolve a shape to an <img> element, or to null when no artwork exists for that
- *   type. Only ~106 of the many possible type codes are drawn, so a miss is the
- *   normal case, not an error. Probing with an Image() rather than an XHR means the
- *   hit path costs exactly one request and the browser cache does the rest.
+ *   type. Drawings are the airframe set (static/images/airframes/manifest.json, see
+ *   src/airframes.py): gear up, gear down on hover, `variant` or the code's default.
+ *   Only ~120 type codes are drawn, so a miss is the normal case, not an error — and,
+ *   being answered by the manifest, it costs no request.
  *   onLoad(img) fires after the image has decoded — hook container relayout here,
  *   since the height it adds is not known until then.
  *
@@ -58,23 +56,86 @@
       .filter(function (p) { return p; })
       .join(' ')
       .trim();
-    return { code: code, label: name || code };
+    // The drawing variant: sent as airframe_variant by the public endpoints; a
+    // flight's material_type_advanced holds the same key where the raw row is given.
+    var variant = trip.airframe_variant ||
+      ((trip.type === 'air' || trip.type === 'helicopter' || trip.trip_type === 'air' ||
+        trip.trip_type === 'helicopter') ? (trip.material_type_advanced || '') : '');
+    return { code: code, label: name || code, variant: variant || null };
   }
 
-  function airframeImgSrc(base, code) {
-    // material_type is free text, not a validated code — roughly 4.5% of logged
-    // values are hand-typed ("Boeing 737-800") and may contain spaces or slashes.
-    // Those simply 404 into the error handler, but they must not corrupt the path.
-    return base + '/' + encodeURIComponent(code) + '.png';
+  /* ── Airframe drawings (static/images/airframes, not in git — see src/airframes.py).
+     Mostly Norebbo's; each variant names its author in `credit`. ── */
+  var AIRFRAMES_BASE = '/static/images/airframes';
+  var manifestPromise = null;
+
+  function airframeManifest() {
+    if (!manifestPromise) {
+      // no-cache revalidates (304 when unchanged), so a rebuilt set shows up at once.
+      manifestPromise = fetch(AIRFRAMES_BASE + '/manifest.json', { cache: 'no-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return manifestPromise;
   }
 
-  function loadAirframe(base, code, onLoad) {
+  // Variants for a code in a loaded manifest (aliases followed), default first.
+  function airframeVariants(manifest, code) {
+    if (!manifest || !code) return [];
+    code = String(code).trim().toUpperCase();
+    code = (manifest.aliases || {})[code] || code;
+    return (manifest.codes || {})[code] || [];
+  }
+
+  // -> Promise<{up, down, key, credit, variants} | null> (null: not drawn).
+  function resolveAirframe(code, variant) {
+    return airframeManifest().then(function (m) {
+      var vs = airframeVariants(m, code);
+      if (!vs.length) return null;
+      var v = vs[0];
+      for (var i = 0; i < vs.length; i++) if (variant && vs[i].key === variant) v = vs[i];
+      var q = '.png?v=' + (m.version || 0);
+      return {
+        up: AIRFRAMES_BASE + '/' + v.file + '_up' + q,
+        down: AIRFRAMES_BASE + '/' + v.file + '_down' + q,
+        key: v.key,
+        credit: v.credit || 'Norebbo',
+        variants: vs
+      };
+    });
+  }
+
+  // Gear up by default, gear down while hovered (or tapped). Both views share one
+  // frame, so the airframe stays put and only the gear appears.
+  function attachGearHover(img, up, down, credit) {
+    var preloaded = false;
+    img.src = up;
+    img.title = '© ' + (credit || 'Norebbo');
+    img.dataset.gearUp = up;
+    img.dataset.gearDown = down;
+    img.addEventListener('mouseenter', function () {
+      img.src = down;
+    });
+    img.addEventListener('mouseleave', function () {
+      img.src = up;
+    });
+    img.addEventListener('load', function () {
+      if (preloaded) return;
+      preloaded = true;
+      new Image().src = down;
+    });
+  }
+
+  function loadAirframe(code, onLoad, variant) {
     if (!code) return null;
     var img = new Image();
     img.className = 'airframe';
     img.height = 50;
+    var first = true;
     img.addEventListener('load', function () {
-      if (onLoad) onLoad(img);
+      // Only the first load: the hover swap reloads the element.
+      if (first && onLoad) onLoad(img);
+      first = false;
     });
     // No artwork for this type — drop the element so it never renders as a broken
     // image. Callers append eagerly and rely on this self-removal.
@@ -82,8 +143,24 @@
       if (img.parentNode) img.parentNode.removeChild(img);
       if (onLoad) onLoad(null);
     });
-    img.src = airframeImgSrc(base, code);
+    resolveAirframe(code, variant).then(function (r) {
+      if (r) {
+        attachGearHover(img, r.up, r.down, r.credit);
+      } else {
+        // Not drawn (or free text such as "Boeing 737-800"): nothing to request.
+        if (img.parentNode) img.parentNode.removeChild(img);
+        if (onLoad) onLoad(null);
+      }
+    });
     return img;
+  }
+
+  // Human label for a variant: plain tags as-is (engine names), '@x' through `tags`
+  // (the airframeTag_x translations the page passes in).
+  function airframeVariantLabel(v, tags) {
+    return (v.tags || []).map(function (t) {
+      return t.charAt(0) === '@' ? ((tags || {})[t.slice(1)] || t.slice(1)) : t;
+    }).join(' · ');
   }
 
   /* ── photos ─────────────────────────────────────────────────────────────── */
@@ -183,8 +260,12 @@
   }
 
   window.airframeInfo    = airframeInfo;
-  window.airframeImgSrc  = airframeImgSrc;
   window.loadAirframe    = loadAirframe;
+  window.airframeManifest = airframeManifest;
+  window.airframeVariants = airframeVariants;
+  window.resolveAirframe  = resolveAirframe;
+  window.attachGearHover  = attachGearHover;
+  window.airframeVariantLabel = airframeVariantLabel;
   window.fetchAircraftPhoto = fetchAircraftPhoto;
   window.fetchVesselPhoto   = fetchVesselPhoto;
   window.loadRegistrations  = loadRegistrations;

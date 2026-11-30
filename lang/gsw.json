@@ -1950,5 +1950,22 @@
     "planPassTrack": "Reisetäg vom Bahnpass zälle (Interrail, Eurail…)",
     "planPassMarkTrain": "Täg mit Zug markiere",
     "planCountPlans": {"one": "{n} Plan", "other": "{n} Plän"},
-    "planCalWeekend": "Wuchenänd"
+    "planCalWeekend": "Wuchenänd",
+    "airframeVariant": "Zeichnig",
+    "airframeTag_sharklets": "Sharklets",
+    "airframeTag_wingtipFences": "Wingtip Fences",
+    "airframeTag_blendedWinglets": "Blended Winglets",
+    "airframeTag_scimitarWinglets": "Split-Scimitar-Winglets",
+    "airframeTag_noWinglets": "Ohni Winglets",
+    "airframeTag_winglets": "Winglets",
+    "airframeTag_newWinglets": "Nöii Winglets",
+    "airframeTag_oldWinglets": "Originali Winglets",
+    "airframeTag_foldedWingtips": "Flügelspitze iiklappt",
+    "airframeTag_passenger": "Passagier",
+    "airframeTag_freighter": "Frachter",
+    "airframeTag_convertedFreighter": "Umbautä Frachter",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Nachgrüschtet",
+    "airframeTag_paintedEngines": "Gmaleti Triebwerk",
+    "airframeTag_bareMetalEngines": "Triebwerk in Blankmetall"
 }

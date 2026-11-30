@@ -2049,5 +2049,22 @@
         "one": "{n} suunnitelma",
         "other": "{n} suunnitelmaa"
     },
-    "planCalWeekend": "Viikonloppu"
+    "planCalWeekend": "Viikonloppu",
+    "airframeVariant": "Piirros",
+    "airframeTag_sharklets": "Sharkletit",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended-wingletit",
+    "airframeTag_scimitarWinglets": "Split scimitar -wingletit",
+    "airframeTag_noWinglets": "Ei wingletejä",
+    "airframeTag_winglets": "Wingletit",
+    "airframeTag_newWinglets": "Uudet wingletit",
+    "airframeTag_oldWinglets": "Alkuperäiset wingletit",
+    "airframeTag_foldedWingtips": "Siivenkärjet taitettuina",
+    "airframeTag_passenger": "Matkustaja",
+    "airframeTag_freighter": "Rahtikone",
+    "airframeTag_convertedFreighter": "Muunnettu rahtikone",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Modernisoitu",
+    "airframeTag_paintedEngines": "Maalatut moottorit",
+    "airframeTag_bareMetalEngines": "Paljasmetalliset moottorit"
 }

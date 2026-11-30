@@ -44,6 +44,7 @@ except ImportError:  # optional: without it there is no fallback, only Latin
 from shapely.geometry import LineString
 
 from py.utils import load_config
+from src import airframes
 from src.pg import pg_session
 from src.trip_types import TRIP_TYPES
 
@@ -115,8 +116,7 @@ MAX_CARS = 40               # a rake past this is a shunting yard, not a train
 STRIP_PADDING = 14
 # An air trip has no rake to draw, but it does have a type: the same side views
 # the trip page puts on a flight (loadAirframe in static/js/vehicle_display.js),
-# keyed by the ICAO code in material_type.
-AIRLINER_DIR = "static/images/airliners"
+# keyed by the ICAO code in material_type (src/airframes.py).
 AIRFRAME_HEIGHT = 48        # card px; smaller than the trip page draws it
 LABEL_GAP = 24              # between a lone vehicle and the name beside it
 STRIP_MIN_HEIGHT = 56
@@ -264,7 +264,8 @@ def _trainset_units(pg, trip):
     A trainset may be personal to its owner, so visibility follows the trip's
     owner rather than a viewer there is none of here.
     """
-    if not trip["material_type_advanced"]:
+    # On a flight the field holds the drawing variant, not a trainset.
+    if not trip["material_type_advanced"] or trip["trip_type"] in ("air", "helicopter"):
         return []
     # Imported here: src.api.trainset pulls in the Flask layer, and this module
     # is imported by the announcer too.
@@ -1072,8 +1073,9 @@ def _airframe(trip, available, scale):
     # anything that is not a bare code is not a file name either.
     if trip["trip_type"] not in ("air", "helicopter") or not code.isalnum():
         return None
-    path = os.path.join(AIRLINER_DIR, f"{code}.png")
-    if not os.path.exists(path):
+    # The Norebbo drawing (the flight's variant, gear up), else the legacy one.
+    path = airframes.file_path(code, airframes.variant_of(trip["trip_type"], trip["material_type_advanced"]))
+    if path is None:
         return None
     try:
         art = Image.open(path).convert("RGBA")
@@ -1176,7 +1178,9 @@ def _type_icon(trip_type, height):
 def _cache_path(trip):
     """databases/cache/trip/<trip id>-<what the trip currently is>.png"""
     fingerprint = hashlib.sha256(
-        f"{trip['last_modified']}|{trip['material_type_advanced']}".encode()
+        f"{trip['last_modified']}|{trip['material_type_advanced']}"
+        # A rebuilt drawing set changes the flight cards too.
+        f"|{(airframes.manifest() or {}).get('version', 0) if trip['trip_type'] in airframes.AIR_TYPES else ''}".encode()
     ).hexdigest()[:8]
     return os.path.join(CACHE_DIR, f"{trip['trip_id']}-{fingerprint}.png")
 

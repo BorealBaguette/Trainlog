@@ -427,7 +427,6 @@ function trainsetHTML(trip) {
 }
 
 /* ── vehicle display (aircraft / vessel) ─────────────────────────────────── */
-const AIRLINERS_BASE = "{{ static_autoversion('images/airliners') }}".replace(/\/$/, '');
 const REGISTRATIONS_URL = "{{ static_autoversion('data/registrations.json') }}";
 const VESSEL_PHOTO_URL = "{{ url_for('getVesselPhoto') }}";
 
@@ -455,7 +454,7 @@ function vehicleHTML(trip) {
     : '';
   // The shape shows by default and doubles as the photo's click target; with no
   // shape (no artwork, or a ship) a camera button in the header stands in.
-  const media = `<div class="popup-media" data-code="${info ? esc(info.code) : ''}"></div>`;
+  const media = `<div class="popup-media" data-code="${info ? esc(info.code) : ''}" data-variant="${info && info.variant ? esc(info.variant) : ''}"></div>`;
   return `<div class="popup-vehicle">
             <div class="popup-vehicle-head">${type}${regEl}</div>
             ${media}
@@ -466,7 +465,7 @@ function hydrateVehicle(popupEl) {
   popupEl.querySelectorAll('.popup-media').forEach(media => {
     const code = media.getAttribute('data-code');
     if (!code) return;
-    const img = loadAirframe(AIRLINERS_BASE, code);
+    const img = loadAirframe(code, null, media.getAttribute('data-variant') || null);
     if (img) media.appendChild(img);
   });
 

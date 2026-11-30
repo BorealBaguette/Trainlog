@@ -1598,6 +1598,7 @@
 {% include "includes/trainset_builder_modal.html" %}
 
 <script src="{{ static_autoversion(filename='js/share_link.js') }}"></script>
+<script src="{{ static_autoversion('js/vehicle_display.js') }}"></script>
 <script type="text/javascript">
 const checkedTrips = [];
 const checkedTripData = {};
@@ -1963,16 +1964,15 @@ function processHiddenData(rowIdx, columns){
 
                 // Extract the part before [[ and after ]]
                 full_name = col.data.substring(0, start - 2) + col.data.substring(end + 2);
-                var airframeUrl = `{{ url_for('static',filename='images/airliners/')}}${iata}.png`;
-                $.get(airframeUrl, function(data, textStatus) {
-                    if (textStatus == "success") {
-                        $('<img />',
-                            {   class: "airframe",
-                                src: airframeUrl, 
-                                height: 50
-                            }).appendTo($(`#airframe${rowIdx}`));
-                    }
-                });
+                // Norebbo drawing (variant from the flight's material_type_advanced,
+                // gear down on hover), else the legacy one; removes itself on a miss.
+                var airframeVariant = (tableObject.row(rowIdx).data() || {}).material_type_advanced || null;
+                (function (idx) {
+                    // The cell is rendered from col.data after this returns, so attach
+                    // once the drawing has loaded (as the old $.get probe did).
+                    loadAirframe(iata,
+                        function (img) { if (img) $(`#airframe${idx}`).append(img); }, airframeVariant);
+                })(rowIdx);
                 col.data = `<span id=airframe${rowIdx} >${full_name}</span>`
             }
         }

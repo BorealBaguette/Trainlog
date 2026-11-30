@@ -569,7 +569,10 @@ def fetch_stats(username, trip_type, year=None, datasets=ALL_DATASETS):
             if cities:
                 stats["airportCities"] = cities
 
-        if stats.get("trainsets"):
+        # On flights the column holds the drawing variant, not a trainset.
+        if trip_type in ("air", "helicopter"):
+            stats.pop("trainsets", None)
+        elif stats.get("trainsets"):
             stats["trainsets"] = attach_trainset_units(pg, stats["trainsets"], username)
 
         if "countries" in datasets:

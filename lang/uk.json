@@ -1967,5 +1967,22 @@
     "planPassTrack": "Рахувати дні поїздок за пасом (Interrail, Eurail…)",
     "planPassMarkTrain": "Позначити дні з потягом",
     "planCountPlans": {"one": "{n} план", "few": "{n} плани", "many": "{n} планів", "other": "{n} плану"},
-    "planCalWeekend": "Вихідні"
+    "planCalWeekend": "Вихідні",
+    "airframeVariant": "Малюнок",
+    "airframeTag_sharklets": "Шарклети",
+    "airframeTag_wingtipFences": "Законцівки-перегородки",
+    "airframeTag_blendedWinglets": "Законцівки blended",
+    "airframeTag_scimitarWinglets": "Законцівки Split Scimitar",
+    "airframeTag_noWinglets": "Без законцівок",
+    "airframeTag_winglets": "Законцівки крила",
+    "airframeTag_newWinglets": "Нові законцівки",
+    "airframeTag_oldWinglets": "Початкові законцівки",
+    "airframeTag_foldedWingtips": "Складені законцівки крила",
+    "airframeTag_passenger": "Пасажирський",
+    "airframeTag_freighter": "Вантажний",
+    "airframeTag_convertedFreighter": "Переобладнаний вантажний",
+    "airframeTag_combi": "Комбі",
+    "airframeTag_retrofitted": "Модернізований",
+    "airframeTag_paintedEngines": "Пофарбовані двигуни",
+    "airframeTag_bareMetalEngines": "Двигуни з голого металу"
 }

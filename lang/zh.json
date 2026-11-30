@@ -1937,5 +1937,22 @@
     "planPassTrack": "统计铁路通票乘车日(Interrail、Eurail 等)",
     "planPassMarkTrain": "标记有火车的日子",
     "planCountPlans": {"other": "{n} 个计划"},
-    "planCalWeekend": "周末"
+    "planCalWeekend": "周末",
+    "airframeVariant": "图样",
+    "airframeTag_sharklets": "鲨鳍小翼",
+    "airframeTag_wingtipFences": "翼尖挡板",
+    "airframeTag_blendedWinglets": "融合式小翼",
+    "airframeTag_scimitarWinglets": "分叉弯刀小翼",
+    "airframeTag_noWinglets": "无小翼",
+    "airframeTag_winglets": "小翼",
+    "airframeTag_newWinglets": "新型小翼",
+    "airframeTag_oldWinglets": "原始小翼",
+    "airframeTag_foldedWingtips": "翼尖折叠",
+    "airframeTag_passenger": "客机",
+    "airframeTag_freighter": "货机",
+    "airframeTag_convertedFreighter": "改装货机",
+    "airframeTag_combi": "客货混装",
+    "airframeTag_retrofitted": "改装型",
+    "airframeTag_paintedEngines": "涂装发动机",
+    "airframeTag_bareMetalEngines": "裸金属发动机"
 }

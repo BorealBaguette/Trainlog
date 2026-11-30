@@ -1952,5 +1952,22 @@
     "planPassTrack": "Räkna tågpassets resdagar (Interrail, Eurail…)",
     "planPassMarkTrain": "Markera dagarna med tåg",
     "planCountPlans": {"one": "{n} plan", "other": "{n} planer"},
-    "planCalWeekend": "Veckoslut"
+    "planCalWeekend": "Veckoslut",
+    "airframeVariant": "Ritning",
+    "airframeTag_sharklets": "Sharklets",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended winglets",
+    "airframeTag_scimitarWinglets": "Split scimitar-winglets",
+    "airframeTag_noWinglets": "Utan winglets",
+    "airframeTag_winglets": "Winglets",
+    "airframeTag_newWinglets": "Nya winglets",
+    "airframeTag_oldWinglets": "Ursprungliga winglets",
+    "airframeTag_foldedWingtips": "Vingspetsar infällda",
+    "airframeTag_passenger": "Passagerare",
+    "airframeTag_freighter": "Fraktflygplan",
+    "airframeTag_convertedFreighter": "Ombyggt fraktflygplan",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Moderniserad",
+    "airframeTag_paintedEngines": "Målade motorer",
+    "airframeTag_bareMetalEngines": "Motorer i blank metall"
 }

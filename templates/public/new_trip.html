@@ -992,7 +992,6 @@ function renderPublicTrainset($container, ts) {
 /* Air/ferry counterparts of renderPublicTrainset. Both are rendered lazily, on the
    first expand of a leg, because the photo lookups are deliberate user-triggered
    requests (see the fetch* notes in vehicle_display.js). */
-var AIRLINERS_BASE = "{{ static_autoversion('images/airliners') }}".replace(/\/$/, '');
 var REGISTRATIONS_URL = "{{ static_autoversion('data/registrations.json') }}";
 var VESSEL_PHOTO_URL = "{{ url_for('getVesselPhoto') }}";
 
@@ -1098,7 +1097,7 @@ function renderPublicAirframe($container, info, reg) {
     if (info) {
         // The shape's height is only known once it decodes (or it removed itself on
         // a miss) — re-fit either way.
-        var img = loadAirframe(AIRLINERS_BASE, info.code, refitTripCard, info.variant);
+        var img = loadAirframe(info.code, refitTripCard, info.variant);
         if (img) $media.append(img);
     }
     if (!reg) return;

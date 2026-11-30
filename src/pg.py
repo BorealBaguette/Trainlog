@@ -180,7 +180,9 @@ def setup_db():
             apply_migration(session, m)
             logger.info(f"Migration {m} took {time.monotonic() - t:.2f}s")
         t = time.monotonic()
-        load_base_data(session, "airliners")
+        # The CSV is the only editor of the aircraft list (PK since 0101): new codes
+        # are added and changed names overwrite the database's.
+        load_base_data(session, "airliners", upsert=True, update_key="iata")
         load_base_data(session, "wagons", upsert=True)
         load_base_data(session, "urban_areas", upsert=True)
         load_exchange_base_data(session)
@@ -318,7 +320,7 @@ def db_exists():
         return pg.execute(sql.db_exists()).scalar()
 
 
-def load_base_data(pg, table_name, upsert=False):
+def load_base_data(pg, table_name, upsert=False, update_key=None):
     """
     Load base data from a CSV into the database.
 
@@ -332,11 +334,15 @@ def load_base_data(pg, table_name, upsert=False):
                      (e.g. wagons.name) so existing rows are never touched.
     - upsert=False : only loads when the table is empty (original behaviour),
                      which is safe for tables without a unique constraint.
+    - update_key   : with upsert, the CSV is the source of truth for the rows it
+                     lists: a row whose `update_key` exists is overwritten
+                     (ON CONFLICT (key) DO UPDATE). Rows absent from the CSV stay.
 
     Args:
         pg: PostgreSQL session
         table_name: Name of the table (also the CSV filename without extension)
         upsert: If True, insert only new rows; otherwise load only into empty table.
+        update_key: Primary-key column; with upsert, also update existing rows.
     """
     csv_path = os.path.abspath(f"base_data/{table_name}.csv")
 
@@ -381,10 +387,18 @@ def load_base_data(pg, table_name, upsert=False):
                     f"COPY {tmp} ({columns}) FROM STDIN WITH (FORMAT CSV, NULL '')",
                     f,
                 )
+                if update_key:
+                    others = [c.strip() for c in columns.split(",") if c.strip() != update_key]
+                    on_conflict = (
+                        f" ON CONFLICT ({update_key}) DO UPDATE SET "
+                        + ", ".join(f"{c} = EXCLUDED.{c}" for c in others)
+                    )
+                else:
+                    on_conflict = " ON CONFLICT DO NOTHING"
                 cursor.execute(
                     f"INSERT INTO {table_name} ({columns})"
                     f" SELECT {columns} FROM {tmp}"
-                    f" ON CONFLICT DO NOTHING"
+                    + on_conflict
                 )
                 cursor.execute(f"SELECT COUNT(*) FROM {tmp}")
                 total_in_csv = cursor.fetchone()[0]

@@ -37,6 +37,7 @@ from flask.sessions import SecureCookieSession
 from werkzeug.exceptions import HTTPException
 
 from src.api import mcp_form as form
+from src import airframes
 from src.api import mcp_trainsets, mcp_wagons
 from src.api.motis import TRANSIT_MODES, _tz, departures_payload
 from src.consts import TripTypes
@@ -266,6 +267,14 @@ def _details_schema(plan=False):
                 "one-off composition. null removes it."
             ),
         },
+        "aircraft_variant": {
+            "type": ["string", "null"],
+            "description": (
+                "Air/helicopter only — which drawing of the aircraft type to show (engines, "
+                "winglets, freighter…): a variant key from search_material_types (type 'air'). "
+                "Omitted, null or the first key = the type's default."
+            ),
+        },
         "reg": {"type": "string", "description": "Registration / vehicle number (ships: IMO or MMSI)."},
         "seat": {"type": "string"},
         "notes": {"type": "string"},
@@ -410,7 +419,8 @@ def _build_tools(user) -> list:
             "name": "search_material_types",
             "description": (
                 "Vehicle types (material_type) the trip form suggests: for flights, "
-                "Trainlog's aircraft list (code + name; save the code); otherwise the "
+                "Trainlog's aircraft list (code + name; save the code, and any "
+                "aircraft_variants key as aircraft_variant); otherwise the "
                 "values the user has typed before for that trip type."
             ),
             "inputSchema": {
@@ -884,6 +894,13 @@ def _stops_out(waypoints_json):
     return out
 
 
+def _vehicle_detail(trip_type, advanced):
+    """material_type_advanced in add_trip's terms: a flight's drawing variant, else a trainset."""
+    if trip_type in form.AIR_TYPES:
+        return {"aircraft_variant": advanced or None}
+    return {"trainset": _trainset_out(advanced)}
+
+
 def _trainset_out(value):
     if not value:
         return None
@@ -925,7 +942,7 @@ def _trip_detail(d: dict, owner: bool) -> dict:
         "departure_delay_minutes": round(d["departure_delay"] / 60, 1) if d.get("departure_delay") is not None else None,
         "arrival_delay_minutes": round(d["arrival_delay"] / 60, 1) if d.get("arrival_delay") is not None else None,
         "material_type": d.get("material_type"),
-        "trainset": _trainset_out(d.get("material_type_advanced")),
+        **_vehicle_detail(d["trip_type"], d.get("material_type_advanced")),
         "reg": d.get("reg"),
         "power_type": d.get("power_type"),
         "co2_override": d.get("co2_override"),
@@ -990,7 +1007,7 @@ def _plan_trip_detail(r: dict, stops=True) -> dict:
         "operator": r.get("operator"),
         "line_name": r.get("line_name"),
         "material_type": r.get("material_type"),
-        "trainset": _trainset_out(r.get("material_type_advanced")),
+        **_vehicle_detail(r["trip_type"], r.get("material_type_advanced")),
         "reg": r.get("reg"),
         "seat": r.get("seat"),
         "notes": r.get("notes"),
@@ -1200,6 +1217,14 @@ def _search_material_types(user, args) -> list:
             rows = [dict(r._mapping) for r in pg.execute("SELECT iata, manufacturer, model FROM airliners")]
             items = [{"material_type": r["iata"], "name": f"{r['manufacturer']} {r['model']}"} for r in rows
                      if query in f"{r['iata']} {r['manufacturer']} {r['model']}".lower()]
+            for item in items:
+                variants = airframes.variants(item["material_type"])
+                if len(variants) > 1:
+                    # Tags as stored: plain text is a name, '@x' a feature (freighter…).
+                    item["aircraft_variants"] = [
+                        {"key": v["key"], "tags": [t.lstrip("@") for t in v["tags"]], "default": i == 0}
+                        for i, v in enumerate(variants)
+                    ]
         else:
             values = [str(r["material_type"]).strip() for r in pg.execute(
                 get_material_types_query(), {"trip_type": trip_type, "user_id": user.uid}) if r["material_type"]]

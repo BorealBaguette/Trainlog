@@ -1946,5 +1946,22 @@
     "planPassTrack": "Tren pası yolculuk günlerini say (Interrail, Eurail…)",
     "planPassMarkTrain": "Trenli günleri işaretle",
     "planCountPlans": {"one": "{n} plan", "other": "{n} plan"},
-    "planCalWeekend": "Hafta sonu"
+    "planCalWeekend": "Hafta sonu",
+    "airframeVariant": "Çizim",
+    "airframeTag_sharklets": "Sharklet'ler",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended winglet'ler",
+    "airframeTag_scimitarWinglets": "Split Scimitar winglet'ler",
+    "airframeTag_noWinglets": "Winglet'siz",
+    "airframeTag_winglets": "Winglet'ler",
+    "airframeTag_newWinglets": "Yeni winglet'ler",
+    "airframeTag_oldWinglets": "Orijinal winglet'ler",
+    "airframeTag_foldedWingtips": "Katlanmış kanat uçları",
+    "airframeTag_passenger": "Yolcu",
+    "airframeTag_freighter": "Kargo",
+    "airframeTag_convertedFreighter": "Dönüştürülmüş kargo",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Modernize edilmiş",
+    "airframeTag_paintedEngines": "Boyalı motorlar",
+    "airframeTag_bareMetalEngines": "Çıplak metal motorlar"
 }

@@ -1,0 +1,233 @@
+{# Drawing variant picker for flights (new.html, edit_copy.html), placed right after
+   #material_type / #material_type_advanced. On air and helicopter trips the hidden
+   material_type_advanced holds the variant key ('' = the type's default); rail trips
+   use the same field for their trainset, which is why this only renders for flights.
+   Variants come from static/images/airframes/manifest.json (src/airframes.py).
+
+   Few people will care, so it stays out of the way: a small plane button inside the
+   right edge of #material_type, shown only when the typed type has several drawings,
+   opens a modal of full-width drawings; the type's full name shows greyed in the field (the differences — winglets, engines — are too
+   small for a dropdown). The modal is moved to <body> so its radios are not form fields. #}
+<style>
+    .airframe-input-wrap { position: relative; }
+    .airframe-input-wrap > #material_type { padding-right: 2.4rem; }
+    .airframe-variant-btn {
+        position: absolute; right: 6px; transform: translateY(-50%);
+        width: 1.9rem; height: 1.9rem; padding: 0;
+        display: none; align-items: center; justify-content: center;
+        border: 0; border-radius: 6px; background: transparent;
+        color: light-dark(#8a96a3, var(--bs-secondary-color)); cursor: pointer;
+    }
+    /* "Airbus A320" beside the typed code: the field stores the code, this names it. */
+    .airframe-type-name {
+        position: absolute; right: 0.75rem; transform: translateY(-50%);
+        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+        color: light-dark(#8a96a3, var(--bs-secondary-color)); font-size: 0.9em;
+        pointer-events: none;
+    }
+    .airframe-input-wrap.has-variants .airframe-type-name { right: 2.6rem; }
+    .airframe-variant-btn:hover { background: light-dark(#eef2f6, var(--bs-tertiary-bg)); }
+    .airframe-variant-btn.is-set { color: var(--bs-primary, #0d6efd); }
+    .airframe-variants {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 10px;
+    }
+    /* White drawings need a backdrop: a soft sky, darker in dark mode. */
+    .airframe-variant {
+        position: relative;
+        display: flex; flex-direction: column; gap: 6px;
+        margin: 0; padding: 12px 12px 8px;
+        border: 2px solid transparent; border-radius: 8px;
+        background: linear-gradient(180deg, light-dark(#d9e6f4, #1c2a3a), light-dark(#f3f7fb, #121a24));
+        cursor: pointer;
+    }
+    .airframe-variant:hover { border-color: light-dark(#a9bdd3, #3b5068); }
+    .airframe-variant input { position: absolute; opacity: 0; pointer-events: none; }
+    .airframe-variant:has(input:checked) { border-color: var(--bs-primary, #0d6efd); }
+    .airframe-variant:has(input:focus-visible) { outline: 2px solid var(--bs-primary, #0d6efd); outline-offset: 2px; }
+    .airframe-variant img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: contain; }
+    .airframe-variant-label { font-size: 0.9rem; text-align: center; line-height: 1.2; }
+    .airframe-variant:has(input:checked) .airframe-variant-label { font-weight: 600; }
+    .airframe-variant-credit { font-size: 0.75rem; color: var(--bs-secondary-color); }
+    .airframe-variant-credit a { color: inherit; text-decoration: none; }
+    .airframe-variant-credit a:hover { text-decoration: underline; }
+</style>
+<button type="button" id="airframeVariantBtn" class="airframe-variant-btn non_poi"
+        title="{{ airframeVariant }}" aria-label="{{ airframeVariant }}" aria-haspopup="dialog">
+    <i class="fa-solid fa-plane"></i>
+</button>
+<div class="modal fade" id="airframeVariantModal" tabindex="-1" aria-labelledby="airframeVariantTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="airframeVariantTitle">{{ airframeVariant }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="airframeVariants" class="airframe-variants" role="radiogroup" aria-labelledby="airframeVariantTitle"></div>
+            </div>
+            <div class="modal-footer py-1">
+                <span id="airframeVariantCredits" class="airframe-variant-credit"></span>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{{ static_autoversion('js/vehicle_display.js') }}"></script>
+<script>
+(function () {
+    var TAGS = {
+        sharklets: {{ airframeTag_sharklets|tojson }},
+        wingtipFences: {{ airframeTag_wingtipFences|tojson }},
+        blendedWinglets: {{ airframeTag_blendedWinglets|tojson }},
+        scimitarWinglets: {{ airframeTag_scimitarWinglets|tojson }},
+        noWinglets: {{ airframeTag_noWinglets|tojson }},
+        winglets: {{ airframeTag_winglets|tojson }},
+        newWinglets: {{ airframeTag_newWinglets|tojson }},
+        oldWinglets: {{ airframeTag_oldWinglets|tojson }},
+        foldedWingtips: {{ airframeTag_foldedWingtips|tojson }},
+        passenger: {{ airframeTag_passenger|tojson }},
+        freighter: {{ airframeTag_freighter|tojson }},
+        convertedFreighter: {{ airframeTag_convertedFreighter|tojson }},
+        combi: {{ airframeTag_combi|tojson }},
+        retrofitted: {{ airframeTag_retrofitted|tojson }},
+        paintedEngines: {{ airframeTag_paintedEngines|tojson }},
+        bareMetalEngines: {{ airframeTag_bareMetalEngines|tojson }}
+    };
+    var $code = $('#material_type'), $adv = $('#material_type_advanced');
+    var $btn = $('#airframeVariantBtn'), $modal = $('#airframeVariantModal'), $grid = $('#airframeVariants');
+    var current = { code: null, vs: [], version: 0 };
+
+    // The button sits inside the type field's right edge.
+    $code.wrap('<div class="airframe-input-wrap"></div>');
+    $btn.appendTo($code.parent());
+    var $name = $('<span class="airframe-type-name" aria-hidden="true"></span>').appendTo($code.parent());
+    // ICAO code -> "Manufacturer Model", the list the type autocomplete offers.
+    var namesPromise = $.getJSON('/getAirliners').then(function (rows) {
+        var names = {};
+        (rows || []).forEach(function (r) {
+            names[String(r.iata).toUpperCase()] = [r.manufacturer, r.model].filter(Boolean).join(' ');
+        });
+        return names;
+    }, function () { return {}; });
+    $modal.appendTo(document.body);
+
+    var measureCtx = document.createElement('canvas').getContext('2d');
+
+    function placeButton() {
+        // Centred on the input itself, not on the wrapper (which also holds its margin).
+        var top = $code.position().top + $code.outerHeight() / 2;
+        $btn.css('top', top);
+        $name.css('top', top);
+        // The name only gets the room the typed code leaves: measure the code in the
+        // input's own font and keep a gap, so the label ellipsises instead of covering it.
+        var cs = window.getComputedStyle($code[0]);
+        measureCtx.font = cs.font;
+        var typed = measureCtx.measureText($code.val() || '').width;
+        var left = parseFloat(cs.paddingLeft) || 0;
+        var right = $code.outerWidth() - (parseFloat($name.css('right')) || 0);
+        $name.css('max-width', Math.max(0, right - left - typed - 16) + 'px');
+    }
+
+    var typeName = '';
+    function renderName() {
+        // "Airbus A320 · CFM56 · Sharklets" once a non-default drawing is chosen.
+        var key = selected();
+        var v = key ? current.vs.filter(function (x) { return x.key === key; })[0] : null;
+        var parts = [typeName, v ? airframeVariantLabel(v, TAGS) : ''].filter(Boolean);
+        $name.text(parts.join(' · '));
+        placeButton();
+    }
+
+    function selected() {
+        // The default is stored as '' so the trip follows a later change of default.
+        var stored = $adv.val() || '';
+        return current.vs.length && stored === current.vs[0].key ? '' : stored;
+    }
+
+    // "© Norebbo", "© Norebbo, © Simon": the authors of the drawings on show.
+    var CREDIT_LINKS = { Norebbo: 'https://www.norebbo.com' };
+    function showCredits() {
+        var $c = $('#airframeVariantCredits').empty();
+        var seen = {};
+        current.vs.forEach(function (v) {
+            var who = v.credit || 'Norebbo';
+            if (seen[who]) return;
+            seen[who] = true;
+            if ($c.children().length) $c.append(', ');
+            var $who = CREDIT_LINKS[who]
+                ? $('<a target="_blank" rel="noopener">').attr('href', CREDIT_LINKS[who])
+                : $('<span>');
+            $c.append($who.text('© ' + who));
+        });
+    }
+
+    function build() {
+        showCredits();
+        $grid.empty();
+        var q = '.png?v=' + (current.version || 0);
+        current.vs.forEach(function (v, i) {
+            var $card = $('<label class="airframe-variant">');
+            $('<input type="radio" name="airframeVariantChoice">').val(i === 0 ? '' : v.key).appendTo($card);
+            var img = new Image();
+            img.alt = '';
+            attachGearHover(img, '/static/images/airframes/' + v.file + '_up' + q,
+                                 '/static/images/airframes/' + v.file + '_down' + q, v.credit);
+            $card.append(img);
+            $('<span class="airframe-variant-label">')
+                .text(airframeVariantLabel(v, TAGS) || v.key).appendTo($card);
+            $grid.append($card);
+        });
+    }
+
+    function refresh() {
+        var code = ($code.val() || '').trim();
+        namesPromise.then(function (names) {
+            typeName = names[code.toUpperCase()] || '';
+            renderName();
+        });
+        airframeManifest().then(function (m) {
+            // Without the drawings installed nothing can be checked: leave the stored
+            // value alone rather than wipe a choice made elsewhere.
+            if (!m) { $btn.hide(); $code.parent().removeClass('has-variants'); return; }
+            var vs = airframeVariants(m, code);
+            var stored = $adv.val() || '';
+            if (stored && !vs.some(function (v) { return v.key === stored; })) {
+                // A variant of another type (the code was changed): back to the default.
+                $adv.val('');
+            }
+            $code.parent().toggleClass('has-variants', vs.length >= 2);
+            if (vs.length < 2) { $btn.hide(); current = { code: null, vs: [], version: 0 }; renderName(); return; }
+            if (current.code !== code.toUpperCase()) {
+                current = { code: code.toUpperCase(), vs: vs, version: m.version };
+                $grid.empty();  // built on first open
+            }
+            $btn.toggleClass('is-set', !!selected()).css('display', 'flex');
+            renderName();
+        });
+    }
+
+    $btn.on('click', function () {
+        if (!$grid.children().length) build();
+        var value = selected();
+        $grid.find('input').each(function () { this.checked = this.value === value; });
+        bootstrap.Modal.getOrCreateInstance($modal[0]).show();
+    });
+    $grid.on('change', 'input', function () {
+        $adv.val(this.value);
+        $btn.toggleClass('is-set', !!this.value);
+        renderName();
+        bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
+    });
+    var timer = null;
+    $code.on('input change autocompleteclose', function () {
+        placeButton();  // the typed text's width changed: re-fit the name now
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 250);
+    });
+    $(window).on('resize', placeButton);
+    // Flight lookups fill #material_type from code; they call this after setting it.
+    window.refreshAirframeVariant = refresh;
+    refresh();
+})();
+</script>

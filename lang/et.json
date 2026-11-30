@@ -1949,5 +1949,22 @@
     "planPassTrack": "Loe rongipassi reisipäevi (Interrail, Eurail…)",
     "planPassMarkTrain": "Märgi päevad, kus on rong",
     "planCountPlans": {"one": "{n} plaan", "other": "{n} plaani"},
-    "planCalWeekend": "Nädalavahetus"
+    "planCalWeekend": "Nädalavahetus",
+    "airframeVariant": "Joonis",
+    "airframeTag_sharklets": "Sharkletid",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended-wingletid",
+    "airframeTag_scimitarWinglets": "Split scimitar wingletid",
+    "airframeTag_noWinglets": "Ilma wingletiteta",
+    "airframeTag_winglets": "Wingletid",
+    "airframeTag_newWinglets": "Uued wingletid",
+    "airframeTag_oldWinglets": "Algsed wingletid",
+    "airframeTag_foldedWingtips": "Tiivaotsad kokku murtud",
+    "airframeTag_passenger": "Reisilennuk",
+    "airframeTag_freighter": "Kaubalennuk",
+    "airframeTag_convertedFreighter": "Ümberehitatud kaubalennuk",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Moderniseeritud",
+    "airframeTag_paintedEngines": "Värvitud mootorid",
+    "airframeTag_bareMetalEngines": "Paljasmetallist mootorid"
 }

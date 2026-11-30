@@ -1984,5 +1984,22 @@
     "planPassTrack": "Počítat cestovní dny železniční jízdenky (Interrail, Eurail…)",
     "planPassMarkTrain": "Označit dny s vlakem",
     "planCountPlans": {"one": "{n} plán", "few": "{n} plány", "many": "{n} plánů", "other": "{n} plánu"},
-    "planCalWeekend": "Víkend"
+    "planCalWeekend": "Víkend",
+    "airframeVariant": "Výkres",
+    "airframeTag_sharklets": "Sharklety",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended winglety",
+    "airframeTag_scimitarWinglets": "Winglety Split Scimitar",
+    "airframeTag_noWinglets": "Bez wingletů",
+    "airframeTag_winglets": "Winglety",
+    "airframeTag_newWinglets": "Nové winglety",
+    "airframeTag_oldWinglets": "Původní winglety",
+    "airframeTag_foldedWingtips": "Sklopené konce křídel",
+    "airframeTag_passenger": "Osobní",
+    "airframeTag_freighter": "Nákladní",
+    "airframeTag_convertedFreighter": "Přestavěný na nákladní",
+    "airframeTag_combi": "Combi",
+    "airframeTag_retrofitted": "Modernizovaný",
+    "airframeTag_paintedEngines": "Lakované motory",
+    "airframeTag_bareMetalEngines": "Motory z holého kovu"
 }

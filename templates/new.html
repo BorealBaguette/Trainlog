@@ -485,6 +485,7 @@
             <button type="button" class="ts-btn" style="width:100%" onclick="openTsbModal()"><i class="fas fa-train"></i> {{tsbPickTrainset}}</button>
         </div>
         {% endif %}
+{% if vehicle_type in ('air', 'helicopter') %}{% include "includes/airframe_variant_picker.html" %}{% endif %}
         <label for="reg" class="sr-only">{{reg}}</label>
         <input type="text" class="non_poi" name="reg" id="reg" placeholder="{{reg}}" autocomplete="off">
         <!-- Ferries store the ship's IMO/MMSI, so name the ship the number stands for. -->
@@ -2136,7 +2137,7 @@
     updateProgressBar(50);
 
     $('#lineName').val(flight.flight);
-    $('#material_type').val(flight.type);
+    $('#material_type').val(flight.type); if (window.refreshAirframeVariant) refreshAirframeVariant();
     $('#reg').val(flight.reg);
 
     // Resolve FR24's airline ICAO code to a readable operator name + logo
@@ -2205,7 +2206,7 @@
     updateProgressBar(50);
 
     $('#lineName').val(flight.flight);
-    $('#material_type').val(flight.type);
+    $('#material_type').val(flight.type); if (window.refreshAirframeVariant) refreshAirframeVariant();
     $('#reg').val(flight.reg);
 
     // Resolve FR24's airline ICAO code to a readable operator name + logo

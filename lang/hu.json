@@ -1967,5 +1967,22 @@
         "one": "{n} terv",
         "other": "{n} terv"
     },
-    "planCalWeekend": "Hétvége"
+    "planCalWeekend": "Hétvége",
+    "airframeVariant": "Rajz",
+    "airframeTag_sharklets": "Sharkletek",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended wingletek",
+    "airframeTag_scimitarWinglets": "Split scimitar wingletek",
+    "airframeTag_noWinglets": "Winglet nélkül",
+    "airframeTag_winglets": "Wingletek",
+    "airframeTag_newWinglets": "Új wingletek",
+    "airframeTag_oldWinglets": "Eredeti wingletek",
+    "airframeTag_foldedWingtips": "Behajtott szárnyvégek",
+    "airframeTag_passenger": "Utasszállító",
+    "airframeTag_freighter": "Teherszállító",
+    "airframeTag_convertedFreighter": "Átalakított teherszállító",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Modernizált",
+    "airframeTag_paintedEngines": "Festett hajtóművek",
+    "airframeTag_bareMetalEngines": "Csupasz fém hajtóművek"
 }

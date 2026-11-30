@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from py.utils import get_flag_emoji, getCountryFromCoordinates, getDistance
+from src import airframes
 from src.ai import get_airport_by_iata, path_length, route_via
 from src.api.motis import TRANSIT_MODES, OutsideTimetable, RateLimited, run_segment
 from src.consts import TripTypes
@@ -592,6 +593,28 @@ def details_form(user, trip_type, args, current=None, plan=False):
             out["material_type_advanced"], cars = "", 0
         else:
             out["material_type_advanced"], cars = check_trainset(user.username, trip_type, args["trainset"])
+    # Flights keep their drawing variant in the same column ('' = the type's default),
+    # as the edit page's variant picker does; changing the type drops a variant it lacks.
+    if trip_type in AIR_TYPES and "trainset" not in args:
+        code = out.get("material_type", (current or {}).get("material_type"))
+        if "aircraft_variant" in args:
+            variant = args["aircraft_variant"]
+            if variant in (None, ""):
+                out["material_type_advanced"] = ""
+            else:
+                keys = [v["key"] for v in airframes.variants(code)]
+                if variant not in keys:
+                    raise ValueError(
+                        f"aircraft_variant must be one of {keys} for {code!r} (search_material_types)."
+                        if keys else f"No drawing variants for aircraft type {code!r}."
+                    )
+                out["material_type_advanced"] = "" if variant == keys[0] else variant
+        elif "material_type" in args:
+            stored = (current or {}).get("material_type_advanced")
+            if stored and airframes.manifest() and not airframes.is_valid_variant(code, stored):
+                out["material_type_advanced"] = ""
+    elif "aircraft_variant" in args and args["aircraft_variant"] not in (None, ""):
+        raise ValueError(f"aircraft_variant is for {list(AIR_TYPES)} trips.")
     if "seat_car" in args:
         if args["seat_car"] in (None, ""):
             out["seat_car"] = ""
@@ -911,6 +934,7 @@ def trip_patch(user, trip_id, args):
         patch["departure_delay"] = patch["arrival_delay"] = None
 
     current = {"material_type_advanced": stored.get("material_type_advanced"),
+               "material_type": stored.get("material_type"),
                "seat_car": stored.get("seat_car")}
     details = details_form(user, trip_type, args, current=current)
     tag_ids = details.pop("tag_ids", None)

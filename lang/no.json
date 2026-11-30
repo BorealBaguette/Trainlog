@@ -1952,5 +1952,22 @@
     "planPassTrack": "Tell togpassets reisedager (Interrail, Eurail…)",
     "planPassMarkTrain": "Merk dagene med tog",
     "planCountPlans": {"one": "{n} plan", "other": "{n} planer"},
-    "planCalWeekend": "Helg"
+    "planCalWeekend": "Helg",
+    "airframeVariant": "Tegning",
+    "airframeTag_sharklets": "Sharklets",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended winglets",
+    "airframeTag_scimitarWinglets": "Split scimitar-winglets",
+    "airframeTag_noWinglets": "Uten winglets",
+    "airframeTag_winglets": "Winglets",
+    "airframeTag_newWinglets": "Nye winglets",
+    "airframeTag_oldWinglets": "Originale winglets",
+    "airframeTag_foldedWingtips": "Vingespisser foldet",
+    "airframeTag_passenger": "Passasjer",
+    "airframeTag_freighter": "Fraktfly",
+    "airframeTag_convertedFreighter": "Ombygd fraktfly",
+    "airframeTag_combi": "Kombi",
+    "airframeTag_retrofitted": "Modernisert",
+    "airframeTag_paintedEngines": "Malte motorer",
+    "airframeTag_bareMetalEngines": "Motorer i blankt metall"
 }

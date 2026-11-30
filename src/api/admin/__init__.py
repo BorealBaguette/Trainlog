@@ -11,6 +11,7 @@ from src.quai import forget_station_merges, quai_station, station_merges
 from src.suspicious_activity import list_denied_logins, list_suspicious_activity
 from src.utils import admin_required, getUser, has_current_trip, lang, owner_required
 
+from .aircraft import aircraft_page
 from .country_shapes import country_shapes_at, country_shapes_json, country_shapes_page
 from .operators import operators_api_blueprint
 from .trainsets import trainsets_admin_blueprint
@@ -88,6 +89,13 @@ def wagons_admin():
         **session["userinfo"],
         **lang[session["userinfo"]["lang"]],
     )
+
+
+@admin_blueprint.route("/aircraft")
+@admin_required
+def aircraft_admin():
+    """Read-only list of aircraft types: names, drawings, CO2 figures, use."""
+    return aircraft_page()
 
 
 @admin_blueprint.route("/trainsets")

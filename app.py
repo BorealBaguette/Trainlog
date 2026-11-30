@@ -210,6 +210,7 @@ from src.api.stats import (
 from src.api.ai import ai_blueprint
 from src.api.mcp import blueprint as mcp_blueprint
 from src.api.trainset import public_trainset_info, trainset_blueprint
+from src.airframes import variant_of as airframe_variant_of
 from src.api.dashboard import dashboard_blueprint
 from src.api.timeline import timeline_blueprint
 from src.api.station_cleanup import station_cleanup_blueprint
@@ -9182,7 +9183,9 @@ def processPublicTrips(tripIds):
             and getattr(user, "premium", False)
             and getattr(user, "flight_3d", False)
         )
-        if trip.get("material_type_advanced"):
+        # On a flight the field holds the drawing variant, not a trainset.
+        trip["airframe_variant"] = airframe_variant_of(trip.get("type"), trip.get("material_type_advanced"))
+        if trip.get("material_type_advanced") and not is_flight:
             with pg_session() as pg:
                 trip["trainset"] = public_trainset_info(
                     pg, trip["material_type_advanced"], trip["username"]
@@ -12970,70 +12973,6 @@ def getAirliners():
     return jsonify(airliners)
 
 
-@app.route("/admin/airliners/delete", methods=["POST"])
-@admin_required
-def delete_airliner():
-    iata = request.form.get("iata")
-
-    with pg_session() as pg:
-        pg.execute("DELETE FROM airliners WHERE iata = :iata", {"iata": iata})
-
-    return jsonify({"success": True})
-
-
-@app.route("/admin/airliners", methods=["GET", "POST"])
-@admin_required
-def airliners():
-    if request.method == "POST":
-        original_iata = request.form.get("original_iata")
-        iata = request.form.get("iata")
-        manufacturer = request.form.get("manufacturer")
-        model = request.form.get("model")
-
-        with pg_session() as pg:
-            if original_iata:  # If original_iata is set, it's an update
-                pg.execute(
-                    """
-                    UPDATE airliners
-                    SET iata = :iata, manufacturer = :manufacturer, model = :model
-                    WHERE iata = :original_iata
-                    """,
-                    {
-                        "iata": iata,
-                        "manufacturer": manufacturer,
-                        "model": model,
-                        "original_iata": original_iata,
-                    },
-                )
-            else:  # Otherwise, it's an insert
-                pg.execute(
-                    """
-                    INSERT INTO airliners (iata, manufacturer, model)
-                    VALUES (:iata, :manufacturer, :model)
-                    """,
-                    {"iata": iata, "manufacturer": manufacturer, "model": model},
-                )
-
-        return jsonify({"success": True})
-
-    with pg_session() as pg:
-        airlinerList = [
-            dict(row._mapping)
-            for row in pg.execute("SELECT * FROM airliners").fetchall()
-        ]
-
-    return render_template(
-        "admin/airliners.html",
-        title="Airliners",
-        airlinerList=airlinerList,
-        username=getUser(),
-        nav="bootstrap/navigation.html",
-        isCurrent=has_current_trip(get_user_id()),
-        **lang[session["userinfo"]["lang"]],
-        **session["userinfo"],
-    )
-
-
 @app.route("/deleteManual/<int:id>", methods=["POST"])
 @owner_required
 def deleteManual(id):
@@ -14567,7 +14506,7 @@ LIVE_MAP_TRIP_FIELDS = (
     "departure_delay", "arrival_delay",
     "operator", "multi_operators", "logo_url", "line_name",
     "material_type", "manufacturer", "model", "reg", "vessel_name", "vessel_country",
-    "trainset", "live_tracked", "live_updated", "live_origin", "live_destination",
+    "trainset", "airframe_variant", "live_tracked", "live_updated", "live_origin", "live_destination",
 )
 
 
@@ -14673,7 +14612,10 @@ def get_current_trips_data(public_only=True):
                 path = live["path"]
                 trip["live_tracked"] = True
                 trip["live_updated"] = live.get("updated")
-            if trip.get("material_type_advanced"):
+            # On a flight the field holds the drawing variant, not a trainset.
+            trip_kind = trip.get("trip_type") or trip.get("type")
+            trip["airframe_variant"] = airframe_variant_of(trip_kind, trip.get("material_type_advanced"))
+            if trip.get("material_type_advanced") and trip_kind not in ("air", "helicopter"):
                 trip["trainset"] = public_trainset_info(
                     pg, trip["material_type_advanced"], trip["username"]
                 )

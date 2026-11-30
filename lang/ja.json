@@ -1937,5 +1937,22 @@
     "planPassTrack": "鉄道パスの乗車日を数える(Interrail、Eurail など)",
     "planPassMarkTrain": "列車のある日に印を付ける",
     "planCountPlans": {"other": "{n}件のプラン"},
-    "planCalWeekend": "週末"
+    "planCalWeekend": "週末",
+    "airframeVariant": "図面",
+    "airframeTag_sharklets": "シャークレット",
+    "airframeTag_wingtipFences": "ウイングチップフェンス",
+    "airframeTag_blendedWinglets": "ブレンデッドウィングレット",
+    "airframeTag_scimitarWinglets": "スプリットシミターウィングレット",
+    "airframeTag_noWinglets": "ウィングレットなし",
+    "airframeTag_winglets": "ウィングレット",
+    "airframeTag_newWinglets": "新型ウィングレット",
+    "airframeTag_oldWinglets": "初期型ウィングレット",
+    "airframeTag_foldedWingtips": "翼端折りたたみ",
+    "airframeTag_passenger": "旅客機",
+    "airframeTag_freighter": "貨物機",
+    "airframeTag_convertedFreighter": "貨物改修機",
+    "airframeTag_combi": "コンビ",
+    "airframeTag_retrofitted": "改修型",
+    "airframeTag_paintedEngines": "塗装エンジン",
+    "airframeTag_bareMetalEngines": "無塗装金属エンジン"
 }

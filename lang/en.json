@@ -1949,5 +1949,22 @@
     "planPassTrack": "Count rail pass travel days (Interrail, Eurail…)",
     "planPassMarkTrain": "Mark the days with a train",
     "planCountPlans": {"one": "{n} plan", "other": "{n} plans"},
-    "planCalWeekend": "Weekend"
+    "planCalWeekend": "Weekend",
+    "airframeVariant": "Drawing",
+    "airframeTag_sharklets": "Sharklets",
+    "airframeTag_wingtipFences": "Wingtip fences",
+    "airframeTag_blendedWinglets": "Blended winglets",
+    "airframeTag_scimitarWinglets": "Split scimitar winglets",
+    "airframeTag_noWinglets": "No winglets",
+    "airframeTag_winglets": "Winglets",
+    "airframeTag_newWinglets": "New winglets",
+    "airframeTag_oldWinglets": "Original winglets",
+    "airframeTag_foldedWingtips": "Wingtips folded",
+    "airframeTag_passenger": "Passenger",
+    "airframeTag_freighter": "Freighter",
+    "airframeTag_convertedFreighter": "Converted freighter",
+    "airframeTag_combi": "Combi",
+    "airframeTag_retrofitted": "Retrofitted",
+    "airframeTag_paintedEngines": "Painted engines",
+    "airframeTag_bareMetalEngines": "Bare metal engines"
 }
