@@ -180,7 +180,6 @@
     /* Both directions counted together: the split, arrows matching the line diagram (down = first to second). */
     .route-ways { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
     .route-ways i { color: var(--accent); margin-right: 3px; font-size: .7rem; }
-    .rank-item.transit { opacity: .6; }
     .country-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
     .country-grid > div {
         display: flex;
@@ -193,7 +192,8 @@
         text-align: left;
         min-width: 0;
     }
-    .country-grid > div.transit { opacity: .6; }
+    /* Only passed through: the same walker as the summary chip, not a faded row. */
+    .country-grid .fa-person-walking-luggage { color: var(--accent); font-size: .75rem; }
     .country-grid img { height: 14px; max-width: 28px; border-radius: 2px; flex-shrink: 0; }
     .country-grid span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .country-grid .fa-star { color: var(--accent); font-size: .7rem; }
@@ -759,7 +759,7 @@
             </div>
             <div class="rank-list">
                 {% for c in d.top_countries[:8] %}
-                <div class="rank-item {% if c.transit %}transit{% endif %}">
+                <div class="rank-item">
                     <span class="rank-n">{{ loop.index }}</span>
                     <span class="flag-slot"><img class="rank-flag" src="/static/images/flags/{{ c.code|lower }}.svg" style="width: {{ (20 * c.ratio)|round|int }}px" alt=""></span>
                     <span class="rank-name">
@@ -767,7 +767,7 @@
                         {% if c.new or c.transit %}
                         <span class="tags">
                             {% if c.new %}<span class="transit-tag new-tag"><i class="fa-solid fa-star"></i> {{ wrapped_new_tag }}</span>{% endif %}
-                            {% if c.transit %}<span class="transit-tag">{{ wrapped_in_transit }}</span>{% endif %}
+                            {% if c.transit %}<span class="transit-tag new-tag"><i class="fa-solid fa-person-walking-luggage"></i> {{ wrapped_in_transit }}</span>{% endif %}
                         </span>
                         {% endif %}
                     </span>
@@ -779,10 +779,11 @@
             <div class="fact-title">{{ wrapped_countries_more }}</div>
             <div class="country-grid">
                 {% for c in d.top_countries[8:] %}
-                <div class="{% if c.transit %}transit{% endif %}"{% if c.transit %} title="{{ wrapped_in_transit }}"{% endif %}>
+                <div{% if c.transit %} title="{{ wrapped_in_transit }}"{% endif %}>
                     <img src="/static/images/flags/{{ c.code|lower }}.svg" style="width: {{ (14 * c.ratio)|round|int }}px" alt="">
                     <span data-country="{{ c.code }}">{{ c.code }}</span>
                     {% if c.new %}<i class="fa-solid fa-star" title="{{ wrapped_new_tag }}"></i>{% endif %}
+                    {% if c.transit %}<i class="fa-solid fa-person-walking-luggage"></i>{% endif %}
                     <small>{% if c.air_only %}<i class="fa-solid fa-plane"></i>{% else %}<span class="dist" data-m="{{ c.m }}"></span>{% endif %}</small>
                 </div>
                 {% endfor %}
