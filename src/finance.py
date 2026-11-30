@@ -484,6 +484,18 @@ class SimpleFinanceService:
         
         return monthly_data
 
+def classify_expense(name: str) -> str:
+    """Chart bucket for an expense, by name: translation | hosting | api | other."""
+    name_lower = (name or "").lower()
+    if "translation" in name_lower:
+        return "translation"
+    if any(k in name_lower for k in ("ovh", "infomaniak", "hosting", "server")):
+        return "hosting"
+    if "api" in name_lower:
+        return "api"
+    return "other"
+
+
 def get_finances() -> Tuple:
     """Legacy function for existing dashboard compatibility with temporary classification"""
     monthly_data = SimpleFinanceService.calculate_monthly_data()
@@ -500,6 +512,7 @@ def get_finances() -> Tuple:
     translation_spending_data_points = [0] * len(sorted_months)
     api_subscription_spending_data_points = [0] * len(sorted_months)
     api_topup_spending_data_points = [0] * len(sorted_months)  # Kept for compatibility
+    other_spending_data_points = [0] * len(sorted_months)
     profit_data_points = [monthly_data[month]["profit"] for month in sorted_months]
 
     # Classify expenses
@@ -523,16 +536,12 @@ def get_finances() -> Tuple:
         else:
             months.append(expense["expense_date"].strftime("%Y-%m"))
 
-        # Classify
-        name_lower = expense["name"].lower()
-        if "translation" in name_lower:
-            target = translation_spending_data_points
-        elif "ovh" in name_lower or "infomaniak" in name_lower:
-            target = hosting_spending_data_points
-        elif "api" in name_lower:
-            target = api_subscription_spending_data_points
-        else:
-            target = hosting_spending_data_points  # Default to hosting for compatibility
+        target = {
+            "translation": translation_spending_data_points,
+            "hosting": hosting_spending_data_points,
+            "api": api_subscription_spending_data_points,
+            "other": other_spending_data_points,
+        }[classify_expense(expense["name"])]
 
         for m in months:
             if m in sorted_months:
@@ -540,12 +549,13 @@ def get_finances() -> Tuple:
                 target[idx] -= float(amount_eur)  # Negative for spending
 
     total_spending_data_points = [
-        h + t + a + api_topup
-        for h, t, a, api_topup in zip(
+        h + t + a + api_topup + o
+        for h, t, a, api_topup, o in zip(
             hosting_spending_data_points,
             translation_spending_data_points,
             api_subscription_spending_data_points,
             api_topup_spending_data_points,
+            other_spending_data_points,
         )
     ]
 
@@ -555,6 +565,7 @@ def get_finances() -> Tuple:
         "translation_spending": round(sum(translation_spending_data_points)),
         "api_subscription_spending": round(sum(api_subscription_spending_data_points)),
         "api_topup_spending": round(sum(api_topup_spending_data_points)),
+        "other_spending": round(sum(other_spending_data_points)),
         "total_spending": round(-sum(total_spending_data_points)),  # convert back to positive
         "profit": round(sum(profit_data_points)),
     }
@@ -566,6 +577,7 @@ def get_finances() -> Tuple:
         translation_spending_data_points,
         api_subscription_spending_data_points,
         api_topup_spending_data_points,
+        other_spending_data_points,
         total_spending_data_points,
         profit_data_points,
         totals,

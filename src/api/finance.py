@@ -3,7 +3,7 @@ import csv
 from datetime import datetime, date
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 
-from src.finance import SimpleFinanceService, get_finances
+from src.finance import SimpleFinanceService, classify_expense, get_finances
 from src.utils import owner_required, getUser, lang
 from src.currency import get_exchange_rate
 from dateutil.relativedelta import relativedelta
@@ -54,6 +54,7 @@ def finances():
         translation_spending_data_points = [0] * len(sorted_months)
         api_subscription_spending_data_points = [0] * len(sorted_months)
         api_topup_spending_data_points = [0] * len(sorted_months)  # Kept for compatibility
+        other_spending_data_points = [0] * len(sorted_months)
         profit_data_points = [monthly_data[month]["profit"] for month in sorted_months]
         
         # Classify expenses (same logic as before)
@@ -77,16 +78,12 @@ def finances():
             else:
                 months.append(expense["expense_date"].strftime("%Y-%m"))
             
-            # Classify
-            name_lower = expense["name"].lower()
-            if "translation" in name_lower:
-                target = translation_spending_data_points
-            elif "ovh" in name_lower or "infomaniak" in name_lower:
-                target = hosting_spending_data_points
-            elif "api" in name_lower:
-                target = api_subscription_spending_data_points
-            else:
-                target = hosting_spending_data_points  # Default to hosting for compatibility
+            target = {
+                "translation": translation_spending_data_points,
+                "hosting": hosting_spending_data_points,
+                "api": api_subscription_spending_data_points,
+                "other": other_spending_data_points,
+            }[classify_expense(expense["name"])]
             
             for m in months:
                 if m in sorted_months:
@@ -94,12 +91,13 @@ def finances():
                     target[idx] -= float(amount_eur)  # Negative for spending
         
         total_spending_data_points = [
-            h + t + a + api_topup
-            for h, t, a, api_topup in zip(
+            h + t + a + api_topup + o
+            for h, t, a, api_topup, o in zip(
                 hosting_spending_data_points,
                 translation_spending_data_points,
                 api_subscription_spending_data_points,
                 api_topup_spending_data_points,
+                other_spending_data_points,
             )
         ]
         
@@ -109,6 +107,7 @@ def finances():
             "translation_spending": round(sum(translation_spending_data_points)),
             "api_subscription_spending": round(sum(api_subscription_spending_data_points)),
             "api_topup_spending": round(sum(api_topup_spending_data_points)),
+            "other_spending": round(sum(other_spending_data_points)),
             "total_spending": round(-sum(total_spending_data_points)),  # convert back to positive
             "profit": round(sum(profit_data_points)),
         }
@@ -121,6 +120,7 @@ def finances():
             translation_spending_data_points=translation_spending_data_points,
             api_subscription_spending_data_points=api_subscription_spending_data_points,
             api_topup_spending_data_points=api_topup_spending_data_points,
+            other_spending_data_points=other_spending_data_points,
             total_spending_data_points=total_spending_data_points,
             profit_data_points=profit_data_points,
             totals=totals,

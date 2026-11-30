@@ -50,7 +50,7 @@
         </div>
     </div>
     <div class="row text-center">
-        <div class="col-md-4 mb-3">
+        <div class="col-md-3 mb-3">
             <div class="card shadow-sm border-danger">
                 <div class="card-body">
                     <h5 class="card-title text-danger">API Subscriptions</h5>
@@ -58,7 +58,15 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-md-3 mb-3">
+            <div class="card shadow-sm border-danger">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">Other Spending</h5>
+                    <p class="card-text" id="totalOther">0 €</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
             <div class="card shadow-sm border-danger">
                 <div class="card-body">
                     <h5 class="card-title text-danger">Total Spending</h5>
@@ -66,7 +74,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-md-3 mb-3">
             <div class="card shadow-sm" id="profitCard">
                 <div class="card-body">
                     <h5 class="card-title" id="profitTitle">Net Result</h5>
@@ -91,6 +99,7 @@
     var hostingSpendingDataPoints = {{ hosting_spending_data_points | tojson }};
     var translationSpendingDataPoints = {{ translation_spending_data_points | tojson }};
     var apiSubscriptionSpendingDataPoints = {{ api_subscription_spending_data_points | tojson }};
+    var otherSpendingDataPoints = {{ other_spending_data_points | tojson }};
     var apiTopupSpendingDataPoints = {{ api_topup_spending_data_points | tojson }};
     var totalSpendingDataPoints = {{ total_spending_data_points | tojson }};
     var profitDataPoints = {{ profit_data_points | tojson }};
@@ -151,7 +160,7 @@
     // Function to update totals based on selected year
     function updateTotalsFromDropdown() {
         var selectedYear = document.getElementById('yearSelect').value;
-        var revenue = 0, hosting = 0, translation = 0, api = 0;
+        var revenue = 0, hosting = 0, translation = 0, api = 0, other = 0;
         
         labels.forEach((label, i) => {
             if (selectedYear === 'all' || label.startsWith(selectedYear)) {
@@ -159,16 +168,18 @@
                 hosting += hostingSpendingDataPoints[i];
                 translation += translationSpendingDataPoints[i];
                 api += apiSubscriptionSpendingDataPoints[i];
+                other += otherSpendingDataPoints[i];
             }
         });
         
-        var spending = hosting + translation + api;
+        var spending = hosting + translation + api + other;
         var profit = revenue + spending;
         
         document.getElementById('totalRevenue').textContent = Math.round(revenue) + ' €';
         document.getElementById('totalHosting').textContent = Math.round(-hosting) + ' €';
         document.getElementById('totalTranslation').textContent = Math.round(-translation) + ' €';
         document.getElementById('totalApi').textContent = Math.round(-api) + ' €';
+        document.getElementById('totalOther').textContent = Math.round(-other) + ' €';
         document.getElementById('totalSpending').textContent = Math.round(-spending) + ' €';
         document.getElementById('totalProfit').textContent = Math.round(profit) + ' €';
         
@@ -297,7 +308,7 @@
             }
         },
         legend: {
-            data: ['Received Income', 'Pending Income', 'Hosting Spending', 'Translation Spending', 'API Subscriptions', 'Net Result', 'Yearly Cumulative'],
+            data: ['Received Income', 'Pending Income', 'Hosting Spending', 'Translation Spending', 'API Subscriptions', 'Other Spending', 'Net Result', 'Yearly Cumulative'],
             top: 10,
             textStyle: {
                 color: '#333',
@@ -441,6 +452,23 @@
                 barCategoryGap: '30%'
             },
             {
+                name: 'Other Spending',
+                type: 'bar',
+                stack: 'Spending',
+                data: otherSpendingDataPoints,
+                itemStyle: {
+                    color: '#9E9E9E',
+                    shadowBlur: 1,
+                    shadowColor: 'rgba(0, 0, 0, 0.5)'
+                },
+                emphasis: {
+                    itemStyle: {
+                        color: '#757575'
+                    }
+                },
+                barCategoryGap: '30%'
+            },
+            {
                 name: 'Net Result',
                 type: 'line',
                 data: profitDataPoints,
@@ -470,7 +498,7 @@
 
     function exportData() {
         let csvContent = "data:text/csv;charset=utf-8,";
-        csvContent += "Date,Income,Hosting Spending,Translation Spending,API Subscriptions,Net Result,Yearly Cumulative\n";
+        csvContent += "Date,Income,Hosting Spending,Translation Spending,API Subscriptions,Other Spending,Net Result,Yearly Cumulative\n";
         labels.forEach((label, index) => {
             let row = [
                 label,
@@ -478,6 +506,7 @@
                 hostingSpendingDataPoints[index],
                 translationSpendingDataPoints[index],
                 apiSubscriptionSpendingDataPoints[index],
+                otherSpendingDataPoints[index],
                 profitDataPoints[index],
                 cumulativeProfitDataPoints[index][1]
             ].join(",");
