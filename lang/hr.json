@@ -1088,6 +1088,7 @@
     "wrapped_operators_title": {"one": "{n} prijevoznik ove godine", "few": "{n} prijevoznika ove godine", "other": "{n} prijevoznika ove godine"},
     "wrapped_routes_kicker": "Na ponavljanju",
     "wrapped_routes_title": "Rute koje znaš napamet",
+    "wrapped_routes_share": "{n} % tvojih ovogodišnjih putovanja bilo je na ovim relacijama.",
     "wrapped_trainset_kicker": "Vozni park",
     "wrapped_trainset_high": "Razina trainspottera: legendarna. Točno znaš čime se voziš.",
     "wrapped_trainset_mid": "Odlično! Svaka dodana kompozicija obogaćuje tvoja putovanja i sažetak sljedeće godine.",

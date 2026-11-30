@@ -1088,6 +1088,7 @@
     "wrapped_operators_title": {"one": "{n} przewoźnik w tym roku", "few": "{n} przewoźników w tym roku", "many": "{n} przewoźników w tym roku", "other": "{n} przewoźnika w tym roku"},
     "wrapped_routes_kicker": "Na okrągło",
     "wrapped_routes_title": "Trasy znane na pamięć",
+    "wrapped_routes_share": "{n}% twoich tegorocznych podróży odbyło się na tych trasach.",
     "wrapped_trainset_kicker": "Tabor",
     "wrapped_trainset_high": "Poziom trainspottera: legendarny. Wiesz dokładnie, czym jeździsz.",
     "wrapped_trainset_mid": "Świetnie! Każdy dodany skład wzbogaca twoje podróże i przyszłoroczne podsumowanie.",

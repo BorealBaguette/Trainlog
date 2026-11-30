@@ -1085,6 +1085,7 @@
     "wrapped_operators_title": {"one": "{n} operador este ano", "other": "{n} operadores este ano"},
     "wrapped_routes_kicker": "Em repetição",
     "wrapped_routes_title": "Os percursos que sabes de cor",
+    "wrapped_routes_share": "{n}% das tuas viagens deste ano foram nestes percursos.",
     "wrapped_trainset_kicker": "Material circulante",
     "wrapped_trainset_high": "Nível trainspotter: lendário. Sabes exatamente em que viajaste.",
     "wrapped_trainset_mid": "Boa! Cada composição adicionada enriquece as tuas viagens, e o resumo do próximo ano.",

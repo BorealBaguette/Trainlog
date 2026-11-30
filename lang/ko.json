@@ -1082,6 +1082,7 @@
     "wrapped_operators_title": {"other": "올해 운영사 {n}곳"},
     "wrapped_routes_kicker": "반복 재생",
     "wrapped_routes_title": "외우고 있는 구간",
+    "wrapped_routes_share": "올해 이동의 {n}%가 이 경로들이었습니다.",
     "wrapped_trainset_kicker": "차량",
     "wrapped_trainset_high": "철도 덕후 레벨: 전설. 무엇을 탔는지 정확히 알고 있네요.",
     "wrapped_trainset_mid": "좋아요! 편성을 추가할 때마다 여정 기록과 내년 결산이 풍성해집니다.",

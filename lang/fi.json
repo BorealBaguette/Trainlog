@@ -1083,6 +1083,7 @@
     "wrapped_operators_title": {"one": "{n} liikennöitsijä tänä vuonna", "other": "{n} liikennöitsijää tänä vuonna"},
     "wrapped_routes_kicker": "Toistolla",
     "wrapped_routes_title": "Reitit, jotka osaat ulkoa",
+    "wrapped_routes_share": "{n} % tämän vuoden matkoistasi kulki näillä reiteillä.",
     "wrapped_trainset_kicker": "Kalusto",
     "wrapped_trainset_high": "Junabongaritaso: legendaarinen. Tiedät tarkalleen, millä kuljit.",
     "wrapped_trainset_mid": "Hienoa! Jokainen lisätty kokoonpano rikastaa matkojasi ja ensi vuoden koostetta.",

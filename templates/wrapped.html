@@ -134,9 +134,52 @@
     .rank-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
     .rank-value { font-weight: 700; color: var(--muted); white-space: nowrap; }
     .rank-logo { height: 26px; max-width: 72px; object-fit: contain; }
-    /* One station per line: long names wrap inside themselves, not across the pair. */
-    .rank-name.route { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; text-wrap: balance; }
-    .rank-name.route i { grid-row: 1 / 3; align-self: center; color: var(--accent); }
+    /* Top routes: the trip types as badges, the two ends as a little line diagram, the count big. */
+    .route-list { width: 100%; display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+    .route-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--card);
+        border-radius: 18px;
+        padding: 18px 18px;
+        text-align: left;
+    }
+    .route-card.top { background: color-mix(in srgb, var(--accent) 22%, transparent); padding: 24px 18px; }
+    .route-modes { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    .route-modes .fact-icon + .fact-icon { width: 32px; height: 32px; font-size: .9rem; margin: 0 auto; }
+    .route-line { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding-left: 20px; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
+    .route-card.top .route-line { font-size: 1.2rem; gap: 18px; }
+    .route-line > span { position: relative; }
+    /* A stop on each end, joined by a line running down to the next stop's dot. */
+    .route-line > span::before {
+        content: '';
+        position: absolute;
+        left: -20px;
+        top: .3em;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        background: var(--ink);
+    }
+    .route-line > span:first-child::after {
+        content: '';
+        position: absolute;
+        left: -16px;
+        top: calc(.3em + 10px);
+        width: 2px;
+        height: calc(100% + 4px);
+        background: var(--accent);
+        opacity: .6;
+    }
+    .route-card.top .route-line > span:first-child::after { height: calc(100% + 8px); }
+    .route-count { flex-shrink: 0; text-align: right; color: var(--muted); font-size: .85rem; line-height: 1.2; }
+    .route-count strong { display: block; font-size: 1.7rem; font-weight: 900; color: var(--text); line-height: 1; }
+    .route-card.top .route-count strong { font-size: 2.3rem; color: var(--accent); }
+    /* Both directions counted together: the split, arrows matching the line diagram (down = first to second). */
+    .route-ways { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+    .route-ways i { color: var(--accent); margin-right: 3px; font-size: .7rem; }
     .rank-item.transit { opacity: .6; }
     .country-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
     .country-grid > div {
@@ -622,7 +665,7 @@
                 <div class="mode-body">
                     <div class="mode-label">
                         <strong>{{ t.get(m.type, m.type) }}</strong>
-                        <span><span class="num" data-n="{{ m.km }}">{{ m.km }}</span> km · {{ fill('wrapped_trips_count', n=m.trips) }}</span>
+                        <span><span class="dist" data-m="{{ m.m }}"></span> · {{ fill('wrapped_trips_count', n=m.trips) }}</span>
                     </div>
                     <div class="bar"><div class="bar-fill" style="--w: {{ [m.km / max_km * 100, 2]|max }}%"></div></div>
                 </div>
@@ -728,7 +771,7 @@
                         </span>
                         {% endif %}
                     </span>
-                    <span class="rank-value">{% if c.km %}<span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km{% else %}<i class="fa-solid fa-plane"></i>{% endif %}</span>
+                    <span class="rank-value">{% if c.air_only %}<i class="fa-solid fa-plane"></i>{% else %}<span class="dist" data-m="{{ c.m }}"></span>{% endif %}</span>
                 </div>
                 {% endfor %}
             </div>
@@ -740,12 +783,12 @@
                     <img src="/static/images/flags/{{ c.code|lower }}.svg" style="width: {{ (14 * c.ratio)|round|int }}px" alt="">
                     <span data-country="{{ c.code }}">{{ c.code }}</span>
                     {% if c.new %}<i class="fa-solid fa-star" title="{{ wrapped_new_tag }}"></i>{% endif %}
-                    <small>{% if c.km %}<span class="num" data-n="{{ c.km }}">{{ c.km }}</span> km{% else %}<i class="fa-solid fa-plane"></i>{% endif %}</small>
+                    <small>{% if c.air_only %}<i class="fa-solid fa-plane"></i>{% else %}<span class="dist" data-m="{{ c.m }}"></span>{% endif %}</small>
                 </div>
                 {% endfor %}
             </div>
             {% endif %}
-            {% if d.top_countries|selectattr('km', 'equalto', 0)|list %}
+            {% if d.top_countries|selectattr('air_only')|list %}
             <p class="footnote">{{ wrapped_countries_note }}</p>
             {% endif %}
         </section>
@@ -798,19 +841,24 @@
         <section class="slide s-teal reveal">
             <div class="kicker">{{ wrapped_routes_kicker }}</div>
             <h2 class="headline">{{ wrapped_routes_title }}</h2>
-            <div class="rank-list">
+            <div class="route-list">
                 {% for r in d.top_routes %}
-                <div class="rank-item">
-                    <span class="rank-n">{{ loop.index }}</span>
-                    <span class="rank-name route">
-                        <i class="fa-solid fa-arrow-right-arrow-left fa-rotate-90"></i>
+                <div class="route-card{% if loop.first %} top{% endif %}">
+                    <div class="route-modes">
+                        {% for type, icon in r.types %}<span class="fact-icon" title="{{ t.get(type, type) }}"><i class="{{ icon }}"></i></span>{% endfor %}
+                    </div>
+                    <div class="route-line">
                         <span>{{ r.a }}</span>
                         <span>{{ r.b }}</span>
-                    </span>
-                    <span class="rank-value">{{ r.trips }}×</span>
+                    </div>
+                    <div class="route-count">
+                        {{ fill('wrapped_trips_count', n=r.trips) }}
+                        <span class="route-ways"><span><i class="fa-solid fa-arrow-down"></i><span class="num" data-n="{{ r.forward }}">{{ r.forward }}</span></span><span><i class="fa-solid fa-arrow-up"></i><span class="num" data-n="{{ r.back }}">{{ r.back }}</span></span></span>
+                    </div>
                 </div>
                 {% endfor %}
             </div>
+            {% if d.top_routes_share >= 1 %}<p class="footnote">{{ fill('wrapped_routes_share', n=d.top_routes_share) }}</p>{% endif %}
         </section>
         {% endif %}
 
@@ -847,7 +895,7 @@
                     <div class="fact-icon"><i class="fa-solid fa-trophy"></i></div>
                     <div>
                         <div class="fact-title">{{ wrapped_longest_trip }}</div>
-                        <div class="fact-main"><span class="num" data-n="{{ r.longest.km|round|int }}"></span> km</div>
+                        <div class="fact-main"><span class="dist" data-m="{{ r.longest.m }}"></span></div>
                         <div class="fact-sub">{{ r.longest.origin }} → {{ r.longest.destination }}</div>
                     </div>
                 </div>
@@ -871,12 +919,12 @@
                     </div>
                 </div>
                 {% endif %}
-                {% if r.shortest and r.shortest.km < r.longest.km %}
+                {% if r.shortest and r.shortest.m < r.longest.m %}
                 <div class="fact">
                     <div class="fact-icon"><i class="fa-solid fa-shoe-prints"></i></div>
                     <div>
                         <div class="fact-title">{{ wrapped_shortest_trip }}</div>
-                        <div class="fact-main">{% if r.shortest.km < 1 %}{{ (r.shortest.km * 1000)|round|int }} m{% else %}<span class="num" data-n="{{ r.shortest.km }}"></span> km{% endif %}</div>
+                        <div class="fact-main"><span class="dist" data-m="{{ r.shortest.m }}"></span></div>
                         <div class="fact-sub">{{ r.shortest.origin }} → {{ r.shortest.destination }}</div>
                     </div>
                 </div>
@@ -1101,6 +1149,12 @@
         });
 
         document.querySelectorAll('.num').forEach(el => { el.textContent = nf.format(Number(el.dataset.n)); });
+        // Distances under 1 km read in metres, never as "0 km"; one decimal below 10 km, whole km above.
+        document.querySelectorAll('.dist').forEach(el => {
+            const m = Number(el.dataset.m);
+            el.textContent = m < 1000 ? nf.format(Math.round(m)) + ' m'
+                : nf.format(m < 10000 ? Math.round(m / 100) / 10 : Math.round(m / 1000)) + ' km';
+        });
         const share = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
         const formatValue = { share: v => share.format(v), km: v => nf.format(Math.round(v)) + ' km', count: v => nf.format(v) };
         document.querySelectorAll('[data-unit]').forEach(el => { el.textContent = formatValue[el.dataset.unit](Number(el.dataset.value)); });

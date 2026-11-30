@@ -1090,6 +1090,7 @@
     "wrapped_operators_title": {"one": "{n} dopravce letos", "few": "{n} dopravci letos", "many": "{n} dopravce letos", "other": "{n} dopravců letos"},
     "wrapped_routes_kicker": "Pořád dokola",
     "wrapped_routes_title": "Trasy, které znáš nazpaměť",
+    "wrapped_routes_share": "{n} % tvých letošních cest vedlo po těchto trasách.",
     "wrapped_trainset_kicker": "Vozidla",
     "wrapped_trainset_high": "Úroveň trainspottera: legendární. Víš přesně, čím jezdíš.",
     "wrapped_trainset_mid": "Skvělé! Každá přidaná souprava obohatí tvé cesty i příští souhrn.",

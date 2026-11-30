@@ -1082,6 +1082,7 @@
     "wrapped_operators_title": {"one": "Bu yıl {n} işletmeci", "other": "Bu yıl {n} işletmeci"},
     "wrapped_routes_kicker": "Tekrar tekrar",
     "wrapped_routes_title": "Ezbere bildiğin güzergâhlar",
+    "wrapped_routes_share": "Bu yılki yolculuklarının %{n} kadarı bu güzergâhlardaydı.",
     "wrapped_trainset_kicker": "Araç filosu",
     "wrapped_trainset_high": "Trenseverlik seviyesi: efsanevi. Neyle yolculuk ettiğini tam olarak biliyorsun.",
     "wrapped_trainset_mid": "Harika! Eklediğin her dizi yolculuklarını ve gelecek yılın özetini zenginleştiriyor.",

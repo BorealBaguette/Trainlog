@@ -1082,6 +1082,7 @@
     "wrapped_operators_title": {"one": "{n} szolgáltató idén", "other": "{n} szolgáltató idén"},
     "wrapped_routes_kicker": "Ismétlésen",
     "wrapped_routes_title": "Az útvonalak, amelyeket fejből tudsz",
+    "wrapped_routes_share": "Az idei utazásaid {n}%-a ezeken az útvonalakon zajlott.",
     "wrapped_trainset_kicker": "Járműpark",
     "wrapped_trainset_high": "Vonatfigyelő szint: legendás. Pontosan tudod, mivel utaztál.",
     "wrapped_trainset_mid": "Szép! Minden hozzáadott szerelvény gazdagabbá teszi az utazásaidat és a jövő évi összegzést.",

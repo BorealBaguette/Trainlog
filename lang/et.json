@@ -1082,6 +1082,7 @@
     "wrapped_operators_title": {"one": "{n} vedaja sel aastal", "other": "{n} vedajat sel aastal"},
     "wrapped_routes_kicker": "Kordusel",
     "wrapped_routes_title": "Marsruudid, mida tead peast",
+    "wrapped_routes_share": "{n}% sinu tänavustest reisidest toimus nendel marsruutidel.",
     "wrapped_trainset_kicker": "Veerem",
     "wrapped_trainset_high": "Rongivaatleja tase: legendaarne. Tead täpselt, millega sõitsid.",
     "wrapped_trainset_mid": "Tubli! Iga lisatud koosseis rikastab su reise ja järgmise aasta kokkuvõtet.",

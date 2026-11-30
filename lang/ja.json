@@ -1082,6 +1082,7 @@
     "wrapped_operators_title": {"other": "今年は {n} 社"},
     "wrapped_routes_kicker": "リピート",
     "wrapped_routes_title": "そらで覚えている区間",
+    "wrapped_routes_share": "今年の移動の {n}% がこれらのルートでした。",
     "wrapped_trainset_kicker": "車両",
     "wrapped_trainset_high": "鉄道ファンレベル：伝説級。乗った車両を正確に把握しています。",
     "wrapped_trainset_mid": "いいですね！編成を追加するたびに、移動の記録と来年のまとめが充実します。",

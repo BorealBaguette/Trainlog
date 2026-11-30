@@ -1085,6 +1085,7 @@
     "wrapped_operators_title": {"one": "{n} vervoerder dit jaar", "other": "{n} vervoerders dit jaar"},
     "wrapped_routes_kicker": "Op herhaling",
     "wrapped_routes_title": "De trajecten die je uit je hoofd kent",
+    "wrapped_routes_share": "{n}% van je reizen dit jaar ging over deze routes.",
     "wrapped_trainset_kicker": "Rollend materieel",
     "wrapped_trainset_high": "Trainspotterniveau: legendarisch. Je weet precies waarmee je reed.",
     "wrapped_trainset_mid": "Mooi! Elke vastgelegde samenstelling maakt je reizen, en het jaaroverzicht van volgend jaar, rijker.",

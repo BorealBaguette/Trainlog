@@ -138,6 +138,7 @@ def _trip(row):
         "origin": row.origin_station,
         "destination": row.destination_station,
         "km": round(row.trip_length / 1000, 1),
+        "m": row.trip_length or 0,
         "seconds": int(row.duration or 0),
         "delay_min": round((row.arrival_delay or 0) / 60),
         "date": row.local_datetime,
@@ -345,6 +346,7 @@ def get_wrapped_data(username, year):
                 "type": r.trip_type,
                 "trips": r.trips,
                 "km": round(r.meters / 1000),
+                "m": r.meters,
                 "icon": icon_for(r.trip_type),
                 "colour": (TRIP_TYPES.get(r.trip_type) or {}).get("colour") or "#e94560",
             }
@@ -377,7 +379,8 @@ def get_wrapped_data(username, year):
         d["top_countries"] = [
             {
                 "code": r.code,
-                "km": round(r.meters / 1000),
+                "m": r.meters,
+                "air_only": not r.meters,
                 "transit": not r.stopped,
                 "new": r.is_new,
                 "ratio": _flag_ratio(r.code),
@@ -408,7 +411,11 @@ def get_wrapped_data(username, year):
             for r in operators
         ]
 
-        d["top_routes"] = [{"a": r.a, "b": r.b, "trips": r.trips} for r in rows(wrapped_sql.routes)]
+        d["top_routes"] = [
+            {"a": r.a, "b": r.b, "trips": r.trips, "forward": r.forward, "back": r.trips - r.forward, "types": [(ty, icon_for(ty)) for ty in r.types]}
+            for r in rows(wrapped_sql.routes)
+        ]
+        d["top_routes_share"] = round(sum(r["trips"] for r in d["top_routes"]) / t.trips * 100)
 
         d["trainset"] = None
         if t.rail_trips:

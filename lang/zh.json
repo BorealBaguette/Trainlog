@@ -1082,6 +1082,7 @@
     "wrapped_operators_title": {"other": "今年共 {n} 家运营商"},
     "wrapped_routes_kicker": "单曲循环",
     "wrapped_routes_title": "你烂熟于心的线路",
+    "wrapped_routes_share": "今年你有 {n}% 的行程走的是这些路线。",
     "wrapped_trainset_kicker": "车辆",
     "wrapped_trainset_high": "铁路迷等级：传奇。你清楚地知道自己坐过什么车。",
     "wrapped_trainset_mid": "很棒！每添加一个编组，你的行程和明年的年度总结都会更丰富。",
