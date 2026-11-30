@@ -1098,7 +1098,7 @@ function renderPublicAirframe($container, info, reg) {
     if (info) {
         // The shape's height is only known once it decodes (or it removed itself on
         // a miss) — re-fit either way.
-        var img = loadAirframe(AIRLINERS_BASE, info.code, refitTripCard);
+        var img = loadAirframe(AIRLINERS_BASE, info.code, refitTripCard, info.variant);
         if (img) $media.append(img);
     }
     if (!reg) return;
@@ -2630,12 +2630,8 @@ if (numberedMarkers.length > 0) {
 
     // Fit bounds and reveal panel
     if (trips.length > 0) {
-        const bounds = new maplibregl.LngLatBounds();
-        trips.forEach(trip => {
-            trip.path.forEach(coord => {
-                bounds.extend([coord[1], coord[0]]);
-            });
-        });
+        const bounds = MapLibreUtils.wrapAwareBounds(
+            trips.flatMap(trip => trip.path.map(c => [c[1], c[0]])));
 
         if (window.innerWidth > 600) {
             setTimeout(() => {
@@ -2809,8 +2805,7 @@ function highlightTrip(uid, opts) {
 
     const trip = (currentTrips || []).find(t => String(t.trip.uid) === String(uid));
     if (opts.fit && trip && trip.path && trip.path.length) {
-        const b = new maplibregl.LngLatBounds();
-        trip.path.forEach(c => b.extend([c[1], c[0]]));
+        const b = MapLibreUtils.wrapAwareBounds(trip.path.map(c => [c[1], c[0]]));
         const panelOpen = sidebarOpen && window.innerWidth > 600;
         map.fitBounds(b, {
             padding: { top: 70, bottom: 70, left: 70, right: panelOpen ? 450 : 70 },

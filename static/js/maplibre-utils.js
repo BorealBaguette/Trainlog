@@ -1111,6 +1111,33 @@ function updateLayerVisibility(map, transportTypes, filters) {
     });
 }
 
+// Smallest LngLatBounds holding every [lng, lat]: when the points sit on both
+// sides of the antimeridian (SYD -> SFO), the box crosses it (east > 180)
+// instead of spanning the whole world the other way round.
+function wrapAwareBounds(coords) {
+    const lngs = [];
+    let minLat = Infinity, maxLat = -Infinity;
+    for (const c of coords) {
+        const lng = +c[0], lat = +c[1];
+        if (isNaN(lng) || isNaN(lat)) continue;
+        lngs.push(lng > 180 || lng < -180 ? ((lng + 540) % 360 + 360) % 360 - 180 : lng);
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+    }
+    if (!lngs.length) return new maplibregl.LngLatBounds();
+    lngs.sort((a, b) => a - b);
+    // The emptiest stretch of longitude is what the box leaves out.
+    let gap = lngs[0] + 360 - lngs[lngs.length - 1], west = lngs[0], east = lngs[lngs.length - 1];
+    for (let i = 1; i < lngs.length; i++) {
+        if (lngs[i] - lngs[i - 1] > gap) {
+            gap = lngs[i] - lngs[i - 1];
+            west = lngs[i];
+            east = lngs[i - 1] + 360;
+        }
+    }
+    return new maplibregl.LngLatBounds([west, minLat], [east, maxLat]);
+}
+
 // Fit map bounds to visible features
 // `fitOptions` is merged into the fitBounds options, e.g. { animate: false }.
 function fitBoundsToVisibleFeatures(map, features, filters, type=null, fitOptions={}) {
@@ -1149,15 +1176,7 @@ function fitBoundsToVisibleFeatures(map, features, filters, type=null, fitOption
     });
 
     if (visibleFeatures.length > 0) {
-        const bounds = visibleFeatures.reduce((bounds, feature) => {
-            feature.geometry.coordinates.forEach(coord => {
-                const [lng, lat] = coord;
-                if (!isNaN(lng) && !isNaN(lat)) {
-                    bounds.extend(coord);
-                }
-            });
-            return bounds;
-        }, new maplibregl.LngLatBounds());
+        const bounds = wrapAwareBounds(visibleFeatures.flatMap(f => f.geometry.coordinates));
 
         if (type == 'public_trip'){
             if (window.innerWidth <= 600) {
@@ -1547,5 +1566,6 @@ window.MapLibreUtils = {
     yearLegendHtml,
     updateLayerVisibility,
     fitBoundsToVisibleFeatures,
+    wrapAwareBounds,
     modifyVectorStyle
 };

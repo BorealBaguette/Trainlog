@@ -252,7 +252,7 @@ window.tripMetas = [];
 
 function processTrips() {
     const timestamps = [];
-    const bounds = new maplibregl.LngLatBounds();
+    const boundsCoords = [];
 
     tripsData.forEach((tripData, index) => {
         const trip = tripData.trip;
@@ -273,7 +273,7 @@ function processTrips() {
             timestamps.push(startTs, endTs);
         }
 
-        coords.forEach(c => bounds.extend(c));
+        for (const c of coords) boundsCoords.push(c);
 
         window.tripMetas.push({
             index,
@@ -344,7 +344,7 @@ function processTrips() {
 
     completedSource = map.getSource('completed-trips');
 
-    map.fitBounds(bounds, { padding: 50 });
+    map.fitBounds(MapLibreUtils.wrapAwareBounds(boundsCoords), { padding: 50 });
 
     if (timestamps.length > 0) {
         minTimestamp = Math.min(...timestamps);
