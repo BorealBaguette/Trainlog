@@ -137,6 +137,19 @@
     #massEditModal .flagDropdownWrapper select { transform: translateY(-50%); }
     /* A station typed while the trips' countries differ needs one picked first. */
     #massEditModal .flagDropdownWrapper.flag-missing { outline: 2px solid #dc3545; outline-offset: 2px; }
+    /* Drawing variants for flights (see includes/airframe_variant_picker.html) */
+    #massEditAirframes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+    #massEditAirframes button {
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 4px;
+      border: 2px solid transparent; border-radius: 8px; color: inherit; font-size: .72rem; line-height: 1.15;
+      background: linear-gradient(180deg, light-dark(#d9e6f4, #1c2a3a), light-dark(#f3f7fb, #121a24));
+    }
+    #massEditAirframes button:hover { border-color: light-dark(#a9bdd3, #3b5068); }
+    #massEditAirframes button.is-selected { border-color: var(--bs-primary); font-weight: 600; }
+    /* The variant the selected trips already share: a hint, not a choice. */
+    #massEditAirframes button.is-current:not(.is-selected) { border-color: light-dark(#a9bdd3, #3b5068); border-style: dashed; }
+    #massEditAirframes img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: contain; }
+    #massEditAirframes button.is-unset img { opacity: .45; filter: grayscale(1); }
 
     /* Dated future trips shown on the past page via the "show upcoming" toggle */
     tr.upcoming-trip > td { opacity: 0.65; }
@@ -1520,6 +1533,10 @@
             </button>
             <span id="massEditTsbLabel" style="font-size:.875rem; color:light-dark(#666, var(--bs-secondary-color));"></span>
           </div>
+          <div id="massEditAirframeWrap" style="display:none; margin-top:0.5rem">
+            <div class="form-label small mb-1">{{airframeVariant}}</div>
+            <div id="massEditAirframes" role="radiogroup"></div>
+          </div>
         </div>
         <div class="mb-3">
           <label class="form-label">{{reg}}</label>
@@ -1599,6 +1616,7 @@
 
 <script src="{{ static_autoversion(filename='js/share_link.js') }}"></script>
 <script src="{{ static_autoversion('js/vehicle_display.js') }}"></script>
+{% include "includes/airframe_tags.html" %}
 <script type="text/javascript">
 const checkedTrips = [];
 const checkedTripData = {};
@@ -3972,6 +3990,7 @@ function openMassEdit() {
     });
     const tsbWrap = document.getElementById('massEditTsbWrap');
     tsbWrap.style.display = allRail ? 'flex' : 'none';
+    _massEditAirframes(trips);
 
     // Reset shift + delay fields
     document.getElementById('massEditShiftDays').value = '';
@@ -4097,6 +4116,73 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById(id).addEventListener('input', function() { massEditDirtyFields.add('destination_station'); });
         document.getElementById(id).addEventListener('change', function() { massEditDirtyFields.add('destination_station'); });
     });
+});
+
+// Flights: pick a drawing variant for all selected trips (stored in
+// material_type_advanced; '' = not specified, which shows the type's default, while
+// a chosen key, the default's included, stays put). Offered when every trip is a
+// flight and they share one aircraft type (or one is typed in). Clicking the chosen
+// drawing again leaves each trip's variant as it is. The server re-checks each
+// trip's type, so a variant never lands on a type it doesn't belong to.
+var _massEditAirframeTrips = [];
+function _massEditAirframes(trips) {
+    if (trips) _massEditAirframeTrips = trips;
+    trips = _massEditAirframeTrips;
+    const wrap = document.getElementById('massEditAirframeWrap');
+    const grid = document.getElementById('massEditAirframes');
+    const allAir = trips.length && trips.every(t => t.type === 'air' || t.type === 'helicopter');
+    const typed = document.getElementById('massEditMaterialType');
+    const codes = new Set(trips.map(t => (t.material_type || '').trim().toUpperCase()));
+    const code = massEditDirtyFields.has('material_type') ? typed.value.trim() : (codes.size === 1 ? [...codes][0] : '');
+    massEditDirtyFields.delete('material_type_advanced');
+    document.getElementById('massEditMaterialTypeAdvanced').value = '';
+    grid.innerHTML = '';
+    if (!allAir || !code || typeof airframeManifest !== 'function') { wrap.style.display = 'none'; return; }
+    airframeManifest().then(function (m) {
+        const vs = airframeVariants(m, code);
+        if (vs.length < 2) { wrap.style.display = 'none'; return; }
+        // The variant the trips already share, if they share one ('' = not specified).
+        const current = new Set(trips.map(t => t.material_type_advanced || ''));
+        const shared = current.size === 1 ? [...current][0] : null;
+        const q = '.png?v=' + (m.version || 0);
+        // "Not specified" first (the default drawing, faded), then every variant.
+        [null].concat(vs).forEach(function (v) {
+            const value = v ? v.key : '';
+            const d = v || vs[0];
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.value = value;
+            if (!v) b.classList.add('is-unset');
+            if (shared !== null && shared === value) b.classList.add('is-current');
+            const img = new Image();
+            img.alt = '';
+            attachGearHover(img, '/static/images/airframes/' + d.file + '_up' + q,
+                                 '/static/images/airframes/' + d.file + '_down' + q, d.credit);
+            const label = document.createElement('span');
+            label.textContent = v ? (airframeVariantLabel(v, window.AIRFRAME_TAGS) || v.key) : {{ airframeVariantUnset|tojson }};
+            b.append(img, label);
+            b.addEventListener('click', function () {
+                const on = !b.classList.contains('is-selected');
+                grid.querySelectorAll('button').forEach(x => x.classList.remove('is-selected'));
+                if (on) {
+                    b.classList.add('is-selected');
+                    document.getElementById('massEditMaterialTypeAdvanced').value = value;
+                    massEditDirtyFields.add('material_type_advanced');
+                } else {
+                    document.getElementById('massEditMaterialTypeAdvanced').value = '';
+                    massEditDirtyFields.delete('material_type_advanced');
+                }
+            });
+            grid.appendChild(b);
+        });
+        wrap.style.display = '';
+    });
+}
+document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'massEditMaterialType') {
+        clearTimeout(_massEditAirframes._t);
+        _massEditAirframes._t = setTimeout(function () { _massEditAirframes(); }, 300);
+    }
 });
 
 function openMassEditTsb() {

@@ -1,0 +1,23 @@
+{# Translations of the '@tag' parts of drawing-variant labels (variants.json in the
+   private trainlog_norebbo repo), for airframeVariantLabel() in vehicle_display.js.
+   Defines window.AIRFRAME_TAGS; harmless to include more than once. #}
+<script>
+window.AIRFRAME_TAGS = {
+    sharklets: {{ airframeTag_sharklets|tojson }},
+    wingtipFences: {{ airframeTag_wingtipFences|tojson }},
+    blendedWinglets: {{ airframeTag_blendedWinglets|tojson }},
+    scimitarWinglets: {{ airframeTag_scimitarWinglets|tojson }},
+    noWinglets: {{ airframeTag_noWinglets|tojson }},
+    winglets: {{ airframeTag_winglets|tojson }},
+    newWinglets: {{ airframeTag_newWinglets|tojson }},
+    oldWinglets: {{ airframeTag_oldWinglets|tojson }},
+    foldedWingtips: {{ airframeTag_foldedWingtips|tojson }},
+    passenger: {{ airframeTag_passenger|tojson }},
+    freighter: {{ airframeTag_freighter|tojson }},
+    convertedFreighter: {{ airframeTag_convertedFreighter|tojson }},
+    combi: {{ airframeTag_combi|tojson }},
+    retrofitted: {{ airframeTag_retrofitted|tojson }},
+    paintedEngines: {{ airframeTag_paintedEngines|tojson }},
+    bareMetalEngines: {{ airframeTag_bareMetalEngines|tojson }}
+};
+</script>

@@ -1939,6 +1939,7 @@
     "planCountPlans": {"other": "{n} 个计划"},
     "planCalWeekend": "周末",
     "airframeVariant": "图样",
+    "airframeVariantUnset": "未指定",
     "airframeTag_sharklets": "鲨鳍小翼",
     "airframeTag_wingtipFences": "翼尖挡板",
     "airframeTag_blendedWinglets": "融合式小翼",

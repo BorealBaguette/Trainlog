@@ -1948,6 +1948,7 @@
     "planCountPlans": {"one": "{n} plan", "other": "{n} plan"},
     "planCalWeekend": "Hafta sonu",
     "airframeVariant": "Çizim",
+    "airframeVariantUnset": "Belirtilmemiş",
     "airframeTag_sharklets": "Sharklet'ler",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended winglet'ler",

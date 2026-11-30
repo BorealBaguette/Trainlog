@@ -1986,6 +1986,7 @@
     "planCountPlans": {"one": "{n} plán", "few": "{n} plány", "many": "{n} plánů", "other": "{n} plánu"},
     "planCalWeekend": "Víkend",
     "airframeVariant": "Výkres",
+    "airframeVariantUnset": "Neuvedeno",
     "airframeTag_sharklets": "Sharklety",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended winglety",

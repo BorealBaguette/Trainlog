@@ -1969,6 +1969,7 @@
     "planCountPlans": {"one": "{n} plan", "few": "{n} plana", "other": "{n} planova"},
     "planCalWeekend": "Vikend",
     "airframeVariant": "Crtež",
+    "airframeVariantUnset": "Nije navedeno",
     "airframeTag_sharklets": "Sharkleti",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended wingleti",

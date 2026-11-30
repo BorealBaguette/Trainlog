@@ -1,6 +1,7 @@
 {# Drawing variant picker for flights (new.html, edit_copy.html), placed right after
    #material_type / #material_type_advanced. On air and helicopter trips the hidden
-   material_type_advanced holds the variant key ('' = the type's default); rail trips
+   material_type_advanced holds the chosen variant key ('' = not specified, which shows
+   the type's default drawing); rail trips
    use the same field for their trainset, which is why this only renders for flights.
    Variants come from static/images/airframes/manifest.json (src/airframes.py).
 
@@ -49,6 +50,7 @@
     .airframe-variant img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: contain; }
     .airframe-variant-label { font-size: 0.9rem; text-align: center; line-height: 1.2; }
     .airframe-variant:has(input:checked) .airframe-variant-label { font-weight: 600; }
+    .airframe-variant.is-unset img { opacity: .45; filter: grayscale(1); }
     .airframe-variant-credit { font-size: 0.75rem; color: var(--bs-secondary-color); }
     .airframe-variant-credit a { color: inherit; text-decoration: none; }
     .airframe-variant-credit a:hover { text-decoration: underline; }
@@ -74,26 +76,10 @@
     </div>
 </div>
 <script src="{{ static_autoversion('js/vehicle_display.js') }}"></script>
+{% include "includes/airframe_tags.html" %}
 <script>
 (function () {
-    var TAGS = {
-        sharklets: {{ airframeTag_sharklets|tojson }},
-        wingtipFences: {{ airframeTag_wingtipFences|tojson }},
-        blendedWinglets: {{ airframeTag_blendedWinglets|tojson }},
-        scimitarWinglets: {{ airframeTag_scimitarWinglets|tojson }},
-        noWinglets: {{ airframeTag_noWinglets|tojson }},
-        winglets: {{ airframeTag_winglets|tojson }},
-        newWinglets: {{ airframeTag_newWinglets|tojson }},
-        oldWinglets: {{ airframeTag_oldWinglets|tojson }},
-        foldedWingtips: {{ airframeTag_foldedWingtips|tojson }},
-        passenger: {{ airframeTag_passenger|tojson }},
-        freighter: {{ airframeTag_freighter|tojson }},
-        convertedFreighter: {{ airframeTag_convertedFreighter|tojson }},
-        combi: {{ airframeTag_combi|tojson }},
-        retrofitted: {{ airframeTag_retrofitted|tojson }},
-        paintedEngines: {{ airframeTag_paintedEngines|tojson }},
-        bareMetalEngines: {{ airframeTag_bareMetalEngines|tojson }}
-    };
+    var TAGS = window.AIRFRAME_TAGS || {};
     var $code = $('#material_type'), $adv = $('#material_type_advanced');
     var $btn = $('#airframeVariantBtn'), $modal = $('#airframeVariantModal'), $grid = $('#airframeVariants');
     var current = { code: null, vs: [], version: 0 };
@@ -131,7 +117,7 @@
 
     var typeName = '';
     function renderName() {
-        // "Airbus A320 · CFM56 · Sharklets" once a non-default drawing is chosen.
+        // "Airbus A320 · CFM56 · Sharklets" once a drawing is chosen (the default too).
         var key = selected();
         var v = key ? current.vs.filter(function (x) { return x.key === key; })[0] : null;
         var parts = [typeName, v ? airframeVariantLabel(v, TAGS) : ''].filter(Boolean);
@@ -140,9 +126,9 @@
     }
 
     function selected() {
-        // The default is stored as '' so the trip follows a later change of default.
-        var stored = $adv.val() || '';
-        return current.vs.length && stored === current.vs[0].key ? '' : stored;
+        // '' = not specified: the trip shows the type's default and follows it if the
+        // default changes. Any key, the default's included, is a deliberate choice.
+        return $adv.val() || '';
     }
 
     // "© Norebbo", "© Norebbo, © Simon": the authors of the drawings on show.
@@ -166,9 +152,20 @@
         showCredits();
         $grid.empty();
         var q = '.png?v=' + (current.version || 0);
-        current.vs.forEach(function (v, i) {
+        // First, "not specified": the default drawing, faded, standing for "don't know".
+        var d = current.vs[0];
+        var $unset = $('<label class="airframe-variant is-unset">');
+        $('<input type="radio" name="airframeVariantChoice">').val('').appendTo($unset);
+        var dimg = new Image();
+        dimg.alt = '';
+        attachGearHover(dimg, '/static/images/airframes/' + d.file + '_up' + q,
+                              '/static/images/airframes/' + d.file + '_down' + q, d.credit);
+        $unset.append(dimg);
+        $('<span class="airframe-variant-label">').text({{ airframeVariantUnset|tojson }}).appendTo($unset);
+        $grid.append($unset);
+        current.vs.forEach(function (v) {
             var $card = $('<label class="airframe-variant">');
-            $('<input type="radio" name="airframeVariantChoice">').val(i === 0 ? '' : v.key).appendTo($card);
+            $('<input type="radio" name="airframeVariantChoice">').val(v.key).appendTo($card);
             var img = new Image();
             img.alt = '';
             attachGearHover(img, '/static/images/airframes/' + v.file + '_up' + q,
@@ -193,7 +190,7 @@
             var vs = airframeVariants(m, code);
             var stored = $adv.val() || '';
             if (stored && !vs.some(function (v) { return v.key === stored; })) {
-                // A variant of another type (the code was changed): back to the default.
+                // A variant of another type (the code was changed): back to not specified.
                 $adv.val('');
             }
             $code.parent().toggleClass('has-variants', vs.length >= 2);

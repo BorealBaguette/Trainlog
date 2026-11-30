@@ -1954,6 +1954,7 @@
     "planCountPlans": {"one": "{n} plano", "many": "{n} planos", "other": "{n} planos"},
     "planCalWeekend": "Fim de semana",
     "airframeVariant": "Desenho",
+    "airframeVariantUnset": "Não especificado",
     "airframeTag_sharklets": "Sharklets",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Winglets combinados",

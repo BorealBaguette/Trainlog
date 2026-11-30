@@ -1969,6 +1969,7 @@
     },
     "planCalWeekend": "Hétvége",
     "airframeVariant": "Rajz",
+    "airframeVariantUnset": "Nincs megadva",
     "airframeTag_sharklets": "Sharkletek",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended wingletek",

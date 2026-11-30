@@ -1954,6 +1954,7 @@
     "planCountPlans": {"one": "{n} plan", "other": "{n} planer"},
     "planCalWeekend": "Helg",
     "airframeVariant": "Ritning",
+    "airframeVariantUnset": "Ej angivet",
     "airframeTag_sharklets": "Sharklets",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended winglets",

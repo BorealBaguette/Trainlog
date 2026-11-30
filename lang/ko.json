@@ -1941,6 +1941,7 @@
     "planCountPlans": {"other": "플랜 {n}개"},
     "planCalWeekend": "주말",
     "airframeVariant": "도면",
+    "airframeVariantUnset": "지정 안 함",
     "airframeTag_sharklets": "샤클렛",
     "airframeTag_wingtipFences": "윙팁 펜스",
     "airframeTag_blendedWinglets": "블렌디드 윙렛",

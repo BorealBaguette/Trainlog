@@ -1951,6 +1951,7 @@
     "planCountPlans": {"one": "{n} plaan", "other": "{n} plaani"},
     "planCalWeekend": "Nädalavahetus",
     "airframeVariant": "Joonis",
+    "airframeVariantUnset": "Määramata",
     "airframeTag_sharklets": "Sharkletid",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended-wingletid",

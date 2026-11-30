@@ -13,7 +13,9 @@ manifest.json:
 
 The first variant of a code is its default. A flight's chosen variant is kept in
 trips.material_type_advanced (which only rail trips otherwise use, for their
-trainset); empty means "the default", so a trip follows a later change of default.
+trainset). Empty means "not specified": the trip shows the default and follows a
+later change of default. A stored key, the default's included, is a deliberate
+choice and stays as it is.
 Each variant has <stem>_up.png (gear up, what is shown) and <stem>_down.png (gear
 down, shown on hover), both in the same frame.
 """
@@ -99,7 +101,7 @@ def url(code, variant=None, view="up"):
 
 
 def variant_of(trip_type, material_type_advanced):
-    """A flight's stored variant key (None for other types or the default)."""
+    """A flight's chosen variant key (None for other types or when not specified)."""
     if trip_type not in AIR_TYPES:
         return None
     return (material_type_advanced or "").strip() or None

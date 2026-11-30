@@ -1952,6 +1952,7 @@
     "planCountPlans": {"one": "{n} Plan", "other": "{n} Plän"},
     "planCalWeekend": "Wuchenänd",
     "airframeVariant": "Zeichnig",
+    "airframeVariantUnset": "Nöd aagä",
     "airframeTag_sharklets": "Sharklets",
     "airframeTag_wingtipFences": "Wingtip Fences",
     "airframeTag_blendedWinglets": "Blended Winglets",

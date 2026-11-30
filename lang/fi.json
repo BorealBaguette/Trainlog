@@ -2051,6 +2051,7 @@
     },
     "planCalWeekend": "Viikonloppu",
     "airframeVariant": "Piirros",
+    "airframeVariantUnset": "Ei määritetty",
     "airframeTag_sharklets": "Sharkletit",
     "airframeTag_wingtipFences": "Wingtip fences",
     "airframeTag_blendedWinglets": "Blended-wingletit",

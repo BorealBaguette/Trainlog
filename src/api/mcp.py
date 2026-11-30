@@ -271,8 +271,9 @@ def _details_schema(plan=False):
             "type": ["string", "null"],
             "description": (
                 "Air/helicopter only — which drawing of the aircraft type to show (engines, "
-                "winglets, freighter…): a variant key from search_material_types (type 'air'). "
-                "Omitted, null or the first key = the type's default."
+                "winglets, freighter…): a variant key from search_material_types (type 'air'), "
+                "kept as chosen even when it is the default one. null = not specified (the trip "
+                "shows the type's default drawing). Only set it when the aircraft is known."
             ),
         },
         "reg": {"type": "string", "description": "Registration / vehicle number (ships: IMO or MMSI)."},

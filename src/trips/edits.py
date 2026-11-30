@@ -3,6 +3,7 @@ import datetime
 from flask import abort
 from sqlalchemy import text
 
+from src import airframes
 from src.carbon import calculate_carbon_footprint_for_trip
 from src.consts import TripTypes
 from src.operators import sync_trip_operators
@@ -38,6 +39,41 @@ ALLOWED_BULK_EDIT_FIELDS = frozenset(
         "arrival_delay",
     ]
 )
+
+
+def _airframe_variant_fixes(pg, trip_ids, fields):
+    """Per-trip material_type_advanced for the flights among `trip_ids`.
+
+    On a flight that column is the chosen drawing variant ('' = not specified; see
+    src/airframes.py), so it must belong to the trip's aircraft type, as the edit
+    page and MCP enforce. A variant sent with the bulk edit is kept only on trips
+    whose (new or current) type has it; a bulk change of type without one drops a
+    variant the new type lacks. Rail trips (trainsets) are left alone.
+    """
+    if "material_type_advanced" not in fields and "material_type" not in fields:
+        return {}
+    if not airframes.manifest():
+        return {}  # drawings not installed: nothing to check against
+    rows = pg.execute(
+        text(
+            "SELECT trip_id, trip_type, material_type, material_type_advanced FROM trips"
+            " WHERE trip_id = ANY(:ids)"
+        ),
+        {"ids": [int(t) for t in trip_ids]},
+    ).mappings()
+    fixes = {}
+    for r in rows:
+        if r["trip_type"] not in airframes.AIR_TYPES:
+            continue
+        code = fields.get("material_type", r["material_type"])
+        if "material_type_advanced" in fields:
+            wanted = fields["material_type_advanced"] or ""
+        else:
+            wanted = r["material_type_advanced"] or ""
+        keys = [v["key"] for v in airframes.variants(code)]
+        # '' (NULL) = not specified; a chosen key, the default's included, is kept as is.
+        fixes[r["trip_id"]] = wanted if wanted in keys else ""
+    return fixes
 
 
 def _own_all_trips(pg, user_id, trip_ids):
@@ -131,11 +167,16 @@ def bulk_edit_trips(
             if not _own_all_trips(pg, user_id, trip_ids):
                 abort(401)
 
+            airframe_fixes = _airframe_variant_fixes(pg, trip_ids, safe_fields)
+
             for trip_id in trip_ids:
                 pg_set_parts = ["last_modified = :last_modified"]
                 pg_params = {"trip_id": int(trip_id), "last_modified": last_modified}
-                if safe_fields:
-                    for col, val in safe_fields.items():
+                trip_fields = dict(safe_fields)
+                if int(trip_id) in airframe_fixes:
+                    trip_fields["material_type_advanced"] = airframe_fixes[int(trip_id)]
+                if trip_fields:
+                    for col, val in trip_fields.items():
                         if col == "notes" and notes_append:
                             pg_set_parts.append(
                                 "notes = CASE WHEN (notes IS NULL OR notes = '') THEN :notes ELSE notes || chr(10) || :notes END"

@@ -1939,6 +1939,7 @@
     "planCountPlans": {"other": "{n}件のプラン"},
     "planCalWeekend": "週末",
     "airframeVariant": "図面",
+    "airframeVariantUnset": "未指定",
     "airframeTag_sharklets": "シャークレット",
     "airframeTag_wingtipFences": "ウイングチップフェンス",
     "airframeTag_blendedWinglets": "ブレンデッドウィングレット",

@@ -1969,6 +1969,7 @@
     "planCountPlans": {"one": "{n} план", "few": "{n} плани", "many": "{n} планів", "other": "{n} плану"},
     "planCalWeekend": "Вихідні",
     "airframeVariant": "Малюнок",
+    "airframeVariantUnset": "Не вказано",
     "airframeTag_sharklets": "Шарклети",
     "airframeTag_wingtipFences": "Законцівки-перегородки",
     "airframeTag_blendedWinglets": "Законцівки blended",
