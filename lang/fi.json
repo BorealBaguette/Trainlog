@@ -984,7 +984,7 @@
     "share_trips_make_public": "Tee julkiseksi",
     "trip_view_hidden_trips_singular": "piilotettu matka",
     "trip_view_hidden_trips_plural": "piilotetut matkat",
-    "wrapped_title": "YHTEENVETO",
+    "wrapped_title": "VUOSIKATSAUS",
     "wrapped_on_time_rule": "Ajallaan: enintään 5 minuuttia myöhässä tai myöhästymistä ei kirjattu",
     "wrapped_up_on_last_ytd": "+{n} % vuoden {year} vastaavaan ajanjaksoon verrattuna",
     "wrapped_down_on_last_ytd": "−{n} % vuoden {year} vastaavaan ajanjaksoon verrattuna",
@@ -993,13 +993,22 @@
     "wrapped_new_tag": "ensikäynti",
     "wrapped_bookends_title": "Vuoden ensimmäinen ja viimeinen matka",
     "wrapped_streak_kicker": "Pisin putki",
-    "wrapped_your_ranks": "Sijoituksesi",
-    "wrapped_people_unit": {"one": "henkilö", "other": "henkilöä"},
+    "wrapped_your_ranks": "Sijoituit",
+    "wrapped_people_unit": "{'one': 'käyttäjä', 'other': 'käyttäjää'}",
     "wrapped_community_headline": "{year}, kaikki yhdessä",
-    "wrapped_on_time_count": {"one": "{on_time}/{n} saapumisesta oli ajallaan", "other": "{on_time}/{n} saapumisesta oli ajallaan"},
-    "wrapped_trainset_logged": {"one": "Kokoonpano kirjattu {logged}/{n} kiskomatkalle", "other": "Kokoonpano kirjattu {logged}/{n} kiskomatkalle"},
+    "wrapped_on_time_count": {
+        "one": "{on_time}/{n} saapumisesta oli ajallaan",
+        "other": "{on_time}/{n} saapumisesta oli ajallaan"
+    },
+    "wrapped_trainset_logged": {
+        "one": "Kokoonpano kirjattu {logged}/{n} kiskomatkalle",
+        "other": "Kokoonpano kirjattu {logged}/{n} kiskomatkalle"
+    },
     "wrapped_countries_note": "Kilometrit maata ja merta pitkin. ✈: maa, johon saavuttiin vain lentäen.",
-    "wrapped_transit_countries": {"one": "joista {n} vain läpikulkuna", "other": "joista {n} vain läpikulkuna"},
+    "wrapped_transit_countries": {
+        "one": "joista {n} vain läpikulkuna",
+        "other": "joista {n} vain läpikulkuna"
+    },
     "wrapped_in_transit": "läpikulku",
     "wrapped_personas_order": "Profiilit on järjestetty vahvimmasta heikoimpaan puoleesi: ensimmäinen on sinun. Jokaisessa palkissa valkoinen viiva merkitsee puoliväliä; tasatilanteessa voittaa ensin listattu profiili.",
     "wrapped_personas_you": "Sinä",
@@ -1021,15 +1030,21 @@
     "wrapped_persona_early_bird_rule": "Niiden matkojesi osuus, jotka lähtevät klo 5–9.",
     "wrapped_persona_jet_setter_rule": "Ilmateitse kulkemasi matkan osuus.",
     "wrapped_persona_wanderer_rule": "Keskimääräinen sijoituksesi yhdeksässä muussa profiilissa verrattuna kaikkiin: mitä tasaisempi kaikkialla, sitä korkeampi.",
-    "wrapped_co2_footnote": "Jalanjälki: {n} kg CO₂, {g} g/km",
-    "wrapped_border_crossings": {"one": "{n} rajanylitys", "other": "{n} rajanylitystä"},
+    "wrapped_co2_footnote": "Hiilijalanjälki: {n} kg CO₂, {g} g/km",
+    "wrapped_border_crossings": {
+        "one": "{n} rajanylitys",
+        "other": "{n} rajanylitystä"
+    },
     "wrapped_rank_km": "matkan pituudessa",
     "wrapped_rank_trips": "matkoissa",
     "wrapped_rank_countries": "maissa",
     "wrapped_rank_stations": "asemissa",
     "wrapped_typical": "Mediaani: {km} km, {trips} matkaa",
-    "wrapped_times_typical": "Se on {n}× enemmän kilometrejä",
-    "wrapped_busiest_day": {"one": "Trainlogin vilkkain matkapäivä: {date}, jolloin tehtiin {n} matka", "other": "Trainlogin vilkkain matkapäivä: {date}, jolloin tehtiin {n} matkaa"},
+    "wrapped_times_typical": "Tuloksesi on {n} kertaa mediaanin",
+    "wrapped_busiest_day": {
+        "one": "Trainlogin vilkkain matkapäivä: {date}, jolloin tehtiin {n} matka",
+        "other": "Trainlogin vilkkain matkapäivä: {date}, jolloin tehtiin {n} matkaa"
+    },
     "wrapped_km_share": "{n} % kaikista tänä vuonna Trainlogiin kirjatuista kilometreistä oli sinun.",
     "wrapped_persona_beaten": "Parempi kuin {n} % yhteisöstä",
     "wrapped_persona_share": "{n} %:lla yhteisöstä on tämä profiili",
@@ -1037,50 +1052,80 @@
     "wrapped_persona_jet_setter": "Kiitotieammattilainen",
     "wrapped_persona_jet_setter_desc": "Kun on pitkä matka, nouset siivillesi. Kiskot odottavat.",
     "wrapped_recap_hours": "tuntia",
-    "wrapped_intro_title": "Sinun vuotesi {year} liikkeessä",
-    "wrapped_intro_text": "Lähdetään, {name}! Katsotaan taaksepäin kaikkia tänä vuonna kirjaamiasi matkoja.",
+    "wrapped_intro_title": "Vuotesi {year} liikkeessä",
+    "wrapped_intro_text": "Eikun menoksi, {name}! Katsotaanpa kaikkia tänä vuonna kirjaamiasi matkoja.",
     "wrapped_first_year": "Ensimmäinen vuotesi Trainlogissa!",
-    "wrapped_trips_kicker": "{year} mittarissa",
-    "wrapped_trips_unit": {"one": "matka", "other": "matkaa"},
+    "wrapped_trips_kicker": "Vuonna {year} teit",
+    "wrapped_trips_unit": {
+        "one": "matka",
+        "other": "matkaa"
+    },
     "wrapped_up_on_last": "+{n} % vuoteen {year} verrattuna",
     "wrapped_down_on_last": "−{n} % vuoteen {year} verrattuna",
     "wrapped_same_as_last": "Täsmälleen yhtä monta kuin vuonna {year}",
-    "wrapped_travel_days_count": {"one": "{n} matkapäivän aikana", "other": "{n} matkapäivän aikana"},
-    "wrapped_distance_kicker": "Kuljettu matka",
+    "wrapped_travel_days_count": "Yhteensä {'one': '{n} matkapäivän aikana', 'other': '{n} matkapäivän aikana'}",
+    "wrapped_distance_kicker": "Kuljettu etäisyys",
     "wrapped_avg_km": "Keskimäärin {n} km matkaa kohden",
-    "wrapped_lifetime_share": "Se on {n} % kaikesta koskaan kirjaamastasi matkasta.",
+    "wrapped_lifetime_share": "Se on {n} % kaikista koskaan kirjaamistasi matkoista.",
     "wrapped_modes_kicker": "Miten liikuit",
-    "wrapped_modes_title": {"one": "{n} tapa matkustaa", "other": "{n} eri tapaa matkustaa"},
+    "wrapped_modes_title": {
+        "one": "{n} tapa matkustaa",
+        "other": "{n} eri tapaa matkustaa"
+    },
     "wrapped_modes_single": "{mode}, koko vuoden",
-    "wrapped_trips_count": {"one": "{n} matka", "other": "{n} matkaa"},
-    "wrapped_time_kicker": "Aika liikkeellä",
-    "wrapped_hours_unit": {"one": "tunti", "other": "tuntia"},
+    "wrapped_trips_count": {
+        "one": "{n} matka",
+        "other": "{n} matkaa"
+    },
+    "wrapped_time_kicker": "Aikaa liikkeellä",
+    "wrapped_hours_unit": {
+        "one": "tunti",
+        "other": "tuntia"
+    },
     "wrapped_full_days": "täyttä vuorokautta",
     "wrapped_of_your_year": "vuodestasi",
-    "wrapped_nights": {"one": "{n} yö kyydissä", "other": "{n} yötä kyydissä"},
+    "wrapped_nights": {
+        "one": "{n} yö kyydissä",
+        "other": "{n} yötä kyydissä"
+    },
     "wrapped_nights_sub": "Pitkät matkat yli puolenyön: yöjunat, yöbussit, yölautat",
     "wrapped_calendar_kicker": "Vuotesi kuukausi kuukaudelta",
-    "wrapped_busiest_month_line": {"one": "Vilkkain kuukautesi: {month}, {n} matka", "other": "Vilkkain kuukautesi: {month}, {n} matkaa"},
-    "wrapped_favourite_weekday": {"one": "Lempimatkapäiväsi: {weekday}, {n} matka", "other": "Lempimatkapäiväsi: {weekday}, {n} matkaa"},
+    "wrapped_busiest_month_line": {
+        "one": "Vilkkain kuukautesi: {month}, {n} matka",
+        "other": "Vilkkain kuukautesi: {month}, {n} matkaa"
+    },
+    "wrapped_favourite_weekday": {
+        "one": "Lempimatkapäiväsi: {weekday}, {n} matka",
+        "other": "Lempimatkapäiväsi: {weekday}, {n} matkaa"
+    },
     "wrapped_you_are_morning": "Sinun aikasi on aamu",
     "wrapped_you_are_afternoon": "Sinun aikasi on iltapäivä",
     "wrapped_you_are_evening": "Sinun aikasi on ilta",
     "wrapped_you_are_night": "Sinun aikasi on yö",
-    "wrapped_time_quip_morning": "Ensimmäinen lähtö, ensimmäinen kahvi, paras ikkunapaikka.",
-    "wrapped_time_quip_afternoon": "Herätyskelloa ei tarvita: iltapäivän junat ovat sinun.",
-    "wrapped_time_quip_evening": "Kultainen valo, rauhallisemmat vaunut, vielä yksi pysäkki.",
+    "wrapped_time_quip_morning": "Ensimmäinen juna, aamukahvi, paras ikkunapaikka.",
+    "wrapped_time_quip_afternoon": "Herätyskelloa ei tarvita: hyppäät junaan iltapäivällä.",
+    "wrapped_time_quip_evening": "Auringonlasku, rauhallisemmat vaunut, vielä yksi pysäkki.",
     "wrapped_time_quip_night": "Kun asemat hiljenevät, sinä lähdet liikkeelle.",
-    "wrapped_countries_unit": {"one": "maa", "other": "maata"},
-    "wrapped_new_countries": {"one": "{n} uusi maa sinulle", "other": "{n} uutta maata sinulle"},
+    "wrapped_countries_unit": {
+        "one": "maa",
+        "other": "maata"
+    },
+    "wrapped_new_countries": "{'one': '{n} sinulle uusi maa', 'other': '{n} sinulle uutta maata'}",
     "wrapped_stations_kicker": "Asemat, pysäkit ja lentoasemat",
-    "wrapped_stations_unit": {"one": "eri paikka", "other": "eri paikkaa"},
-    "wrapped_stations_unit_count": {"one": "{n} asema käyty", "other": "{n} asemaa käyty"},
-    "wrapped_new_stations": {"one": "joista {n} täysin uusi sinulle", "other": "joista {n} täysin uusia sinulle"},
+    "wrapped_stations_unit": {
+        "one": "eri paikka",
+        "other": "eri paikkaa"
+    },
+    "wrapped_stations_unit_count": "{'one': '{n} asemalla käyty', 'other': '{n} asemalla käyty'}",
+    "wrapped_new_stations": "{'one': 'joista {n} sinulle täysin uusi', 'other': 'joista {n} sinulle täysin uusia'}",
     "wrapped_all_stations_new": "Jokainen niistä oli sinulle uusi!",
     "wrapped_furthest_north": "Pohjoisimmillaan",
     "wrapped_furthest_south": "Eteläisimmillään",
     "wrapped_operators_kicker": "Kuka sinua kuljetti",
-    "wrapped_operators_title": {"one": "{n} liikennöitsijä tänä vuonna", "other": "{n} liikennöitsijää tänä vuonna"},
+    "wrapped_operators_title": {
+        "one": "{n} liikennöitsijä tänä vuonna",
+        "other": "{n} liikennöitsijää tänä vuonna"
+    },
     "wrapped_routes_kicker": "Toistolla",
     "wrapped_routes_title": "Reitit, jotka osaat ulkoa",
     "wrapped_routes_share": "{n} % tämän vuoden matkoistasi kulki näillä reiteillä.",
@@ -1089,21 +1134,36 @@
     "wrapped_trainset_mid": "Hienoa! Jokainen lisätty kokoonpano rikastaa matkojasi ja ensi vuoden koostetta.",
     "wrapped_trainset_low": "Moni juna on yhä mysteeri: lisää kokoonpano matkan muokkaussivulla.",
     "wrapped_trainset_top": "Eniten käyttämäsi kokoonpano",
-    "wrapped_trainset_rides": {"one": "{n} matka kyydissä", "other": "{n} matkaa kyydissä"},
-    "wrapped_trainset_sets": {"one": "{n} kirjattu kokoonpano", "other": "{n} eri kokoonpanoa"},
+    "wrapped_trainset_rides": {
+        "one": "{n} matka kyydissä",
+        "other": "{n} matkaa kyydissä"
+    },
+    "wrapped_trainset_sets": {
+        "one": "{n} kirjattu kokoonpano",
+        "other": "{n} eri kokoonpanoa"
+    },
     "wrapped_records_kicker": "Ennätykset",
     "wrapped_records_title": "Henkilökohtaiset ennätyksesi",
     "wrapped_longest_ride": "Pisin aika kyydissä",
     "wrapped_avg_speed": "Keskimäärin {n} km/h",
     "wrapped_shortest_trip": "Lyhin hyppy",
-    "wrapped_flights_excluded": "Ilman lentoja: ne voittaisivat aina",
-    "wrapped_streak": {"one": "päivä liikkeellä", "other": "päivää putkeen liikkeellä"},
+    "wrapped_flights_excluded": "Lennot poissuljettu: ne voittaisivat aina",
+    "wrapped_streak": {
+        "one": "päivä liikkeellä",
+        "other": "päivää putkeen liikkeellä"
+    },
     "wrapped_delays_kicker": "Täsmällisyys",
-    "wrapped_delay_total": {"one": "{n} minuutti menetetty myöhästymisiin", "other": "{n} minuuttia menetetty myöhästymisiin"},
+    "wrapped_delay_total": {
+        "one": "{n} minuutti menetetty myöhästymisiin",
+        "other": "{n} minuuttia menetetty myöhästymisiin"
+    },
     "wrapped_worst_delay": "Suurin myöhästyminen",
-    "wrapped_minutes_count": {"one": "{n} minuutti", "other": "{n} minuuttia"},
-    "wrapped_air_share": "{n} % lennoista",
-    "wrapped_community_kicker": "Yhdessä Trainlogissa",
+    "wrapped_minutes_count": {
+        "one": "{n} minuutti",
+        "other": "{n} minuuttia"
+    },
+    "wrapped_air_share": "Lentojen osuus {n} %",
+    "wrapped_community_kicker": "Trainlogin yhteisö",
     "wrapped_top_percent": "Top {n} %",
     "wrapped_persona_kicker": "Matkaprofiilisi {year}",
     "wrapped_persona_trainspotter": "Junaintoilija",
@@ -1112,26 +1172,26 @@
     "wrapped_persona_border_hopper_desc": "Yksi maa ei koskaan riitä. Tänä vuonna rajat olivat lähinnä ylitettäviksi.",
     "wrapped_persona_night_owl": "Yökyöpeli",
     "wrapped_persona_night_owl_desc": "Kun laiturit tyhjenevät ja asemat pimenevät, matkasi alkaa.",
-    "wrapped_persona_commuter": "Vakioreitti",
+    "wrapped_persona_commuter": "Pendelöijä",
     "wrapped_persona_commuter_desc": "Yksi linja, yhä uudelleen. Voisit kuuluttaa pysäkit silmät kiinni.",
-    "wrapped_persona_city_hopper": "Ratikka- ja metrofani",
+    "wrapped_persona_city_hopper": "Suuri raiteilija",
     "wrapped_persona_city_hopper_desc": "Sinulle kaupunki on linjakartta. Vaihdot, päätepysäkit, oikotiet: tunnet kaiken.",
-    "wrapped_persona_long_hauler": "Pitkän matkan fani",
+    "wrapped_persona_long_hauler": "Pitkän matkan kulkija",
     "wrapped_persona_long_hauler_desc": "Kyytiin kahdeksikymmeneksi minuutiksi? Tuskin vaivan arvoista. Matkasi mitataan tunneissa.",
     "wrapped_persona_explorer": "Löytöretkeilijä",
-    "wrapped_persona_explorer_desc": "Ei koskaan samaa laituria kahdesti. Jokainen lähtö vei uuteen paikkaan.",
+    "wrapped_persona_explorer_desc": "Ei koskaan samalle laiturille kahdesti. Jokainen lähtö vei uuteen paikkaan.",
     "wrapped_persona_early_bird": "Aamuvirkku",
     "wrapped_persona_early_bird_desc": "Ensimmäinen lähtö on sinun: katsot auringonnousua ikkunapaikalta.",
-    "wrapped_persona_wanderer": "Monipuolisuus",
-    "wrapped_persona_wanderer_desc": "Ei heikkoja kohtia. Matka, maat, asemat, ajat: olet kärjessä kaikkialla yhtä aikaa, ja se on kaikista vaikein saavutus.",
+    "wrapped_persona_wanderer": "Jokapaikan höylä",
+    "wrapped_persona_wanderer_desc": "Ei heikkoja kohtia. Etäisyys, maat, asemat, aikataulut: olet kärjessä kaikkialla yhtä aikaa, ja se on kaikista vaikein saavutus.",
     "wrapped_thanks_year": "Kiitos, että matkustit kanssamme vuonna {year}!",
     "wrapped_see_you_year": "Nähdään kiskoilla vuonna {year} 🚆",
     "wrapped_recap_trips": "matkaa",
     "wrapped_recap_countries": "maata",
-    "wrapped_recap_top": "Top {n} % yhteisöstä matkan pituudessa",
+    "wrapped_recap_top": "Paras {n} % yhteisöstä etäisyyden mukaan",
     "wrapped_no_trips_year": "Ei vielä kirjattuja matkoja vuodelta {year}!",
     "wrapped_days": "Päivää",
-    "wrapped_when_you_travel": "Kun matkustat",
+    "wrapped_when_you_travel": "Milloin matkustat",
     "wrapped_morning": "Aamu",
     "wrapped_afternoon": "Iltapäivä",
     "wrapped_evening": "Ilta",
@@ -1150,7 +1210,7 @@
     "wrapped_generating": "Luodaan...",
     "wrapped_download_error": "Virhe kuvan luomisessa. Yritä uudelleen.",
     "wrapped_share_image": "Jaa",
-    "email_received": "Me vastaanotimme sähköpostisi.",
+    "email_received": "Vastaanotimme sähköpostisi.",
     "email_success_subject": "Matkasi on lisätty Trainlogiin.",
     "email_success_title": "Sähköposti käsitelty onnistuneesti!",
     "email_trips_added": "Matka(t) on lisätty tilillesi.",
@@ -1378,7 +1438,7 @@
     "sch_citizenship_auto": "Päättele pisimmästä asumisesta",
     "sch_exempt_now": "Kansalaisuutesi vuoksi 90/180-rajoitus ei koske sinua.",
     "sch_citizenship_rule": "Päiviä, jolloin kansalaisuutesi vapautti sinut rajoituksesta (EU, ETA, Sveitsi, Andorra, Monaco, San Marino tai Vatikaani; esim. Iso-Britannia vuoteen 2020 asti), ei lasketa.",
-    "distComp_earth_circumference": "{n}× maapallon ympärysmitta",
+    "distComp_earth_circumference": "{n}× maapallon ympäri",
     "distComp_earth_moon": "{n}× Maan ja Kuun välinen matka",
     "durationComparison": "Aika",
     "distComp_earth_circumference_pct": "{n}% maapallon ympärysmitasta",
@@ -1653,7 +1713,10 @@
     "stopDelay": "Viive (min)",
     "dragToReorder": "Järjestä vetämällä",
     "stopsOutOfOrder": "Jotkin ajat ovat aiempia kuin yläpuolella olevat: tarkista punaiset pysähdykset.",
-    "motisStops": {"one": "{n} pysähdys", "other": "{n} pysähdystä"},
+    "motisStops": {
+        "one": "{n} pysähdys",
+        "other": "{n} pysähdystä"
+    },
     "ormOverlayEnable": "Ota OpenRailwayMap-taso käyttöön",
     "ormLayerType": "Rautatietason tyyppi",
     "ormLayerStandard": "Perus",
@@ -1686,9 +1749,15 @@
     "tidyStationsIgnore": "Ohita",
     "tidyStationsUnignore": "Lopeta ohittaminen",
     "tidyStationsConfirm": "Nimetäänkö nämä matkat muotoon ”{name}”?",
-    "tidyStationsRenamed": {"one": "{n} matka nimetty uudelleen", "other": "{n} matkaa nimetty uudelleen"},
+    "tidyStationsRenamed": {
+        "one": "{n} matka nimetty uudelleen",
+        "other": "{n} matkaa nimetty uudelleen"
+    },
     "tidyStationsNothing": "Ei siivottavaa: jokaisella asemallasi on vain yksi nimi.",
-    "tidyStationsUnmatched": {"one": "{n} matkan päätepiste ei ole millään tunnetulla asemalla, eikä sitä näytetä.", "other": "{n} matkan päätepistettä ei ole millään tunnetulla asemalla, eikä niitä näytetä."},
+    "tidyStationsUnmatched": {
+        "one": "{n} matkan päätepiste ei ole millään tunnetulla asemalla, eikä sitä näytetä.",
+        "other": "{n} matkan päätepistettä ei ole millään tunnetulla asemalla, eikä niitä näytetä."
+    },
     "liftLowerStation": "{name}, ala-asema",
     "liftUpperStation": "{name}, yläasema",
     "endModeRename": "Muokkaa vain nimeä",
@@ -1894,10 +1963,22 @@
     "video3dRendering": "Kuva {i} / {n}",
     "video3dDone": "Valmis: {n} Mt MP4.",
     "video3dFailed": "Videon teko epäonnistui: {e}",
-    "video3dTunnels": {"one": "{n} tunneli", "other": "{n} tunnelia"},
-    "video3dTransfers": {"one": "{n} vaihto", "other": "{n} vaihtoa"},
-    "video3dInTunnels": {"one": "{n} tunnelissa", "other": "{n} tunnelissa"},
-    "video3dTravellers": {"one": "{n} matkustaja", "other": "{n} matkustajaa"},
+    "video3dTunnels": {
+        "one": "{n} tunneli",
+        "other": "{n} tunnelia"
+    },
+    "video3dTransfers": {
+        "one": "{n} vaihto",
+        "other": "{n} vaihtoa"
+    },
+    "video3dInTunnels": {
+        "one": "{n} tunnelissa",
+        "other": "{n} tunnelissa"
+    },
+    "video3dTravellers": {
+        "one": "{n} matkustaja",
+        "other": "{n} matkustajaa"
+    },
     "video3dTravellersLabel": "matkustajaa",
     "video3dTripsLabel": "matkaa",
     "video3dEta": "{t} jäljellä",
@@ -1914,9 +1995,18 @@
     "video3dLongestTunnel": "pisin tunneli",
     "video3dHighestBridge": "korkein silta",
     "video3dAboveValley": "{n} m laakson yläpuolella",
-    "video3dTripsCount": {"one": "{n} matka", "other": "{n} matkaa"},
-    "video3dCountries": {"one": "{n} maa", "other": "{n} maata"},
-    "video3dPhotosCount": {"one": "{n} kuva", "other": "{n} kuvaa"},
+    "video3dTripsCount": {
+        "one": "{n} matka",
+        "other": "{n} matkaa"
+    },
+    "video3dCountries": {
+        "one": "{n} maa",
+        "other": "{n} maata"
+    },
+    "video3dPhotosCount": {
+        "one": "{n} kuva",
+        "other": "{n} kuvaa"
+    },
     "video3dAdvanced": "Lisäasetukset",
     "video3dCodec": "Koodekki",
     "video3dCodecAv1": "AV1 (paras laatu, pienin tiedosto)",
@@ -1938,8 +2028,14 @@
     "planMoveTrips": "Siirrä suunnitelmaan",
     "sortStartDate": "Alkamispäivä",
     "planCalendar": "Kalenteri",
-    "planCalDays": {"one": "{n} päivä", "other": "{n} päivää"},
-    "planCalWorkdays": {"one": "{n} arkipäivä", "other": "{n} arkipäivää"},
+    "planCalDays": {
+        "one": "{n} päivä",
+        "other": "{n} päivää"
+    },
+    "planCalWorkdays": {
+        "one": "{n} arkipäivä",
+        "other": "{n} arkipäivää"
+    },
     "planCalDepartures": "Lähdöt",
     "planCalSpan": "Matkapäivät",
     "planPassDays": "Passipäivät",
@@ -1949,6 +2045,9 @@
     "planPassToggleHint": "Passin matkapäivä: vaihda napsauttamalla pakollisen, valinnaisen ja ei mitään välillä",
     "planPassTrack": "Laske junapassin matkapäivät (Interrail, Eurail…)",
     "planPassMarkTrain": "Merkitse päivät, joilla on juna",
-    "planCountPlans": {"one": "{n} suunnitelma", "other": "{n} suunnitelmaa"},
+    "planCountPlans": {
+        "one": "{n} suunnitelma",
+        "other": "{n} suunnitelmaa"
+    },
     "planCalWeekend": "Viikonloppu"
 }
