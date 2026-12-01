@@ -1844,7 +1844,7 @@ SERVER_INSTRUCTIONS = (
 # Bump on any change clients must reload the tool list for (tools added/removed, schemas or
 # descriptions that matter). Subtle tweaks can leave it alone. Clients echo it back as
 # `tools_version` in every tool call; an older (or missing) one gets a reload notice.
-TOOLS_VERSION = "0.01"
+TOOLS_VERSION = "0.02"
 
 
 def _vtuple(v):
