@@ -1583,6 +1583,8 @@
     "addManualStationHint": "Klicka på kartan för att placera den, eller ange dess koordinater.",
     "confirm_delete_manual_station": "Are you sure you want to delete this manual station?",
     "licensedToTrainlog": "Licensierad till Trainlog",
+    "videoCreditsOpen": "Öppen licens",
+    "videoCreditsPermission": "Med tillstånd",
     "accountEmailLabel": "E-post",
     "changeEmailHelp": "Används för lösenordsåterställning och aviseringar om funktionsförfrågningar.",
     "changeEmailPendingHelp": "Bekräftelsemejl skickat till {pending_email} — kontrollera din inkorg för att slutföra ändringen.",
@@ -2067,7 +2069,7 @@
         "other": "{n} planer"
     },
     "planCalWeekend": "Helg",
-    "airframeVariant": "Ritning",
+    "airframeVariant": "Variant",
     "airframeVariantUnset": "Ej angivet",
     "airframeTag_sharklets": "Sharklets",
     "airframeTag_wingtipFences": "Wingtip fences",

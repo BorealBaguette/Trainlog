@@ -148,6 +148,23 @@ stats_vehicles = _column_stats(
 # (attach_trainset_units), which is the only place that can batch the lookups.
 stats_trainsets = _column_stats("material_type_advanced", "trainset")
 
+# A flight's chosen drawing variant (material_type_advanced, see src/airframes.py),
+# kept apart from the type chart the way a trainset is from a train's model: one row
+# per type + variant, only for flights whose variant was actually chosen ('' means
+# "not specified" and is just the type, already in the material chart).
+stats_airframes = _column_stats(
+    "material_type_advanced",
+    "airframe",
+    group_expr="UPPER(TRIM(material_type)) || '|' || TRIM(material_type_advanced)",
+    extra_select=(
+        "MIN(UPPER(TRIM(material_type))) AS image_code,"
+        " MIN(TRIM(material_type_advanced)) AS variant_key,"
+        " MIN((SELECT a.manufacturer || ' ' || a.model FROM airliners a"
+        "      WHERE a.iata = UPPER(TRIM(material_type)) LIMIT 1)) AS airframe_name,"
+    ),
+    extra_where="AND :tripType IN ('air', 'helicopter') AND TRIM(COALESCE(material_type, '')) <> ''",
+)
+
 # Simple queries without CTEs
 type_available = SqlTemplate("src/sql/stats/type_available.sql")
 airport_cities = SqlTemplate("src/sql/stats/airport_cities.sql")

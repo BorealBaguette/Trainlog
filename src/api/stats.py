@@ -31,6 +31,7 @@ CATEGORY_DATASETS = {
     "lines": (stats_sql.stats_lines, "line"),
     "vehicles": (stats_sql.stats_vehicles, "vehicle"),
     "trainsets": (stats_sql.stats_trainsets, "trainset"),
+    "airframes": (stats_sql.stats_airframes, "airframe"),
 }
 
 # Year segment that selects every past trip instead of one year.
@@ -56,7 +57,8 @@ def _rows_to_dicts(result):
 # Decoration the charts hang off a row: the operator a line runs under, the code
 # behind an airframe silhouette, a cached vessel photo, a country to flag.
 _DECORATION_COLUMNS = frozenset(
-    {"operator", "image_code", "image", "country", "units", "label"}
+    {"operator", "image_code", "image", "country", "units", "label",
+     "variant_key", "airframe_name"}
 )
 
 # What survives into the response. Everything else a query happens to select
@@ -533,6 +535,9 @@ def fetch_stats(username, trip_type, year=None, datasets=ALL_DATASETS):
             return stats
 
         for name in datasets:
+            # Drawing variants only exist on flights; no point running the query elsewhere
+            if name == "airframes" and trip_type not in ("air", "helicopter"):
+                continue
             if name in CATEGORY_DATASETS:
                 query_func, id_column = CATEGORY_DATASETS[name]
                 # The vehicles dimension is registrations everywhere except at sea,

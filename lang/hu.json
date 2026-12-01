@@ -1505,6 +1505,8 @@
     "addManualStationHint": "Kattints a térképre az elhelyezéséhez, vagy add meg a koordinátáit.",
     "confirm_delete_manual_station": "Biztosan törölni szeretnéd ezt a manuális állomást?",
     "licensedToTrainlog": "A Trainlog számára licencelve",
+    "videoCreditsOpen": "Nyílt licenc",
+    "videoCreditsPermission": "Engedéllyel",
     "accountEmailLabel": "E-mail",
     "changeEmailHelp": "Jelszó-visszaállításhoz és funkciókérési értesítésekhez használjuk.",
     "changeEmailPendingHelp": "Megerősítő e-mail elküldve ide: {pending_email} — nézd meg a postaládádat a módosítás befejezéséhez.",
@@ -1968,7 +1970,7 @@
         "other": "{n} terv"
     },
     "planCalWeekend": "Hétvége",
-    "airframeVariant": "Rajz",
+    "airframeVariant": "Változat",
     "airframeVariantUnset": "Nincs megadva",
     "airframeTag_sharklets": "Sharkletek",
     "airframeTag_wingtipFences": "Wingtip fences",

@@ -1566,6 +1566,8 @@
     "addManualStationHint": "Napsauta karttaa sijoittaaksesi sen tai kirjoita sen koordinaatit.",
     "confirm_delete_manual_station": "Are you sure you want to delete this manual station?",
     "licensedToTrainlog": "Lisensoitu Trainlogille",
+    "videoCreditsOpen": "Avoin lisenssi",
+    "videoCreditsPermission": "Luvalla",
     "accountEmailLabel": "Sähköposti",
     "changeEmailHelp": "Käytetään salasanan palautukseen ja ominaisuuspyyntöjen ilmoituksiin.",
     "changeEmailPendingHelp": "Vahvistussähköposti lähetetty osoitteeseen {pending_email} — tarkista postilaatikkosi viimeistelläksesi muutoksen.",
@@ -2050,7 +2052,7 @@
         "other": "{n} suunnitelmaa"
     },
     "planCalWeekend": "Viikonloppu",
-    "airframeVariant": "Piirros",
+    "airframeVariant": "Variantti",
     "airframeVariantUnset": "Ei määritetty",
     "airframeTag_sharklets": "Sharkletit",
     "airframeTag_wingtipFences": "Wingtip fences",

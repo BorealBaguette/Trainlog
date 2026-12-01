@@ -16,6 +16,7 @@ from src.track_profile import TRACK_TYPES, cumulative_distances, fill_gaps, smoo
 from src.trip_selections import parse_trip_ids
 from src.users import User
 from src.api.motis import _tz
+from src import airframes
 from src.api.trainset import public_trainset_info
 from src.utils import current_user_is_friend_with, get_user_id, getUser, has_current_trip, lang, owner
 
@@ -217,8 +218,15 @@ def trips_video_json(trip_ids):
             trip["trip"]["premium"] = bool(owner_user and owner_user.premium)
             # The train's cars when its exact composition was saved, as its trip page shows
             # them (the owner's own trainsets included), with each drawing's credit
-            info = public_trainset_info(pg, row["material_type_advanced"], owner_user.username) if owner_user else None
+            air = row["trip_type"] in airframes.AIR_TYPES
+            info = None if air or not owner_user else public_trainset_info(pg, row["material_type_advanced"], owner_user.username)
             trip["trip"]["units"] = (info or {}).get("units", [])
+            # A flight's aircraft: its Norebbo (or own) side view, gear up, with its credit
+            drawing = airframes.resolve(row["material_type"], airframes.variant_of(row["trip_type"], row["material_type_advanced"])) if air else None
+            trip["trip"]["airframe"] = (
+                {"url": airframes.url(row["material_type"], drawing["key"]), "credit": drawing.get("credit") or "Norebbo"}
+                if drawing and airframes.file_path(row["material_type"], drawing["key"]) else None
+            )
             trips.append(trip)
     return jsonify({"trips": trips})
 

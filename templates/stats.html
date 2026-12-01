@@ -6,6 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
 <script src="{{ static_autoversion('js/vehicle_display.js') }}"></script>
 <script src="{{ static_autoversion('js/wagon_img.js') }}"></script>
+{% include "includes/airframe_tags.html" %}
 
 <!-- Loading screen -->
 <div id="loadingScreen" style="position: fixed; width: 100%; height: 100%; top: 0; left: 0; background: light-dark(rgba(255, 255, 255, 0.8), rgba(13, 27, 42, 0.8)); z-index: 9999; display: flex; justify-content: center; align-items: center;">
@@ -221,6 +222,13 @@
 }
 
 .statsTip .statsTipRow { white-space: nowrap; }
+.statsTip .statsTipVariantHead { font-size: 12px; font-weight: 600; opacity: 0.65; margin-top: 2px; }
+.statsTip .statsTipVariants { display: grid; grid-template-columns: repeat(var(--cols, 1), var(--w, 420px)); gap: 8px; margin: 6px 0 4px; }
+@media (max-width: 700px) { .statsTip .statsTipVariants { grid-template-columns: min(var(--w, 420px), calc(100vw - 60px)); } }
+.statsTip .statsTipVariants figure { margin: 0; background: #f2f3f5; border-radius: 8px; padding: 6px 8px 5px; }
+.statsTip .statsTipVariants img { display: block; width: 100%; height: auto; }
+.statsTip .statsTipVariants figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 14px; line-height: 1.25; white-space: normal; }
+.statsTip .statsTipVariants figcaption b { white-space: nowrap; font-weight: 600; }
 .statsTip .statsTipGroup { font-weight: 600; margin-top: 4px; }
 .statsTip .statsTipSub { padding-left: 10px; }
 
@@ -407,7 +415,7 @@
 
     // Row fields that carry a picture rather than a number, kept through metric
     // extraction and combined-mode merging so charts can still draw them.
-    var DECORATION_FIELDS = ['operator', 'image_code', 'image', 'country', 'units', 'label'];
+    var DECORATION_FIELDS = ['operator', 'image_code', 'image', 'country', 'units', 'label', 'variant_key', 'airframe_name'];
 
     // The axis draws pictures into a fixed box, so the box has to match the
     // artwork or it stretches. Logos come out of the resizer at 240x40; the
@@ -576,6 +584,69 @@
         return vs.length ? `/static/images/airframes/${vs[0].file}_up.png?v=${airframes.version || 0}` : null;
     }
 
+    // The variant rows, ranked, regrouped so the variants of one type sit together: the
+    // types in order of their total, each one's variants in order of their own.
+    function groupVariantsByType(rows) {
+        const totals = {};
+        rows.forEach(r => { totals[r.image_code] = (totals[r.image_code] || 0) + itemTotal(r); });
+        return rows.slice().sort((a, b) =>
+            (totals[b.image_code] - totals[a.image_code])
+            || String(a.image_code).localeCompare(String(b.image_code))
+            || (itemTotal(b) - itemTotal(a)));
+    }
+
+    // The readable text of a variant row's variant ("CFM56 · Sharklets"), '' if unknown.
+    function variantText(item) {
+        const v = airframeVariantOf(item);
+        return v ? airframeVariantLabel(v, window.AIRFRAME_TAGS) : '';
+    }
+
+    // The variants chosen on a type's flights, for the type chart's tooltip: each with its
+    // drawing and its share of the current metric, and the rest as not specified (shown as
+    // the default drawing, which it follows). [] when none was chosen.
+    function variantBreakdown(typeItem) {
+        if (!typeItem || !typeItem.image_code || !airframes) return [];
+        const all = (currentDisplayData().airframes || []).filter(r => r.image_code === typeItem.image_code);
+        const src = v => v ? `/static/images/airframes/${v.file}_up.png?v=${airframes.version || 0}` : null;
+        const named = all.map(r => ({ text: variantText(r), value: itemTotal(r), src: src(airframeVariantOf(r)) }))
+            .filter(x => x.text && x.value > 0);
+        if (!named.length) return [];
+        const rest = itemTotal(typeItem) - named.reduce((a, x) => a + x.value, 0);
+        if (rest > 0) named.push({ text: {{ airframeVariantUnset|tojson }}, value: rest, src: null, unspecified: true });
+        return named;
+    }
+
+    // A gallery of the chosen variants, each drawn at a readable size with its name and
+    // share under it, in one column for one or two and in two beyond; the flights with no
+    // variant chosen as a plain line below
+    function variantBreakdownHtml(typeItem) {
+        const config = METRICS_CONFIG[currentMetric];
+        const rows = variantBreakdown(typeItem);
+        if (!rows.length) return '';
+        const drawn = rows.filter(x => !x.unspecified), plain = rows.filter(x => x.unspecified);
+        return `<div class="statsTipVariantHead">{{airframeVariant}}</div>`
+            + `<div class="statsTipVariants" style="--cols:${drawn.length > 2 ? 2 : 1}; --w:${drawn.length > 2 ? 206 : 420}px">`
+            + drawn.map(x => `<figure>`
+                + (x.src ? `<img src="${escapeHtml(x.src)}" alt="">` : '')
+                + `<figcaption>${escapeHtml(x.text)}<b>${config.formatValue(x.value)}</b></figcaption></figure>`).join('')
+            + `</div>`
+            + plain.map(x => `<div class="statsTipRow">${escapeHtml(x.text)}: ${config.formatValue(x.value)}</div>`).join('');
+    }
+
+    // A type's whole tooltip body, always in the same width: the gallery of its variants, or
+    // for a type with none chosen its default drawing alone in the same frame
+    function typeTooltipBody(item) {
+        const gallery = variantBreakdownHtml(item);
+        if (gallery) return gallery;
+        const src = airlinerImageUrl(item.image_code);
+        return src ? `<div class="statsTipVariants" style="--cols:1; --w:420px"><figure><img src="${escapeHtml(src)}" alt=""></figure></div>` : '';
+    }
+
+    // The variant entry (manifest) a type + variant row stands for; null if it is gone.
+    function airframeVariantOf(item) {
+        return airframeVariants(airframes, item.image_code).find(v => v.key === item.variant_key) || null;
+    }
+
     // Aircraft registration prefix -> country, from the shared table the trip
     // pages already use. Loaded once before the first render, then a sync
     // lookup. Ferries don't need it: their ensign comes from the vessel record.
@@ -719,7 +790,12 @@
             image: item => airlinerImageUrl(item.image_code),
             axisImage: true,
             imageAspect: AIRFRAME_ASPECT,
-            inlineLabel: value => value
+            inlineLabel: value => value,
+            // The variants chosen on this type's flights, under its name. Their drawings
+            // stand in for the big picture, which would show the default variant only
+            media: item => item.image_code && typeTooltipBody(item) ? '<span></span>' : '',
+            tooltipHeader: (item, name) => item.image_code
+                ? `<div class="statsTipTitle">${escapeHtml(name)}</div>${typeTooltipBody(item)}` : ''
         },
         {
             // Trains get their consist as well as their vehicle: the lead car on
@@ -746,6 +822,29 @@
             // Once built, the front of the whole consist replaces the lead car.
             axisArtwork: axisStripReady,
             loadAxisArtwork: buildAxisStrip,
+            inlineLabel: value => value
+        },
+        {
+            // The drawing variant chosen on a flight, apart from the type chart the way
+            // a trainset is apart from a train's model: one bar per type + variant, with
+            // that variant's drawing on the axis. Flights whose variant was left
+            // unspecified are only counted under their type, in the chart before.
+            key: 'airframes',
+            dataset: 'airframes',
+            idKey: 'airframe',
+            title: "{{airframeVariant}}",
+            appliesTo: ['air', 'helicopter'],
+            category: item => {
+                const v = airframeVariantOf(item);
+                const label = v ? airframeVariantLabel(v, window.AIRFRAME_TAGS) : '';
+                return [item.airframe_name || item.image_code, label].filter(Boolean).join(' · ');
+            },
+            image: item => {
+                const v = airframeVariantOf(item);
+                return v ? `/static/images/airframes/${v.file}_up.png?v=${airframes.version || 0}` : null;
+            },
+            axisImage: true,
+            imageAspect: AIRFRAME_ASPECT,
             inlineLabel: value => value
         },
         {
@@ -1555,6 +1654,7 @@
             extracted[dataset] = (dataset === 'years' || dataset === 'months')
                 ? rows
                 : rows.sort((a, b) => (b.past + b.plannedFuture) - (a.past + a.plannedFuture));
+            if (dataset === 'airframes') extracted[dataset] = groupVariantsByType(extracted[dataset]);
         });
 
         return extracted;
@@ -1609,6 +1709,7 @@
             result[dataset] = (dataset === 'years' || dataset === 'months')
                 ? rows.sort((a, b) => a[idKey] - b[idKey])
                 : rows.sort((a, b) => itemTotal(b) - itemTotal(a));
+            if (dataset === 'airframes') result[dataset] = groupVariantsByType(result[dataset]);
         });
         return result;
     }

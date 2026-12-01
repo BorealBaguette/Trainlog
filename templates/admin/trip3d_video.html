@@ -160,7 +160,7 @@ import * as THREE from 'three';
 const T = {{ {'tunnel': video3dTunnel, 'bridge': video3dBridge, 'altitude': video3dAltitude, 'distance': video3dDistance,
   'highest': video3dHighest, 'cruise': video3dCruise, 'descent': video3dDescent, 'climb': video3dClimb,
   'ready': video3dReady, 'terrain': video3dTerrain, 'rendering': video3dRendering,
-  'done': video3dDone, 'eta': video3dEta, 'licensedToTrainlog': licensedToTrainlog, 'preview': video3dPreview, 'failed': video3dFailed, 'auto': video3dAuto, 'stops': motisStops, 'tunnels': video3dTunnels,
+  'done': video3dDone, 'eta': video3dEta, 'licensedToTrainlog': licensedToTrainlog, 'creditOpen': videoCreditsOpen, 'creditPermission': videoCreditsPermission, 'vehicles': statsVehicles, 'aircraft': statsAircraft, 'map': map, 'preview': video3dPreview, 'failed': video3dFailed, 'auto': video3dAuto, 'stops': motisStops, 'tunnels': video3dTunnels,
   'transfers': video3dTransfers, 'inTunnels': video3dInTunnels, 'photos': video3dPhotos, 'photoUnplaced': video3dPhotoUnplaced,
   'photoUnreadable': video3dPhotoUnreadable, 'lowest': video3dLowest, 'longestTunnel': video3dLongestTunnel,
   'highestBridge': video3dHighestBridge, 'aboveValley': video3dAboveValley, 'tripsCount': video3dTripsCount,
@@ -220,7 +220,7 @@ const wagonImage = u => {
 // "© names (licence) · source", grouped by licence, as the trip page credits a composition;
 // an author given as a Trainlog or wiki user page shown by name
 const authorName = a => (a.match(/^https?:\/\/[^/]+\/public\/(.+)$/) || a.match(/^https?:\/\/[^/]+\/wiki\/User:(.+)$/i) || [, a])[1];
-const wagonCredit = units => {
+const wagonCredit = (units, plain = false) => {
   const order = [], byLicense = {}, sources = [];
   for (const u of units) {
     if (u.source && !sources.includes(u.source)) sources.push(u.source);
@@ -231,10 +231,21 @@ const wagonCredit = units => {
       if (!byLicense[lic].includes(authorName(part))) byLicense[lic].push(authorName(part));
   }
   const parts = order.map(lic => {
-    const names = byLicense[lic].join(', '), label = lic === 'TRAINLOG_LICENSED' ? T.licensedToTrainlog : lic;
+    const names = byLicense[lic].join(', '), label = lic === 'TRAINLOG_LICENSED' ? (plain ? '' : T.licensedToTrainlog) : lic;
     return names && label ? `© ${names} (${label})` : names ? `© ${names}` : label;
   });
   return [...parts, ...sources].join(' · ');
+};
+// A flight's aircraft, the side view its trip page shows (gear up, facing left like the figures)
+const airframeImages = {};
+const airframeImage = a => {
+  if (!airframeImages[a.url]) {
+    const img = airframeImages[a.url] = new Image();
+    img.onload = () => { img.ready = true; };
+    img.onerror = () => { img.failed = true; };
+    img.src = a.url;
+  }
+  return airframeImages[a.url];
 };
 const STATIC = {{ url_for('static', filename='') | tojson }};
 // The operators' logos, as the site shows them
@@ -723,8 +734,9 @@ async function setup() {
   const total = dist[last] || 1;
   const gapSpans = data.gaps.map(g => ({ from: dist[g], to: dist[g + 1] }));
   const tripSpans = data.spans.map(t => ({ from: dist[t.s], to: dist[t.e], minutes: t.minutes,
-    name: (t.name || '').replace(/\p{Regional_Indicator}{2}\s*/gu, ''), type: t.type, real: t.real, flags: t.flags, logos: t.logos, line: t.line, vehicle: t.vehicle, units: t.units, start: t.start, end: t.end, utc: t.utc }));
+    name: (t.name || '').replace(/\p{Regional_Indicator}{2}\s*/gu, ''), type: t.type, real: t.real, flags: t.flags, logos: t.logos, line: t.line, vehicle: t.vehicle, units: t.units, airframe: t.airframe, start: t.start, end: t.end, utc: t.utc }));
   tripSpans.forEach(t => t.units.forEach(wagonImage));
+  tripSpans.forEach(t => t.airframe && airframeImage(t.airframe));
   // Every drawing the video shows, for the end card's credits
   const allUnits = tripSpans.flatMap(t => t.units);
   tripSpans.forEach(t => t.logos.forEach(operatorLogo));
@@ -2024,12 +2036,12 @@ async function setup() {
     }
 
     // The train itself, when its exact composition was saved: its cars to scale, right-aligned
-    // above the profile strip, with their credit; only in a frame wide enough for it (1280 px).
+    // above the profile strip, with their credit; cut to the space it has.
     // Without cars, a figure for the trip's type (a hiker, a car, a plane...) passing the same way
     const now = tripSpans.find(t => f.s <= t.to) || tripSpans[tripSpans.length - 1];
     let art = null;
     const room = W - 2 * pad;
-    if (W >= 1280 && now.units.length && f.title < 0.99 && f.card < 0.99) {
+    if (now.units.length && f.title < 0.99 && f.card < 0.99) {
       // Drawn once each car's picture has loaded or failed to; a car without one (no drawing,
       // or its file missing) is drawn as a plain car of typical length, so the train keeps its
       // true length
@@ -2064,12 +2076,20 @@ async function setup() {
           }
           x += w;
         }
-        art = { canvas: strip, w: trainW, h: trainH, ground: 0, credit: wagonCredit(now.units) };
+        art = { canvas: strip, w: trainW, h: trainH, ground: 0 };
       }
+    } else if (!now.units.length && now.airframe && f.title < 0.99 && f.card < 0.99
+               && airframeImage(now.airframe).ready) {
+      // The flight's aircraft, to a fixed width (the drawings share a 600 px frame), with its credit
+      const img = airframeImage(now.airframe), w = 190 * u, h = w * img.naturalHeight / img.naturalWidth;
+      const cv = document.createElement('canvas');
+      cv.width = Math.ceil(w); cv.height = Math.ceil(h);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      art = { canvas: cv, w, h, ground: 0 };
     } else if (!now.units.length && FIGURES[now.type] && f.title < 0.99 && f.card < 0.99) {
       // About 48 px a unit: a hiker 54 px tall, a car 35
       const fig = figureArt(now.type, motionAt(f.jt), 48 * u);
-      art = { ...fig, credit: null };
+      art = { ...fig };
     }
     if (art) {
       const trainW = art.w, shownW = Math.min(trainW, room);
@@ -2080,16 +2100,31 @@ async function setup() {
       const onScreen = now.tOut - now.tIn, rest = W - pad - shownW + art.ground;
       const slide = Math.min(onScreen / 2, Math.max(1.5, Math.min(3, onScreen * 0.2)));
       const k01 = v => Math.max(0, Math.min(1, v));
-      const kIn = k01((f.jt - now.tIn) / slide), kOut = k01((f.jt - (now.tOut - slide)) / slide);
-      const dx = (1 - kIn) ** 3 * (W + 20 * u - rest) - kOut ** 3 * (rest + trainW + 20 * u);
-      let shown = art.canvas, sx = Math.round(rest + dx);
-      if (trainW > room) {
+      const dxAt = jt => {
+        const a = k01((jt - now.tIn) / slide), b = k01((jt - (now.tOut - slide)) / slide);
+        return (1 - a) ** 3 * (W + 20 * u - rest) - b ** 3 * (rest + trainW + 20 * u);
+      };
+      const dx = dxAt(f.jt);
+      // A very light motion blur: the positions over a short shutter averaged, only while it
+      // moves fast (the start of the slide in, the end of the slide out)
+      // the longer the vehicle the shorter the streak (a rake smears far more picture than a
+      // figure): full for one 150 px wide, down to a quarter for the longest trains
+      const shutter = 0.01 * Math.max(0.25, Math.min(1, Math.sqrt(150 * u / shownW))), travel = Math.abs(dx - dxAt(f.jt - shutter));
+      const steps = travel < 2 ? 1 : Math.min(5, Math.ceil(travel / 10) + 1);
+      const xs = Array.from({ length: steps }, (_, i) => Math.round(rest + (steps > 1 ? dxAt(f.jt - shutter * (1 - i / (steps - 1))) : dx)));
+      let shown = art.canvas, sx = xs[xs.length - 1];
+      // Whatever sticks out past the strip's right end (a long train, or any vehicle coming in
+      // from the side) is cut there with a fade, as if it came out of a blurred wall
+      if (trainW > room || dx > 1) {
         // Cut at the strip's right end with a fade, on a frame-wide row so it stays put there
         // while the train moves through it
         const row = document.createElement('canvas');
         row.width = W; row.height = shown.height;
-        const rg = row.getContext('2d'), edge = W - pad, fade = Math.min(120 * u, room / 3);
-        rg.drawImage(shown, sx, 0);
+        // A thin wall, as wide as what is outside it (up to 36 px), so a vehicle that fits
+        // is not touched and one just coming in is cut only at its very edge
+        const rg = row.getContext('2d'), edge = W - pad, fade = Math.min(36 * u, room / 3, Math.max(0.5, sx + trainW - edge - art.ground));
+        xs.forEach((x, i) => { rg.globalAlpha = 1 / (i + 1); rg.drawImage(shown, x, 0); });
+        rg.globalAlpha = 1;
         rg.globalCompositeOperation = 'destination-out';
         const grad = rg.createLinearGradient(edge - fade, 0, edge, 0);
         grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,1)');
@@ -2099,16 +2134,9 @@ async function setup() {
       }
       g2.globalAlpha = (1 - f.title) * (1 - f.card);
       g2.save(); g2.shadowColor = 'rgba(0,0,0,0.45)'; g2.shadowBlur = 6 * u; g2.shadowOffsetY = 2 * u;
-      g2.drawImage(shown, sx, Math.round(top));
+      if (shown === art.canvas) xs.forEach((x, i) => { g2.globalAlpha = (1 - f.title) * (1 - f.card) / (i + 1); g2.drawImage(shown, x, Math.round(top)); });
+      else g2.drawImage(shown, sx, Math.round(top));
       g2.restore();
-      // The credit with the train, fading as it comes and goes
-      g2.globalAlpha *= 1 - Math.min(1, Math.abs(dx) / Math.max(1, shownW * 0.5));
-      if (art.credit) {
-        g2.font = font(500, 13); g2.textAlign = 'right'; g2.textBaseline = 'alphabetic'; g2.fillStyle = 'rgba(255,255,255,0.85)';
-        g2.shadowColor = 'rgba(0,0,0,0.8)'; g2.shadowBlur = 4 * u;
-        g2.fillText(art.credit, W - pad, top - 6 * u);
-        g2.shadowBlur = 0; g2.textAlign = 'left';
-      }
       g2.globalAlpha = 1;
     }
 
@@ -2613,22 +2641,41 @@ async function setup() {
       y += sec.h + gap;
     });
 
-    // The credits of every train drawing shown, under the card, wrapped over a few lines
-    const credits = W >= 1280 && wagonCredit(allUnits);
-    if (credits) {
-      g2.save();
-      g2.globalAlpha = f.card;
-      g2.font = font(500, 14); g2.fillStyle = 'rgba(255,255,255,0.8)'; g2.textAlign = 'center';
-      g2.shadowColor = 'rgba(0,0,0,0.8)'; g2.shadowBlur = 4 * u;
-      const lines = [];
-      for (const word of credits.split(' ')) {
-        const line = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
-        if (lines.length && g2.measureText(line).width <= cw) lines[lines.length - 1] = line; else lines.push(word);
+    // The credits under the card, wrapped over a few lines: the drawings of the vehicles shown,
+    // then the map's
+    const planeCredits = [...new Set(tripSpans.filter(t => t.airframe && airframeImage(t.airframe).ready).map(t => t.airframe.credit))];
+    // Open licences on one line, and on another what is used with permission (licensed to
+    // Trainlog, no licence given, Norebbo): every credit names its own terms, so one source's
+    // licence never reads as another's
+    const isOpen = u => u.license && u.license !== 'TRAINLOG_LICENSED';
+    // An aircraft credit already names its licence when it is an open one (FlightGear, GPL-2.0)
+    const norebbo = planeCredits.some(c => /^Norebbo/.test(c));
+    const openCredits = [wagonCredit(allUnits.filter(isOpen)), ...planeCredits.filter(c => !/^Norebbo/.test(c)).map(c => `© ${c}`)].filter(Boolean).join(' · ');
+    const permitted = [wagonCredit(allUnits.filter(u => !isOpen(u)), true), norebbo && '© Norebbo'].filter(Boolean).join(' · ');
+    const creditParas = [openCredits && `${T.creditOpen}: ${openCredits}`, permitted && `${T.creditPermission}: ${permitted}`, `${T.map}: © OpenStreetMap contributors · © Mapterhorn · MapLibre`].filter(Boolean);
+    g2.save();
+    g2.globalAlpha = f.card;
+    g2.font = font(500, 17); g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.textAlign = 'center';
+    g2.shadowColor = 'rgba(0,0,0,0.8)'; g2.shadowBlur = 4 * u;
+    const lines = [];
+    for (const para of creditParas) {
+      let cur = '';
+      for (const word of para.split(' ')) {
+        const line = cur ? `${cur} ${word}` : word;
+        if (cur && g2.measureText(line).width > cw) { lines.push(cur); cur = word; } else cur = line;
       }
-      lines.slice(0, Math.max(1, Math.floor((H - cy - ch - 20 * u) / (20 * u)))).slice(0, 4)
-        .forEach((l, i) => g2.fillText(l, W / 2, cy + ch + (28 + i * 20) * u));
-      g2.restore();
+      if (cur) lines.push(cur);
     }
+    const room = Math.max(1, Math.floor((H - cy - ch - 34 * u) / (24 * u)));
+    const shownLines = lines.slice(0, Math.min(room, 6));
+    // On a backing like the card's, so they read over the map
+    const textW = Math.max(...shownLines.map(l => g2.measureText(l).width)), bx = W / 2 - textW / 2 - 16 * u, by = cy + ch + 10 * u;
+    g2.shadowColor = 'transparent';
+    roundRect(bx, by, textW + 32 * u, shownLines.length * 24 * u + 16 * u, 14 * u);
+    g2.fillStyle = 'rgba(12,16,22,0.84)'; g2.fill();
+    g2.fillStyle = 'rgba(255,255,255,0.88)';
+    shownLines.forEach((l, i) => g2.fillText(l, W / 2, cy + ch + (30 + i * 24) * u));
+    g2.restore();
   }
 
   // ── Playing and rendering ──────────────────────────────────────────────────────
@@ -3143,7 +3190,7 @@ function mergeTrips(list) {
     out.spans.push({ s: off, e: out.coords.length - 1, minutes: took > 0 ? took : null,
       name: `${t.trip.origin} → ${t.trip.destination}`, type: t.trip.type,
       real: !!t.height?.some(v => v > 300), flags: [flagCode(t.trip.origin), flagCode(t.trip.destination)],
-      logos: t.trip.operator_logos || [], line: t.trip.line, vehicle: t.trip.vehicle, units: t.trip.units || [], start: t.trip.start,
+      logos: t.trip.operator_logos || [], line: t.trip.line, vehicle: t.trip.vehicle, units: t.trip.units || [], airframe: t.trip.airframe || null, start: t.trip.start,
       end: t.trip.end, utc: t.trip.utc });
   });
   return out;
