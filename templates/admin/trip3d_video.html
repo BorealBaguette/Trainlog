@@ -2112,6 +2112,9 @@ async function setup() {
       const shutter = 0.01 * Math.max(0.25, Math.min(1, Math.sqrt(150 * u / shownW))), travel = Math.abs(dx - dxAt(f.jt - shutter));
       const steps = travel < 2 ? 1 : Math.min(5, Math.ceil(travel / 10) + 1);
       const xs = Array.from({ length: steps }, (_, i) => Math.round(rest + (steps > 1 ? dxAt(f.jt - shutter * (1 - i / (steps - 1))) : dx)));
+      // The samples run from the oldest to the current position: the current one solid, the
+      // ones behind it fainter the further back they are
+      const trailAlpha = i => (i === steps - 1 ? 1 : 0.5 * ((i + 1) / steps) ** 2);
       let shown = art.canvas, sx = xs[xs.length - 1];
       // Whatever sticks out past the strip's right end (a long train, or any vehicle coming in
       // from the side) is cut there with a fade, as if it came out of a blurred wall
@@ -2123,7 +2126,7 @@ async function setup() {
         // A thin wall, as wide as what is outside it (up to 36 px), so a vehicle that fits
         // is not touched and one just coming in is cut only at its very edge
         const rg = row.getContext('2d'), edge = W - pad, fade = Math.min(36 * u, room / 3, Math.max(0.5, sx + trainW - edge - art.ground));
-        xs.forEach((x, i) => { rg.globalAlpha = 1 / (i + 1); rg.drawImage(shown, x, 0); });
+        xs.forEach((x, i) => { rg.globalAlpha = trailAlpha(i); rg.drawImage(shown, x, 0); });
         rg.globalAlpha = 1;
         rg.globalCompositeOperation = 'destination-out';
         const grad = rg.createLinearGradient(edge - fade, 0, edge, 0);
@@ -2134,7 +2137,7 @@ async function setup() {
       }
       g2.globalAlpha = (1 - f.title) * (1 - f.card);
       g2.save(); g2.shadowColor = 'rgba(0,0,0,0.45)'; g2.shadowBlur = 6 * u; g2.shadowOffsetY = 2 * u;
-      if (shown === art.canvas) xs.forEach((x, i) => { g2.globalAlpha = (1 - f.title) * (1 - f.card) / (i + 1); g2.drawImage(shown, x, Math.round(top)); });
+      if (shown === art.canvas) xs.forEach((x, i) => { g2.globalAlpha = (1 - f.title) * (1 - f.card) * trailAlpha(i); g2.drawImage(shown, x, Math.round(top)); });
       else g2.drawImage(shown, sx, Math.round(top));
       g2.restore();
       g2.globalAlpha = 1;
