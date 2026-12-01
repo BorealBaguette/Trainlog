@@ -24,6 +24,7 @@ Claude Desktop config (~/.config/Claude/claude_desktop_config.json):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import uuid as _uuid
@@ -1723,6 +1724,17 @@ SERVER_INSTRUCTIONS = (
 
 
 
+def _tools_version(user) -> str:
+    """Short hash of the tool list this user gets (incl. permission-dependent tools).
+
+    Sent in the instructions (cached with the tool list) and in every tool result: a
+    mismatch tells the model its cached list is stale, so it asks the user to reconnect.
+    """
+    tools = [{**t, "annotations": _annotations(t["name"])} for t in _build_tools(user)]
+    blob = json.dumps(tools, sort_keys=True, default=str).encode()
+    return hashlib.sha1(blob).hexdigest()[:8]
+
+
 def _handle_rpc(msg: dict, user) -> dict | None:
     method = msg.get("method", "")
     msg_id = msg.get("id")
@@ -1740,7 +1752,14 @@ def _handle_rpc(msg: dict, user) -> dict | None:
             "protocolVersion": requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[-1],
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "Trainlog", "version": "2.0"},
-            "instructions": SERVER_INSTRUCTIONS,
+            "instructions": (
+                SERVER_INSTRUCTIONS
+                + f" This tool list is version {_tools_version(user)}. Every tool result ends "
+                "with a `tools_version:` line; if it differs from this version, the tool list "
+                "you were given is out of date (tools may have been added, changed or "
+                "removed): tell the user to reconnect/refresh the Trainlog connector, and "
+                "don't rely on tools or parameters you can't see."
+            ),
         })
 
     if method in ("notifications/initialized", "notifications/cancelled"):
@@ -1754,15 +1773,19 @@ def _handle_rpc(msg: dict, user) -> dict | None:
 
     if method == "tools/call":
         params = msg.get("params", {})
+
+        def note():
+            return {"type": "text", "text": f"tools_version: {_tools_version(user)}"}
+
         try:
             with _acting_as(user):
                 text = _call_tool(params.get("name", ""), params.get("arguments") or {}, user)
-            return ok({"content": [{"type": "text", "text": text}]})
+            return ok({"content": [{"type": "text", "text": text}, note()]})
         except ValueError as e:
-            return ok({"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True})
+            return ok({"content": [{"type": "text", "text": f"Error: {e}"}, note()], "isError": True})
         except HTTPException as e:
             # The site's own checks abort (a 404 for a trip that isn't the user's…).
-            return ok({"content": [{"type": "text", "text": f"Error: {e.description}"}], "isError": True})
+            return ok({"content": [{"type": "text", "text": f"Error: {e.description}"}, note()], "isError": True})
         except Exception:
             # Logged, not returned: the message may carry SQL or internals.
             logger.exception("MCP tool error")
