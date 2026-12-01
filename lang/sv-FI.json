@@ -210,7 +210,7 @@
     "about_log_route_p3": "Sträckan som visas är den faktiska ruttlängden; tiden är en teoretisk minimiuppskattning, beräknad som om fordonet körde utan stopp i maxhastighet. Det är en användbar riktlinje, inte en verklig tidtabell.",
     "about_explore_stats_h": "Statistik",
     "about_explore_stats_p": "Varje registrerad resa bidrar till din statistik: tillryggalagd sträcka per land, mest använda operatörer, andel av varje besökt järnvägsnät, koldioxidavtryck... För flygresor delas sträckan jämnt mellan avgångs- och ankomstland.",
-    "about_explore_wrapped_h": "Årssammanfattning",
+    "about_explore_wrapped_h": "Året på spåret",
     "about_explore_wrapped_p": "Lite som ett Spotify Wrapped, fast för dina resor: återupptäck varje år din körsträcka, tid tillbringad på resande fot, besökta länder med mera.",
     "about_explore_timeline_h": "Tidslinje",
     "about_explore_timeline_p": "Se vilket land du befann dig i vid vilken tidpunkt som helst, med dina bosättningsperioder och antal dagar utomlands varje år, automatiskt beräknat utifrån dina resor.",
@@ -986,7 +986,7 @@
     "share_trips_make_public": "Gör offentlig",
     "trip_view_hidden_trips_singular": "dold resa",
     "trip_view_hidden_trips_plural": "dolda resor",
-    "wrapped_title": "SAMMANFATTNING",
+    "wrapped_title": "ÅRET PÅ SPÅRET",
     "wrapped_on_time_rule": "I tid: högst 5 minuters försening, eller ingen försening registrerad",
     "wrapped_up_on_last_ytd": "+{n} % jämfört med samma period {year}",
     "wrapped_down_on_last_ytd": "−{n} % jämfört med samma period {year}",
@@ -996,12 +996,24 @@
     "wrapped_bookends_title": "Årets första och sista resa",
     "wrapped_streak_kicker": "Längsta sviten",
     "wrapped_your_ranks": "Din placering",
-    "wrapped_people_unit": {"one": "person", "other": "personer"},
+    "wrapped_people_unit": {
+        "one": "person",
+        "other": "personer"
+    },
     "wrapped_community_headline": "{year}, alla tillsammans",
-    "wrapped_on_time_count": {"one": "{on_time} av din {n} ankomst var i tid", "other": "{on_time} av dina {n} ankomster var i tid"},
-    "wrapped_trainset_logged": {"one": "Sammansättning registrerad på {logged} av din {n} spårresa", "other": "Sammansättning registrerad på {logged} av dina {n} spårresor"},
+    "wrapped_on_time_count": {
+        "one": "{on_time} av din {n} ankomst var i tid",
+        "other": "{on_time} av dina {n} ankomster var i tid"
+    },
+    "wrapped_trainset_logged": {
+        "one": "Sammansättning registrerad på {logged} av din {n} spårresa",
+        "other": "Sammansättning registrerad på {logged} av dina {n} spårresor"
+    },
     "wrapped_countries_note": "Kilometer utom flyg. ✈: land som bara nåtts med flyg.",
-    "wrapped_transit_countries": {"one": "varav {n} bara genomrest", "other": "varav {n} bara genomresta"},
+    "wrapped_transit_countries": {
+        "one": "varav {n} bara genomrest",
+        "other": "varav {n} bara genomresta"
+    },
     "wrapped_in_transit": "på genomresa",
     "wrapped_personas_order": "Profilerna står från din starkaste till din svagaste sida: den första är din. På varje stapel markerar det vita strecket mitten; vid lika läge vinner profilen som står först.",
     "wrapped_personas_you": "Du",
@@ -1024,14 +1036,20 @@
     "wrapped_persona_jet_setter_rule": "Andel av ditt avstånd som tillryggalagts i luften.",
     "wrapped_persona_wanderer_rule": "Din genomsnittliga placering över de nio andra profilerna, jämfört med allas: ju jämnare du ligger överallt, desto högre.",
     "wrapped_co2_footnote": "Avtryck: {n} kg CO₂, {g} g per km",
-    "wrapped_border_crossings": {"one": "{n} gränspassage", "other": "{n} gränspassager"},
+    "wrapped_border_crossings": {
+        "one": "{n} gränspassage",
+        "other": "{n} gränspassager"
+    },
     "wrapped_rank_km": "efter avstånd",
     "wrapped_rank_trips": "efter resor",
     "wrapped_rank_countries": "efter länder",
     "wrapped_rank_stations": "efter stationer",
     "wrapped_typical": "Medianen: {km} km på {trips} resor",
     "wrapped_times_typical": "Det är {n}× så många kilometer",
-    "wrapped_busiest_day": {"one": "Mest trafikerade resdagen på Trainlog: {date}, med {n} resa den dagen", "other": "Mest trafikerade resdagen på Trainlog: {date}, med {n} resor den dagen"},
+    "wrapped_busiest_day": {
+        "one": "Mest trafikerade resdagen på Trainlog: {date}, med {n} resa den dagen",
+        "other": "Mest trafikerade resdagen på Trainlog: {date}, med {n} resor den dagen"
+    },
     "wrapped_km_share": "{n} % av alla kilometer som registrerades på Trainlog i år var dina.",
     "wrapped_persona_beaten": "Bättre än {n} % av gemenskapen",
     "wrapped_persona_share": "{n} % av gemenskapen har den här profilen",
@@ -1043,27 +1061,51 @@
     "wrapped_intro_text": "Nu kör vi, {name}! Vi blickar tillbaka på alla resor du registrerat i år.",
     "wrapped_first_year": "Ditt första år på Trainlog!",
     "wrapped_trips_kicker": "{year} på mätaren",
-    "wrapped_trips_unit": {"one": "resa", "other": "resor"},
+    "wrapped_trips_unit": {
+        "one": "resa",
+        "other": "resor"
+    },
     "wrapped_up_on_last": "+{n} % jämfört med {year}",
     "wrapped_down_on_last": "−{n} % jämfört med {year}",
     "wrapped_same_as_last": "Exakt lika många som {year}",
-    "wrapped_travel_days_count": {"one": "Fördelat på {n} resdag", "other": "Fördelat på {n} resdagar"},
+    "wrapped_travel_days_count": {
+        "one": "Fördelat på {n} resdag",
+        "other": "Fördelat på {n} resdagar"
+    },
     "wrapped_distance_kicker": "Tillryggalagt",
     "wrapped_avg_km": "{n} km per resa i snitt",
     "wrapped_lifetime_share": "Det är {n} % av allt avstånd du någonsin registrerat.",
     "wrapped_modes_kicker": "Så tog du dig fram",
-    "wrapped_modes_title": {"one": "{n} sätt att resa", "other": "{n} olika sätt att resa"},
+    "wrapped_modes_title": {
+        "one": "{n} sätt att resa",
+        "other": "{n} olika sätt att resa"
+    },
     "wrapped_modes_single": "{mode}, hela året",
-    "wrapped_trips_count": {"one": "{n} resa", "other": "{n} resor"},
+    "wrapped_trips_count": {
+        "one": "{n} resa",
+        "other": "{n} resor"
+    },
     "wrapped_time_kicker": "Tid på resande fot",
-    "wrapped_hours_unit": {"one": "timme", "other": "timmar"},
+    "wrapped_hours_unit": {
+        "one": "timme",
+        "other": "timmar"
+    },
     "wrapped_full_days": "hela dygn",
     "wrapped_of_your_year": "av ditt år",
-    "wrapped_nights": {"one": "{n} natt ombord", "other": "{n} nätter ombord"},
+    "wrapped_nights": {
+        "one": "{n} natt ombord",
+        "other": "{n} nätter ombord"
+    },
     "wrapped_nights_sub": "Långa resor över midnatt: nattåg, nattbussar, nattfärjor",
     "wrapped_calendar_kicker": "Ditt år, månad för månad",
-    "wrapped_busiest_month_line": {"one": "{month} var din mest aktiva månad, med {n} resa", "other": "{month} var din mest aktiva månad, med {n} resor"},
-    "wrapped_favourite_weekday": {"one": "Din favoritresdag: {weekday}, med {n} resa", "other": "Din favoritresdag: {weekday}, med {n} resor"},
+    "wrapped_busiest_month_line": {
+        "one": "{month} var din mest aktiva månad, med {n} resa",
+        "other": "{month} var din mest aktiva månad, med {n} resor"
+    },
+    "wrapped_favourite_weekday": {
+        "one": "Din favoritresdag: {weekday}, med {n} resa",
+        "other": "Din favoritresdag: {weekday}, med {n} resor"
+    },
     "wrapped_you_are_morning": "Du är en morgonmänniska",
     "wrapped_you_are_afternoon": "Eftermiddagen är din tid",
     "wrapped_you_are_evening": "Kvällen är din tid",
@@ -1072,17 +1114,35 @@
     "wrapped_time_quip_afternoon": "Ingen väckarklocka behövs: eftermiddagstågen är dina.",
     "wrapped_time_quip_evening": "Gyllene ljus, lugnare vagnar, ett stopp till.",
     "wrapped_time_quip_night": "När stationerna blir tysta sätter du i gång.",
-    "wrapped_countries_unit": {"one": "land", "other": "länder"},
-    "wrapped_new_countries": {"one": "{n} nytt land för dig", "other": "{n} nya länder för dig"},
+    "wrapped_countries_unit": {
+        "one": "land",
+        "other": "länder"
+    },
+    "wrapped_new_countries": {
+        "one": "{n} nytt land för dig",
+        "other": "{n} nya länder för dig"
+    },
     "wrapped_stations_kicker": "Stationer, hållplatser och flygplatser",
-    "wrapped_stations_unit": {"one": "olika plats", "other": "olika platser"},
-    "wrapped_stations_unit_count": {"one": "{n} station besökt", "other": "{n} stationer besökta"},
-    "wrapped_new_stations": {"one": "varav {n} helt ny för dig", "other": "varav {n} helt nya för dig"},
+    "wrapped_stations_unit": {
+        "one": "olika plats",
+        "other": "olika platser"
+    },
+    "wrapped_stations_unit_count": {
+        "one": "{n} station besökt",
+        "other": "{n} stationer besökta"
+    },
+    "wrapped_new_stations": {
+        "one": "varav {n} helt ny för dig",
+        "other": "varav {n} helt nya för dig"
+    },
     "wrapped_all_stations_new": "Varenda en var ny för dig!",
     "wrapped_furthest_north": "Längst norrut",
     "wrapped_furthest_south": "Längst söderut",
     "wrapped_operators_kicker": "Vem som körde dig",
-    "wrapped_operators_title": {"one": "{n} operatör i år", "other": "{n} operatörer i år"},
+    "wrapped_operators_title": {
+        "one": "{n} operatör i år",
+        "other": "{n} operatörer i år"
+    },
     "wrapped_routes_kicker": "På repeat",
     "wrapped_routes_title": "Sträckorna du kan utantill",
     "wrapped_routes_share": "{n} % av dina resor i år gick på de här sträckorna.",
@@ -1091,19 +1151,34 @@
     "wrapped_trainset_mid": "Snyggt! Varje registrerad sammansättning gör dina resor, och nästa års sammanfattning, rikare.",
     "wrapped_trainset_low": "Många tåg är fortfarande ett mysterium: registrera sammansättningen på resans redigeringssida.",
     "wrapped_trainset_top": "Din mest åkta sammansättning",
-    "wrapped_trainset_rides": {"one": "{n} resa ombord", "other": "{n} resor ombord"},
-    "wrapped_trainset_sets": {"one": "{n} registrerad sammansättning", "other": "{n} olika sammansättningar"},
+    "wrapped_trainset_rides": {
+        "one": "{n} resa ombord",
+        "other": "{n} resor ombord"
+    },
+    "wrapped_trainset_sets": {
+        "one": "{n} registrerad sammansättning",
+        "other": "{n} olika sammansättningar"
+    },
     "wrapped_records_kicker": "Rekord",
     "wrapped_records_title": "Dina personbästan",
     "wrapped_longest_ride": "Längst tid ombord",
     "wrapped_avg_speed": "{n} km/h i snitt",
     "wrapped_shortest_trip": "Kortaste hoppet",
     "wrapped_flights_excluded": "Utan flyg: de skulle vinna varje gång",
-    "wrapped_streak": {"one": "dag på resande fot", "other": "dagar i rad på resande fot"},
+    "wrapped_streak": {
+        "one": "dag på resande fot",
+        "other": "dagar i rad på resande fot"
+    },
     "wrapped_delays_kicker": "Punktlighet",
-    "wrapped_delay_total": {"one": "{n} minut förlorad på förseningar", "other": "{n} minuter förlorade på förseningar"},
+    "wrapped_delay_total": {
+        "one": "{n} minut förlorad på förseningar",
+        "other": "{n} minuter förlorade på förseningar"
+    },
     "wrapped_worst_delay": "Största förseningen",
-    "wrapped_minutes_count": {"one": "{n} minut", "other": "{n} minuter"},
+    "wrapped_minutes_count": {
+        "one": "{n} minut",
+        "other": "{n} minuter"
+    },
     "wrapped_air_share": "{n} % från flyg",
     "wrapped_community_kicker": "Tillsammans på Trainlog",
     "wrapped_top_percent": "Topp {n} %",
@@ -1387,8 +1462,8 @@
     "distComp_earth_moon_pct": "{n}% av jordens avstånd till månen",
     "distComp_english_channel": "{n}× Engelska kanalen",
     "distComp_english_channel_pct": "{n}% av Engelska kanalen",
-    "distComp_marathon": "{n}× ett maraton",
-    "distComp_marathon_pct": "{n}% av ett maraton",
+    "distComp_marathon": "{n}× Dragsvik till Finlands sydligaste spets",
+    "distComp_marathon_pct": "{n}% av Dragsvik till Finlands sydligaste spets",
     "distComp_iss_altitude": "{n}× ISS:s omloppshöjd",
     "distComp_iss_altitude_pct": "{n}% av ISS:s omloppshöjd",
     "distComp_proclaimers": "{n}× 500 miles (The Proclaimers)",
@@ -1655,7 +1730,10 @@
     "stopDelay": "Försening (min)",
     "dragToReorder": "Dra för att ändra ordning",
     "stopsOutOfOrder": "Vissa tider ligger före dem ovanför: kontrollera de röda hållplatserna.",
-    "motisStops": {"one": "{n} hållplats", "other": "{n} hållplatser"},
+    "motisStops": {
+        "one": "{n} hållplats",
+        "other": "{n} hållplatser"
+    },
     "ormOverlayEnable": "Aktivera OpenRailwayMap-överlägg",
     "ormLayerType": "Typ av järnvägslager",
     "ormLayerStandard": "Standard",
@@ -1688,9 +1766,15 @@
     "tidyStationsIgnore": "Ignorera",
     "tidyStationsUnignore": "Sluta ignorera",
     "tidyStationsConfirm": "Byt namn på dessa resor till ”{name}”?",
-    "tidyStationsRenamed": {"one": "{n} resa omdöpt", "other": "{n} resor omdöpta"},
+    "tidyStationsRenamed": {
+        "one": "{n} resa omdöpt",
+        "other": "{n} resor omdöpta"
+    },
     "tidyStationsNothing": "Inget att städa: var och en av dina stationer har bara ett namn.",
-    "tidyStationsUnmatched": {"one": "{n} resändpunkt ligger inte vid någon känd station och visas inte.", "other": "{n} resändpunkter ligger inte vid någon känd station och visas inte."},
+    "tidyStationsUnmatched": {
+        "one": "{n} resändpunkt ligger inte vid någon känd station och visas inte.",
+        "other": "{n} resändpunkter ligger inte vid någon känd station och visas inte."
+    },
     "liftLowerStation": "{name} dalstation",
     "liftUpperStation": "{name} toppstation",
     "endModeRename": "Redigera bara namnet",
@@ -1896,10 +1980,22 @@
     "video3dRendering": "Bild {i} / {n}",
     "video3dDone": "Klart: {n} MB MP4.",
     "video3dFailed": "Det gick inte att skapa videon: {e}",
-    "video3dTunnels": {"one": "{n} tunnel", "other": "{n} tunnlar"},
-    "video3dTransfers": {"one": "{n} byte", "other": "{n} byten"},
-    "video3dInTunnels": {"one": "i {n} tunnel", "other": "i {n} tunnlar"},
-    "video3dTravellers": {"one": "{n} resenär", "other": "{n} resenärer"},
+    "video3dTunnels": {
+        "one": "{n} tunnel",
+        "other": "{n} tunnlar"
+    },
+    "video3dTransfers": {
+        "one": "{n} byte",
+        "other": "{n} byten"
+    },
+    "video3dInTunnels": {
+        "one": "i {n} tunnel",
+        "other": "i {n} tunnlar"
+    },
+    "video3dTravellers": {
+        "one": "{n} resenär",
+        "other": "{n} resenärer"
+    },
     "video3dTravellersLabel": "resenärer",
     "video3dTripsLabel": "resor",
     "video3dEta": "{t} kvar",
@@ -1916,9 +2012,18 @@
     "video3dLongestTunnel": "längsta tunnel",
     "video3dHighestBridge": "högsta bro",
     "video3dAboveValley": "{n} m över dalen",
-    "video3dTripsCount": {"one": "{n} resa", "other": "{n} resor"},
-    "video3dCountries": {"one": "{n} land", "other": "{n} länder"},
-    "video3dPhotosCount": {"one": "{n} foto", "other": "{n} foton"},
+    "video3dTripsCount": {
+        "one": "{n} resa",
+        "other": "{n} resor"
+    },
+    "video3dCountries": {
+        "one": "{n} land",
+        "other": "{n} länder"
+    },
+    "video3dPhotosCount": {
+        "one": "{n} foto",
+        "other": "{n} foton"
+    },
     "video3dAdvanced": "Avancerat",
     "video3dCodec": "Kodek",
     "video3dCodecAv1": "AV1 (bäst kvalitet, minst fil)",
@@ -1940,8 +2045,14 @@
     "planMoveTrips": "Flytta in i planen",
     "sortStartDate": "Startdatum",
     "planCalendar": "Kalender",
-    "planCalDays": {"one": "{n} dag", "other": "{n} dagar"},
-    "planCalWorkdays": {"one": "{n} vardag", "other": "{n} vardagar"},
+    "planCalDays": {
+        "one": "{n} dag",
+        "other": "{n} dagar"
+    },
+    "planCalWorkdays": {
+        "one": "{n} vardag",
+        "other": "{n} vardagar"
+    },
     "planCalDepartures": "Avgångar",
     "planCalSpan": "Resdagar",
     "planPassDays": "Passdagar",
@@ -1951,7 +2062,10 @@
     "planPassToggleHint": "Passets resdag: klicka för att växla mellan nödvändig, valfri och ingen",
     "planPassTrack": "Räkna tågpassets resdagar (Interrail, Eurail…)",
     "planPassMarkTrain": "Markera dagarna med tåg",
-    "planCountPlans": {"one": "{n} plan", "other": "{n} planer"},
+    "planCountPlans": {
+        "one": "{n} plan",
+        "other": "{n} planer"
+    },
     "planCalWeekend": "Veckoslut",
     "airframeVariant": "Ritning",
     "airframeVariantUnset": "Ej angivet",
