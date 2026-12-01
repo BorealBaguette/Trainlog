@@ -24,7 +24,6 @@ Claude Desktop config (~/.config/Claude/claude_desktop_config.json):
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import uuid as _uuid
@@ -1724,15 +1723,48 @@ SERVER_INSTRUCTIONS = (
 
 
 
-def _tools_version(user) -> str:
-    """Short hash of the tool list this user gets (incl. permission-dependent tools).
+# Bump on any change clients must reload the tool list for (tools added/removed, schemas or
+# descriptions that matter). Subtle tweaks can leave it alone. Clients echo it back as
+# `tools_version` in every tool call; an older (or missing) one gets a reload notice.
+TOOLS_VERSION = "0.01"
 
-    Sent in the instructions (cached with the tool list) and in every tool result: a
-    mismatch tells the model its cached list is stale, so it asks the user to reconnect.
-    """
-    tools = [{**t, "annotations": _annotations(t["name"])} for t in _build_tools(user)]
-    blob = json.dumps(tools, sort_keys=True, default=str).encode()
-    return hashlib.sha1(blob).hexdigest()[:8]
+
+def _vtuple(v):
+    try:
+        return tuple(int(x) for x in str(v).strip().split("."))
+    except ValueError:
+        return None
+
+
+def _stale_notice(client_version) -> str | None:
+    cur = _vtuple(TOOLS_VERSION)
+    got = _vtuple(client_version) if client_version else None
+    if got == cur:
+        return None
+    if got is None:
+        return (
+            f"⚠ The Trainlog MCP is at version {TOOLS_VERSION}, but your tool list carries no "
+            "`tools_version`, so it is out of date. Tell the user to reconnect/refresh the "
+            "Trainlog connector so the tool list reloads; until then some tools or "
+            "parameters may be missing or changed."
+        )
+    return (
+        f"⚠ The Trainlog MCP was updated to version {TOOLS_VERSION} (your tool list is "
+        f"{client_version}). Tell the user to reconnect/refresh the Trainlog connector so the "
+        "tool list reloads; until then some tools or parameters may be missing or changed."
+    )
+
+
+def _with_version_param(tool: dict) -> dict:
+    schema = dict(tool.get("inputSchema") or {"type": "object", "properties": {}})
+    props = dict(schema.get("properties") or {})
+    props["tools_version"] = {
+        "type": "string",
+        "description": f"Version of this tool list. Always pass exactly: {TOOLS_VERSION}",
+    }
+    schema["properties"] = props
+    schema["required"] = [*(schema.get("required") or []), "tools_version"]
+    return {**tool, "inputSchema": schema}
 
 
 def _handle_rpc(msg: dict, user) -> dict | None:
@@ -1754,10 +1786,9 @@ def _handle_rpc(msg: dict, user) -> dict | None:
             "serverInfo": {"name": "Trainlog", "version": "2.0"},
             "instructions": (
                 SERVER_INSTRUCTIONS
-                + f" This tool list is version {_tools_version(user)}. Every tool result ends "
-                "with a `tools_version:` line; if it differs from this version, the tool list "
-                "you were given is out of date (tools may have been added, changed or "
-                "removed): tell the user to reconnect/refresh the Trainlog connector, and "
+                + f" This tool list is version {TOOLS_VERSION}: pass it as `tools_version` in "
+                "every tool call. If a result starts with a ⚠ notice that the tool list is "
+                "outdated, tell the user to reconnect/refresh the Trainlog connector, and "
                 "don't rely on tools or parameters you can't see."
             ),
         })
@@ -1769,23 +1800,24 @@ def _handle_rpc(msg: dict, user) -> dict | None:
         return ok({})
 
     if method == "tools/list":
-        return ok({"tools": [{**t, "annotations": _annotations(t["name"])} for t in _build_tools(user)]})
+        return ok({"tools": [{**_with_version_param(t), "annotations": _annotations(t["name"])} for t in _build_tools(user)]})
 
     if method == "tools/call":
         params = msg.get("params", {})
 
-        def note():
-            return {"type": "text", "text": f"tools_version: {_tools_version(user)}"}
+        args = dict(params.get("arguments") or {})
+        notice = _stale_notice(args.pop("tools_version", None))
+        pre = [{"type": "text", "text": notice}] if notice else []
 
         try:
             with _acting_as(user):
-                text = _call_tool(params.get("name", ""), params.get("arguments") or {}, user)
-            return ok({"content": [{"type": "text", "text": text}, note()]})
+                text = _call_tool(params.get("name", ""), args, user)
+            return ok({"content": pre + [{"type": "text", "text": text}]})
         except ValueError as e:
-            return ok({"content": [{"type": "text", "text": f"Error: {e}"}, note()], "isError": True})
+            return ok({"content": pre + [{"type": "text", "text": f"Error: {e}"}], "isError": True})
         except HTTPException as e:
             # The site's own checks abort (a 404 for a trip that isn't the user's…).
-            return ok({"content": [{"type": "text", "text": f"Error: {e.description}"}, note()], "isError": True})
+            return ok({"content": pre + [{"type": "text", "text": f"Error: {e.description}"}], "isError": True})
         except Exception:
             # Logged, not returned: the message may carry SQL or internals.
             logger.exception("MCP tool error")
