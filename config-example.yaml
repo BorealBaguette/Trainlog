@@ -88,3 +88,11 @@ thunderforest:
 # FlightRadar24 (used for importing flight paths and data)
 FR24:
   token_auth: FR24_AUTH_TOKEN
+
+# OAG Flight Info (prefilling flights logged in advance from their schedule). Lookups per
+# user per month (premium users get more), and the site-wide monthly cap (free tier: 1,000)
+OAG:
+  key: OAG_SUBSCRIPTION_KEY
+  user_monthly: 10
+  premium_monthly: 50
+  monthly_cap: 900

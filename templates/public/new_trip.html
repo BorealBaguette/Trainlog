@@ -468,6 +468,14 @@ body.markers-hidden .marker-numbered {
   color: light-dark(#dc3545, #db8a92);
 }
 
+/* A flight's timeline, opened from its toggle on the duration line */
+.events .flightTimeline { font-size: 0.85em; color: light-dark(#6c757d, var(--bs-secondary-color)); }
+.events .flightTimeline table { border-collapse: collapse; }
+.events .flightTimeline td { padding: 1px 8px 1px 0; white-space: nowrap; vertical-align: baseline; }
+.events .flightTimeline td.ft-place { font-size: 0.9em; line-height: 1.25; padding-top: 2px; vertical-align: top; }
+.events .flightTimeline td.ft-time { font-variant-numeric: tabular-nums; color: light-dark(#374151, var(--bs-body-color)); }
+.events .flightTimeline div { padding: 0; position: static; }
+
 .early-time {
   color: light-dark(#28a745, #8fd69f);
 }
@@ -1646,6 +1654,21 @@ function buildItinerary(trips, prices) {
           metaParts.push('<span class="legMetaItem"><i class="fa-solid fa-arrows-left-right legMetaIcon"></i>' + mToKm(trip.trip.trip_length) + ' km</span>');
         }
         var durationDisplay = metaParts.join('<span class="legMetaSep">·</span>');
+        // A flight's timeline: behind its own toggle on the duration line, like a trainset
+        var tlToggle = null, tlPanel = $();
+        if (trip.trip.timeline) {
+            tlPanel = $('<div>').addClass('flightTimeline').html(flightTimelineHtml(trip.trip.timeline, String(trip.trip.start_datetime || '').slice(0, 10))).hide();
+            tlToggle = $('<a href="javascript:void(0);" class="publicTsToggle"><i class="fa-solid fa-timeline"></i></a>')
+                .attr('title', {{ timeline|tojson }});
+            tlToggle.on('click', (function(panel, toggle) {
+                return function(e) {
+                    e.stopPropagation(); // don't toggle the leg highlight
+                    panel.toggle();
+                    toggle.toggleClass('open');
+                    refitTripCard(); // the leg's height changed
+                };
+            })(tlPanel, tlToggle));
+        }
 
         // Badge numbers matching the map's numbered markers (hidden in collection mode)
         var originBadge = (!isCollection && markerNumbersByIndex[index] && markerNumbersByIndex[index].originNumber != null)
@@ -1662,9 +1685,8 @@ function buildItinerary(trips, prices) {
                     $('<strong>').text(trip.trip.origin_station)
                 ).append('<br>').append(operatorDisplay).append(lineDisplay).append(
                     $("<div>").attr("class", "duration " + trip.trip.trip_duration[0]).append(
-                        tsToggle ? $('<div>').addClass('legMeta').html(durationDisplay).append(tsToggle)
-                                 : $('<div>').addClass('legMeta').html(durationDisplay))
-                ).append(tsContainer).append('<br>').append(
+                        $('<div>').addClass('legMeta').html(durationDisplay).append(tsToggle).append(tlToggle))
+                ).append(tlPanel).append(tsContainer).append('<br>').append(
                     {% if show_price and show_carbon %} // Modified conditional
                         $("<div>").append($('<div>').addClass('legMeta').html((formattedPrice || '') + (formattedPrice && formattedCarbon ? '<span class="legValue legMetaSep">·</span>' : '') + (formattedCarbon || '')))
                     {% elif show_price %} // Modified conditional
@@ -2205,6 +2227,32 @@ function startLiveTracking(trips, features) {
 
     refresh();
     setInterval(refresh, 60000);
+}
+
+// A flight's timeline (src/flight_timeline.py), the user's own once saved, as the panel
+// its toggle opens: gate departure, take-off, landing, gate arrival, each at its
+// airport's local time ('YYYY-MM-DDTHH:MM'), terminal over gate beside the gate rows,
+// then a diversion. Only the rows it has.
+function flightTimelineHtml(tl, startDate) {
+  // HH:MM, with "(+1)" when it's a day after the departure date, as the leg's own times
+  const hm = (v) => {
+    if (!v) return '';
+    const days = /^\d{4}-/.test(startDate || '') ? Math.round((Date.parse(String(v).slice(0, 10)) - Date.parse(startDate)) / 86400000) : 0;
+    return esc(String(v).slice(11, 16)) + (days > 0 ? '(+' + days + ')' : '');
+  };
+  const place = (terminal, gate) => [terminal && ({{ timelineTerminal|tojson }} + ' ' + terminal), gate && ({{ stopGate|tojson }} + ' ' + gate)]
+    .filter(Boolean).map(esc).join('<br>');   // stacked: the panel is narrow
+  const row = (icon, label, time, where) => (time || where)
+    ? '<tr><td><i class="fa-solid ' + icon + ' legMetaIcon"></i></td><td>' + esc(label) + '</td><td class="ft-time">' + time + '</td><td class="ft-place">' + where + '</td></tr>'
+    : '';
+  let html = '<table><tbody>' +
+    row('fa-door-open', tl.out ? {{ timelineGateOut|tojson }} : {{ departure|tojson }}, hm(tl.out), place(tl.dep_terminal, tl.dep_gate)) +
+    row('fa-plane-departure', {{ runwayTakeoff|tojson }}, hm(tl.off), '') +
+    row('fa-plane-arrival', {{ runwayLanding|tojson }}, hm(tl.on), '') +
+    row('fa-door-closed', tl.in ? {{ timelineGateIn|tojson }} : {{ arrival|tojson }}, hm(tl.in), place(tl.arr_terminal, tl.arr_gate)) +
+    '</tbody></table>';
+  if (tl.diverted_to) html += '<div class="delay-time">' + esc({{ timelineDiverted|tojson }}.replace('{airport}', tl.diverted_to)) + '</div>';
+  return html;
 }
 
 // Place polylines using MapLibre

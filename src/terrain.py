@@ -133,3 +133,29 @@ def ground_heights(points):
         todo = [i for i in todo if out[i] is None]
         z -= 2
     return out
+
+
+# Heights already read by point_heights, by [lat, lng] rounded to about 10 m. Only those
+# read: a point Mapterhorn could not be asked about is tried again next time.
+_points = {}
+
+
+def point_heights(points, z=12):
+    """Ground height in metres at each of a few scattered [lat, lng] (airports), or None
+    where it could not be read. Unlike ground_heights these are not along one route, so
+    they are read at one zoom whatever their spread: 12, which Mapterhorn has worldwide,
+    is a few tens of metres a pixel, plenty for the ground under an airport. Each point is
+    remembered, as the same airports come back on page after page."""
+    keys = [(round(lat, 4), round(lng, 4)) for lat, lng in points]
+    todo = sorted({k for k in keys if k not in _points})
+    if todo:
+        try:
+            got = _heights_at(todo, z)
+        except Unreachable:
+            got = []
+        if len(_points) > 20000:
+            _points.clear()
+        for key, height in zip(todo, got):
+            if height is not None:
+                _points[key] = height
+    return [_points.get(k) for k in keys]

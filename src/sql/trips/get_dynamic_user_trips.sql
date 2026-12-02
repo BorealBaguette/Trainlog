@@ -162,7 +162,10 @@ FilteredTrips AS (
         airliners.iata,
         airliners.manufacturer,
         airliners.model,
-        sub.trip_length / NULLIF(sub.trip_duration_seconds, 0) AS trip_speed,
+        -- A flight with take-off and landing times: its speed in the air (flight_timeline.py)
+        sub.trip_length / COALESCE(
+            NULLIF(EXTRACT(EPOCH FROM ftl.actual_on - ftl.actual_off), 0),
+            NULLIF(sub.trip_duration_seconds, 0)) AS trip_speed,
         CASE
             WHEN NOT sub.is_project
                  AND (sub.utc_filtered_start_datetime IS NULL OR NOW() > sub.utc_filtered_start_datetime)
@@ -184,6 +187,7 @@ FilteredTrips AS (
     FROM sub
     LEFT JOIN airliners ON sub.material_type = airliners.iata
     LEFT JOIN trip_tags ON sub.uid = trip_tags.trip_id
+    LEFT JOIN flight_timelines ftl ON ftl.trip_id = sub.uid AND ftl.actual_on > ftl.actual_off
     WHERE
         (CASE
             WHEN NOT sub.is_project

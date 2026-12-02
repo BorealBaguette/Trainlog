@@ -584,6 +584,14 @@ function toRouting(data, routingUrl, type){
   if (typeof window.FR24 !== "undefined" && window.FR24){
     newTrip["fr24_id"] = window.FR24["fr24_id"];
     newTrip["fr24_duration"] = window.FR24["fr24_duration"];
+    newTrip["fr24_takeoff"] = window.FR24["fr24_takeoff"] || null;
+    newTrip["fr24_landed"] = window.FR24["fr24_landed"] || null;
+    newTrip["fr24_in_flight"] = !!window.FR24["fr24_in_flight"];
+    newTrip["fr24_filled_times"] = !!window.FR24["fr24_filled_times"];
+  }
+  // Prefilled from the schedule (includes/flight_search.html): recorded with the trip
+  if (typeof window.OAG_SCHEDULE !== "undefined" && window.OAG_SCHEDULE) {
+    newTrip["oag_schedule"] = window.OAG_SCHEDULE;
   }
   // Collect selected tag IDs from the tag chip list
   newTrip["tag_ids"] = Array.from(document.querySelectorAll('#tagList [data-tag-id]'))

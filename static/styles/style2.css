@@ -2359,10 +2359,12 @@ html, body {
 .end-mode-toggle:hover { color: #4b78d6; }
 .end-mode-toggle.searching { color: #4b78d6; }
 
-/* The new-trip form's swap of its two ends, at the right of the gap between them */
-#form .swap-ends { position: relative; height: 0; }
+/* The new-trip form's swap of its two ends, at the right of the gap between them: the gap
+   widened to fit it (the origin's 1rem below it + 20px = 36px, the 28px button 4px clear
+   of both fields) */
+#form .swap-ends { position: relative; height: 20px; }
 #form .swap-ends button {
-  position: absolute; right: 0; top: -14px; width: 28px; height: 28px; padding: 0;
+  position: absolute; right: 0; top: -12px; width: 28px; height: 28px; padding: 0;
   border: 1px solid light-dark(#d0d5db, var(--bs-border-color)); border-radius: 50%; background: light-dark(#fff, var(--bs-body-bg)); color: light-dark(#888, var(--bs-secondary-color)); cursor: pointer;
   display: flex; align-items: center; justify-content: center; z-index: 1;
 }

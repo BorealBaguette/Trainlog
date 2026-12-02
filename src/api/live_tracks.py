@@ -1,32 +1,39 @@
 """Live tracking of in-progress flights.
 
 A flight logged before it happens has no real route: it is saved as a 2-point LINESTRING
-and drawn as a geodesic. That looks obviously fake next to a completed leg whose real,
-wind-blown track came from the FR24 import — which can only run once the flight has landed.
+and drawn as a geodesic. While it is airborne FR24 serves the flown-so-far track, so we
+fetch it and draw the flown portion for real, leaving only the remainder estimated. Once
+it has landed the track is promoted into `paths`, exactly as a manual FR24 import would.
 
-While the flight is actually airborne, FR24 will serve the flown-so-far track (verified: the
-tracks endpoint returns a partial trail whose last point is seconds old). So we fetch it and
-draw the flown portion for real, leaving only the remainder estimated.
+Each trip moves through one life cycle, kept in live_flight_tracks:
+
+    pending / unresolved -> live -> landed (promoted, row deleted)
+                                 -> ended  (lost for good; the trip keeps its logged route)
 
 Cost control is the whole design problem here, since a map view must not map 1:1 onto a paid
 API call. It is handled by making the refresh floor *per trip and globally shared* rather than
 per viewer: however many people are looking at a flight, it is refreshed at most once every
 LIVE_POLL_INTERVAL, and that refresh is charged to the traveller. A viewer therefore cannot
-burn credits by reloading. See _refresh_if_stale for the three guards that enforce this.
+burn credits by reloading. See _claim_due_trips for how this is enforced.
 """
 
 import json
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 
 import requests
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, session
+from geopy.distance import geodesic
 
 from py.utils import getDistanceFromPath, interpolate_track_if_gaps
 from src.paths import coords_to_ewkt, geom_geojson_to_coords
+from src.flight_timeline import schedule_events
 from src.pg import pg_session
+from src.terrain import point_heights
 from src.users import User
-from src.utils import check_and_increment_fr24_usage, load_config
+from src.utils import check_and_increment_fr24_usage, current_user_is_friend_with, load_config
+from src.utils import owner as site_owner
 
 logger = logging.getLogger(__name__)
 
@@ -46,9 +53,23 @@ MAX_FLIGHT_WINDOW = timedelta(hours=20)
 FR24_BASE = "https://fr24api.flightradar24.com"
 FR24_TIMEOUT = 25
 
-# An altitude at or below this (metres) on the last track point means the aircraft is on the
-# ground. Combined with the scheduled-arrival check this is what triggers promotion.
+# FR24 reports 0 ft for an aircraft on the ground.
 GROUND_ALT_M = 50
+
+# Coverage often ends before the runway: radar contact is lost low on the approach, and the
+# trail simply stops. An aircraft that went silent this low and this close to its
+# destination has landed there.
+SIGNAL_LOST = timedelta(minutes=15)
+APPROACH_KM = 30
+APPROACH_ALT_M = 2000
+# Silent this long near its destination, FR24's summary is asked whether the flight is over
+# (cheaper than a track, and it knows when it landed) rather than waiting out SIGNAL_LOST.
+SUMMARY_AFTER = timedelta(minutes=3)
+
+# Silent this long, far from its destination and well past its arrival: FR24 will not hear
+# from it again. Long enough to ride out an oceanic coverage gap.
+SIGNAL_GONE = timedelta(minutes=60)
+GIVE_UP_AFTER = timedelta(hours=3)
 
 
 def _fr24_headers():
@@ -72,6 +93,32 @@ def _fr24_epoch(ts):
         return None
 
 
+def _as_utc(value):
+    """trips.utc_* columns are naive UTC timestamps, so give them a tzinfo before any
+    comparison against an aware 'now'."""
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _flight_number(trip):
+    """The flight number as FR24 writes it: "AF 0012" is "AF12"."""
+    number = re.sub(r"\s+", "", trip.get("line_name") or "").upper()
+    return re.sub(r"^([A-Z0-9]{2}[A-Z]?)0+(?=\d)", r"\1", number)
+
+
+def _flight_key(trip):
+    """What a resolved FR24 instance belongs to: any change means it is another flight.
+
+    Not trips.last_modified, which any edit (a note typed mid-flight) changes, throwing
+    away the resolved aircraft and paying to find it again. The registration only counts
+    when it is what the flight is resolved by: otherwise filling it in from FR24 would
+    itself look like a change of flight.
+    """
+    identity = _flight_number(trip) or (trip.get("reg") or "").strip().upper()
+    return f"{identity}|{trip['scheduled_dep'].isoformat()}"
+
+
 # --------------------------------------------------------------------------------------
 # Eligibility
 # --------------------------------------------------------------------------------------
@@ -80,39 +127,42 @@ def _fr24_epoch(ts):
 # flights that do not already have a real route. COALESCE on route_source because the column
 # was added later (0037) and older rows may be NULL rather than 'router'.
 _ELIGIBLE_SQL = """
-    SELECT trip_id,
-           user_id,
-           line_name,
-           reg,
-           destination_station,
-           last_modified,
-           utc_start_datetime + COALESCE(departure_delay, 0) * interval '1 second' AS dep,
-           utc_end_datetime   + COALESCE(arrival_delay, 0)   * interval '1 second' AS arr
-    FROM trips
-    WHERE trip_id = ANY(:ids)
-      AND trip_type = 'air'
-      AND COALESCE(route_source, 'router') <> 'fr24'
-      AND utc_start_datetime IS NOT NULL
-      AND utc_end_datetime IS NOT NULL
-      AND NOW() >= utc_start_datetime + COALESCE(departure_delay, 0) * interval '1 second'
+    SELECT t.trip_id,
+           t.user_id,
+           t.line_name,
+           t.reg,
+           t.utc_start_datetime AS scheduled_dep,
+           ST_Y(ST_StartPoint(p.geom)) AS orig_lat,
+           ST_X(ST_StartPoint(p.geom)) AS orig_lng,
+           ST_Y(ST_EndPoint(p.geom)) AS dest_lat,
+           ST_X(ST_EndPoint(p.geom)) AS dest_lng,
+           t.utc_end_datetime + COALESCE(t.arrival_delay, 0) * interval '1 second' AS arr
+    FROM trips t
+    LEFT JOIN paths p ON p.trip_id = t.trip_id
+    WHERE t.trip_id = ANY(:ids)
+      AND t.trip_type = 'air'
+      AND COALESCE(t.route_source, 'router') <> 'fr24'
+      AND t.utc_start_datetime IS NOT NULL
+      AND t.utc_end_datetime IS NOT NULL
+      AND NOW() >= t.utc_start_datetime + COALESCE(t.departure_delay, 0) * interval '1 second'
       AND NOW() <= LEAST(
-            utc_end_datetime   + COALESCE(arrival_delay, 0)   * interval '1 second'
-                               + :grace,
-            utc_start_datetime + COALESCE(departure_delay, 0) * interval '1 second'
-                               + :max_window)
+            t.utc_end_datetime   + COALESCE(t.arrival_delay, 0)   * interval '1 second'
+                                 + :grace,
+            t.utc_start_datetime + COALESCE(t.departure_delay, 0) * interval '1 second'
+                                 + :max_window)
 """
 
 
 def eligible_trips(pg, trip_ids):
-    """Return the subset of trip_ids that are in-progress flights whose owner has opted
-    into live tracking.
+    """Return (trips, owners) for the subset of trip_ids that are in-progress flights whose
+    owner has opted into live tracking.
 
     The premium/opt-in check cannot be a SQL join: trips live in Postgres while User lives
     in the separate SQLite auth DB. So it is done in two steps, the same way
     get_current_trips_data already filters on appear_on_global.
     """
     if not trip_ids:
-        return []
+        return [], {}
     rows = pg.execute(
         _ELIGIBLE_SQL,
         {
@@ -123,16 +173,22 @@ def eligible_trips(pg, trip_ids):
     ).fetchall()
     rows = [dict(r._mapping) for r in rows]
     if not rows:
-        return []
+        return [], {}
 
-    user_ids = {r["user_id"] for r in rows}
-    allowed = {
-        u.uid
+    owners = {
+        u.uid: u
         for u in User.query.filter(
-            User.uid.in_(user_ids), User.premium, User.live_tracking
+            User.uid.in_({r["user_id"] for r in rows}), User.premium, User.live_tracking
         ).all()
     }
-    return [r for r in rows if r["user_id"] in allowed]
+    trips = []
+    for row in rows:
+        owner = owners.get(row["user_id"])
+        if owner:
+            row["username"] = owner.username
+            row["fill_details"] = owner.live_tracking_details
+            trips.append(row)
+    return trips, owners
 
 
 # --------------------------------------------------------------------------------------
@@ -140,7 +196,7 @@ def eligible_trips(pg, trip_ids):
 # --------------------------------------------------------------------------------------
 
 
-def _resolve_fr24_id(trip, username):
+def _resolve_fr24_id(trip):
     """Find the currently-airborne FR24 flight instance for this trip.
 
     FR24 ids are per-flight-*instance* and only exist once the flight is live, so this
@@ -151,7 +207,7 @@ def _resolve_fr24_id(trip, username):
     delayed long-haul overlapping today's), so when several come back we take the one whose
     ETA is closest to the trip's scheduled arrival.
     """
-    flight_number = (trip.get("line_name") or "").strip().upper()
+    flight_number = _flight_number(trip)
     registration = (trip.get("reg") or "").strip().upper()
     if not flight_number and not registration:
         return None  # nothing to resolve against -> caller marks 'unresolved'
@@ -159,7 +215,7 @@ def _resolve_fr24_id(trip, username):
     params = (
         {"flights": flight_number} if flight_number else {"registrations": registration}
     )
-    if not check_and_increment_fr24_usage(username=username):
+    if not check_and_increment_fr24_usage(username=trip["username"]):
         return None
     try:
         resp = requests.get(
@@ -176,17 +232,32 @@ def _resolve_fr24_id(trip, username):
     matches = resp.json().get("data", [])
     if not matches:
         return None
-    if len(matches) == 1:
-        return matches[0]
 
-    arr = _as_utc(trip.get("arr"))
+    arr = _as_utc(trip["arr"]).timestamp()
+
     def eta_distance(match):
         eta = _fr24_epoch(match.get("eta"))
-        if eta is None or arr is None:
-            return float("inf")
-        return abs(eta - arr.timestamp())
+        return float("inf") if eta is None else abs(eta - arr)
 
     return min(matches, key=eta_distance)
+
+
+def _fetch_summary(fr24_id, username):
+    """FR24's summary of a flight instance (flight_ended, datetime_landed...), or None."""
+    if not check_and_increment_fr24_usage(username=username):
+        return None
+    try:
+        resp = requests.get(
+            f"{FR24_BASE}/api/flight-summary/light",
+            headers=_fr24_headers(),
+            params={"flight_ids": fr24_id},
+            timeout=FR24_TIMEOUT,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        logger.warning("FR24 summary failed for %s: %s", fr24_id, exc)
+        return None
+    return next((f for f in resp.json().get("data", []) if f.get("fr24_id") == fr24_id), None)
 
 
 def _fetch_track(fr24_id, username):
@@ -222,6 +293,9 @@ def _fetch_track(fr24_id, username):
     ]
     if len(enriched) < 2:
         return None
+    # FR24 does not always send them in order (a flight across midnight UTC comes back
+    # from midnight on, then the evening before): by time, or the line runs back and forth
+    enriched.sort(key=lambda p: p[3] if p[3] is not None else float("-inf"))
     enriched = interpolate_track_if_gaps(enriched, 50)
 
     coords = [[p[0], p[1]] for p in enriched]
@@ -231,75 +305,66 @@ def _fetch_track(fr24_id, username):
 
 
 # --------------------------------------------------------------------------------------
-# Refresh + promotion
+# Flight state
 # --------------------------------------------------------------------------------------
 
 
-def _promote_to_paths(pg, trip, coords, altitude, timestamps):
-    """Write the finished track into `paths` and drop the live row.
+def _touched_down(altitude):
+    """Seen back on the ground after having been up. Two ground points, not one, so a
+    single bad 0 ft sample mid-flight cannot end it. (The trail starts on the ground too,
+    hence the evidence it went up.)"""
+    return (
+        len(altitude) > 10
+        and max(altitude) > GROUND_ALT_M
+        and all(a <= GROUND_ALT_M for a in altitude[-2:])
+    )
 
-    After this the trip is indistinguishable from a normal FR24 import, so the user never
-    has to run the import by hand for a flight they logged in advance.
+
+def _near_destination(trip, fix, alt):
+    if trip.get("dest_lat") is None or trip.get("dest_lng") is None:
+        return False
+    return (
+        alt <= APPROACH_ALT_M
+        and geodesic(fix, (trip["dest_lat"], trip["dest_lng"])).km <= APPROACH_KM
+    )
+
+
+def _flight_state(trip, coords, altitude, timestamps):
+    """'live', 'landed' or 'ended', from the observed trail.
+
+    Never from the clock alone. Landing triggers promotion, which overwrites the trip's
+    stored path, so a false positive truncates a real journey: treating "past scheduled
+    arrival" as landed did exactly that to any delayed flight, freezing its route at
+    wherever the aircraft happened to be.
     """
-    ewkt = coords_to_ewkt(coords)
-    if not ewkt:
-        return
-    pg.execute(
-        """
-        INSERT INTO paths (trip_id, geom, altitude, timestamps)
-        VALUES (:trip_id, ST_GeomFromEWKT(:geom), CAST(:altitude AS jsonb),
-                CAST(:timestamps AS jsonb))
-        ON CONFLICT (trip_id) DO UPDATE
-        SET geom = EXCLUDED.geom,
-            altitude = EXCLUDED.altitude,
-            timestamps = EXCLUDED.timestamps
-        """,
-        {
-            "trip_id": trip["trip_id"],
-            "geom": ewkt,
-            "altitude": json.dumps(altitude),
-            "timestamps": json.dumps(timestamps),
-        },
-    )
-    # getDistanceFromPath returns cumulative metres per vertex; the total is the last one.
-    distances = getDistanceFromPath(coords)
-    pg.execute(
-        """
-        UPDATE trips SET route_source = 'fr24', trip_length = :length
-        WHERE trip_id = :trip_id
-        """,
-        {"trip_id": trip["trip_id"], "length": distances[-1] if distances else 0},
-    )
-    pg.execute(
-        "DELETE FROM live_flight_tracks WHERE trip_id = :trip_id",
-        {"trip_id": trip["trip_id"]},
-    )
-    logger.info("Promoted live track for trip %s into paths", trip["trip_id"])
+    if _touched_down(altitude):
+        return "landed"
+    now = datetime.now(timezone.utc)
+    last_seen = timestamps[-1]
+    silence = now - datetime.fromtimestamp(last_seen, timezone.utc) if last_seen else timedelta(0)
+    if silence >= SIGNAL_LOST and _near_destination(trip, coords[-1], altitude[-1]):
+        return "landed"
+    # Given up for good (no longer polled): only well past even a late arrival, the delay
+    # not always being logged, and a long-haul's coverage gaps lasting an hour.
+    if silence >= SIGNAL_GONE and now > _as_utc(trip["arr"]) + GIVE_UP_AFTER:
+        return "ended"
+    return "live"
 
 
-def _as_utc(value):
-    """trips.utc_* columns are naive UTC timestamps, so give them a tzinfo before any
-    comparison against an aware 'now'."""
-    if value is None:
+def _estimated_arrival(last_fixes, last_times, dest):
+    """When an aircraft lost on its approach reached `dest`: the rest of the way at the
+    speed between its last two fixes (approach speed when those are missing)."""
+    (a, b), (ta, tb) = last_fixes, last_times
+    if not tb:
         return None
-    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    moved = geodesic(a, b).meters
+    speed = moved / (tb - ta) if ta and tb > ta and moved > 0 else 70
+    return round(tb + geodesic(b, dest).meters / max(speed, 40))
 
 
-def _has_landed(altitude):
-    """Has the aircraft actually reached the ground at the end of the trail?
-
-    Deliberately based only on the observed track, never on the clock. Landing triggers
-    promotion, which overwrites the trip's stored path, so a false positive truncates a
-    real journey: treating "past scheduled arrival" as landed did exactly that to any
-    delayed flight, freezing its route at wherever the aircraft happened to be.
-
-    If a landing is never observed, nothing is promoted and the trip simply keeps the
-    original route it was saved with — a safe failure, unlike a corrupted one.
-    """
-    # The trail starts on the ground too, so require evidence it went up and came back.
-    if altitude and len(altitude) > 10 and altitude[-1] <= GROUND_ALT_M:
-        return max(altitude) > GROUND_ALT_M
-    return False
+# --------------------------------------------------------------------------------------
+# Refresh + promotion
+# --------------------------------------------------------------------------------------
 
 
 def _claim_due_trips(pg, trips):
@@ -317,32 +382,26 @@ def _claim_due_trips(pg, trips):
     if not trips:
         return []
     by_id = {t["trip_id"]: t for t in trips}
+    # New rows, plus a fresh start for any row resolved for another flight: a corrected
+    # flight number or departure makes the old aircraft worthless.
     pg.execute(
         """
-        INSERT INTO live_flight_tracks (trip_id, last_polled, status)
-        SELECT unnest(CAST(:ids AS integer[])), to_timestamp(0), 'pending'
-        ON CONFLICT (trip_id) DO NOTHING
+        INSERT INTO live_flight_tracks (trip_id, last_polled, status, flight_key)
+        SELECT id, to_timestamp(0), 'pending', key
+        FROM unnest(CAST(:ids AS integer[]), CAST(:keys AS text[])) AS k(id, key)
+        ON CONFLICT (trip_id) DO UPDATE
+        SET fr24_id = NULL, geom = NULL, altitude = NULL, timestamps = NULL, status = 'pending',
+            last_polled = to_timestamp(0), flight_key = EXCLUDED.flight_key
+        WHERE live_flight_tracks.flight_key IS DISTINCT FROM EXCLUDED.flight_key
         """,
-        {"ids": list(by_id)},
+        {"ids": list(by_id), "keys": [_flight_key(t) for t in by_id.values()]},
     )
-    # A corrected flight number means whatever we resolved before is worthless: clear it
-    # so the row is resolved again rather than tracking the wrong aircraft.
-    for trip in trips:
-        pg.execute(
-            """
-            UPDATE live_flight_tracks
-            SET fr24_id = NULL, status = 'pending'
-            WHERE trip_id = :trip_id
-              AND trip_seen_modified IS NOT NULL
-              AND trip_seen_modified <> :modified
-            """,
-            {"trip_id": trip["trip_id"], "modified": str(trip.get("last_modified") or "")},
-        )
     rows = pg.execute(
         """
         UPDATE live_flight_tracks
         SET last_polled = NOW(), poll_count = poll_count + 1
         WHERE trip_id = ANY(CAST(:ids AS integer[]))
+          AND status <> 'ended'
           -- One interval for every trip, including the ones FR24 currently has no record
           -- of. Being unresolved is the NORMAL state just after scheduled departure —
           -- FR24's live endpoint only knows airborne aircraft, and a trip becomes eligible
@@ -352,96 +411,164 @@ def _claim_due_trips(pg, trips):
           AND NOW() - last_polled >= :interval
         RETURNING trip_id, fr24_id
         """,
-        {
-            "ids": list(by_id),
-            "interval": LIVE_POLL_INTERVAL,
-        },
+        {"ids": list(by_id), "interval": LIVE_POLL_INTERVAL},
     ).fetchall()
-    claimed = []
-    for row in rows:
-        trip = dict(by_id[row["trip_id"]])
-        trip["fr24_id"] = row["fr24_id"]
-        claimed.append(trip)
-    return claimed
+    return [{**by_id[row["trip_id"]], "fr24_id": row["fr24_id"]} for row in rows]
 
 
-def _fetch_update(trip, username):
+def _fetch_update(trip):
     """Do the network work for one claimed trip. Runs with no database session open.
 
-    That matters: these are two HTTP calls with a 25s timeout each, and holding a
-    connection (or a lock) across them would pin it for the whole round trip. It also
-    lets check_and_increment_fr24_usage open its own session, which it needs to.
+    That matters: these are HTTP calls with a 25s timeout each, and holding a connection
+    (or a lock) across them would pin it for the whole round trip. It also lets
+    check_and_increment_fr24_usage open its own session, which it needs to.
     """
-    fr24_id = trip.get("fr24_id")
-    if not fr24_id:
-        match = _resolve_fr24_id(trip, username)
+    update = {"fr24_id": trip.get("fr24_id")}
+    if not update["fr24_id"]:
+        match = _resolve_fr24_id(trip)
         if not match:
             return {"status": "unresolved"}
-        fr24_id = match["fr24_id"]
+        update = {
+            "fr24_id": match["fr24_id"],
+            "aircraft_type": match.get("type"),
+            "aircraft_reg": match.get("reg"),
+        }
 
-    track = _fetch_track(fr24_id, username)
+    track = _fetch_track(update["fr24_id"], trip["username"])
     if track is None:
-        return {"status": "pending", "fr24_id": fr24_id}
+        return {**update, "status": "pending"}
 
     coords, altitude, timestamps = track
-    return {
-        "status": "landed" if _has_landed(altitude) else "live",
-        "fr24_id": fr24_id,
-        "coords": coords,
-        "altitude": altitude,
-        "timestamps": timestamps,
+    status = _flight_state(trip, coords, altitude, timestamps)
+    landed_at = None
+    if (status == "live" and timestamps[-1]
+            and datetime.now(timezone.utc).timestamp() - timestamps[-1] >= SUMMARY_AFTER.total_seconds()
+            and _near_destination(trip, coords[-1], altitude[-1])):
+        summary = _fetch_summary(update["fr24_id"], trip["username"])
+        if summary and summary.get("flight_ended"):
+            status = "landed"
+            landed_at = _fr24_epoch(summary.get("datetime_landed"))
+    # A trail never seen in the air (FR24 only heard it taxiing) shows nothing of the
+    # flight: the trip keeps the route it was logged with.
+    if status == "landed" and max(altitude) <= GROUND_ALT_M:
+        status = "ended"
+    if status == "landed" and altitude[-1] > GROUND_ALT_M:
+        # Lost on the approach: finish the line at the airport it was landing at, when FR24
+        # says it landed, else reached at the speed it was last flying.
+        dest = [trip["dest_lat"], trip["dest_lng"]]
+        timestamps.append(landed_at or _estimated_arrival(coords[-2:], timestamps[-2:], dest))
+        coords.append(dest)
+        altitude.append(0)
+    return {**update, "status": status, "coords": coords, "altitude": altitude, "timestamps": timestamps}
+
+
+def _promote_to_paths(pg, trip, update):
+    """Write the finished track into `paths` and drop the live row.
+
+    After this the trip is indistinguishable from a normal FR24 import, so the user never
+    has to run the import by hand for a flight they logged in advance.
+    """
+    coords = update["coords"]
+    pg.execute(
+        "DELETE FROM live_flight_tracks WHERE trip_id = :trip_id",
+        {"trip_id": trip["trip_id"]},
+    )
+    pg.execute(
+        """
+        INSERT INTO paths (trip_id, geom, altitude, timestamps)
+        VALUES (:trip_id, ST_GeomFromEWKT(:geom), CAST(:altitude AS jsonb),
+                CAST(:timestamps AS jsonb))
+        ON CONFLICT (trip_id) DO UPDATE
+        SET geom = EXCLUDED.geom,
+            altitude = EXCLUDED.altitude,
+            timestamps = EXCLUDED.timestamps
+        """,
+        {
+            "trip_id": trip["trip_id"],
+            "geom": coords_to_ewkt(coords),
+            "altitude": json.dumps(update["altitude"]),
+            "timestamps": json.dumps(update["timestamps"]),
+        },
+    )
+    # last_modified too: map clients cache paths in IndexedDB keyed on it, and without the
+    # bump they would keep drawing the straight line. getDistanceFromPath returns
+    # cumulative metres per vertex; the total is the last one.
+    pg.execute(
+        """
+        UPDATE trips SET route_source = 'fr24', trip_length = :length, last_modified = :now
+        WHERE trip_id = :trip_id
+        """,
+        {"trip_id": trip["trip_id"], "length": getDistanceFromPath(coords)[-1], "now": datetime.now()},
+    )
+    # Its gates and real times once it has reached its gate (FR24's events, asked later)
+    schedule_events(pg, trip["trip_id"], update["fr24_id"])
+    logger.info("Promoted live track for trip %s into paths", trip["trip_id"])
+
+
+def _store_aircraft(pg, trip, update):
+    """Cache the resolved instance and, for owners who asked for it, record the aircraft
+    FR24 sees flying it: it is known as soon as the flight is, and cannot change after."""
+    pg.execute(
+        "UPDATE live_flight_tracks SET fr24_id = :fr24_id WHERE trip_id = :trip_id",
+        {"trip_id": trip["trip_id"], "fr24_id": update["fr24_id"]},
+    )
+    if not trip["fill_details"]:
+        return
+    details = {
+        column: update[key]
+        for column, key in (("material_type", "aircraft_type"), ("reg", "aircraft_reg"))
+        if update.get(key)
     }
+    if not details:
+        return
+    sets = ", ".join(f"{column} = :{column}" for column in details)
+    pg.execute(
+        f"UPDATE trips SET {sets}, last_modified = :now WHERE trip_id = :trip_id",
+        {"trip_id": trip["trip_id"], "now": datetime.now(), **details},
+    )
 
 
 def _store_update(pg, trip, update):
     """Persist one refresh result."""
-    trip_id = trip["trip_id"]
-    modified = str(trip.get("last_modified") or "")
-
-    if update["status"] == "unresolved":
+    status = update["status"]
+    if status == "unresolved":
         pg.execute(
-            """
-            UPDATE live_flight_tracks
-            SET status = 'unresolved', trip_seen_modified = :modified
-            WHERE trip_id = :trip_id
-            """,
-            {"trip_id": trip_id, "modified": modified},
+            "UPDATE live_flight_tracks SET status = 'unresolved' WHERE trip_id = :trip_id",
+            {"trip_id": trip["trip_id"]},
         )
         return
 
-    if update["status"] == "pending":
+    _store_aircraft(pg, trip, update)
+    if status == "pending":
+        return
+    if status == "landed":
+        _promote_to_paths(pg, trip, update)
+        return
+    if status == "ended":
         pg.execute(
             """
-            UPDATE live_flight_tracks
-            SET fr24_id = :fr24_id, trip_seen_modified = :modified
+            UPDATE live_flight_tracks SET status = 'ended', geom = NULL, altitude = NULL,
+                                          timestamps = NULL
             WHERE trip_id = :trip_id
             """,
-            {"trip_id": trip_id, "fr24_id": update["fr24_id"], "modified": modified},
+            {"trip_id": trip["trip_id"]},
         )
-        return
-
-    if update["status"] == "landed":
-        _promote_to_paths(pg, trip, update["coords"], update["altitude"], update["timestamps"])
         return
 
     pg.execute(
         """
         UPDATE live_flight_tracks
-        SET fr24_id = :fr24_id,
-            geom = ST_GeomFromEWKT(:geom),
+        SET geom = ST_GeomFromEWKT(:geom),
             altitude = CAST(:altitude AS jsonb),
             timestamps = CAST(:timestamps AS jsonb),
-            status = 'live',
-            trip_seen_modified = :modified
+            status = 'live'
         WHERE trip_id = :trip_id
         """,
         {
-            "trip_id": trip_id,
-            "fr24_id": update["fr24_id"],
+            "trip_id": trip["trip_id"],
             "geom": coords_to_ewkt(update["coords"]),
             "altitude": json.dumps(update["altitude"]),
             "timestamps": json.dumps(update["timestamps"]),
-            "modified": modified,
         },
     )
 
@@ -453,7 +580,7 @@ def _load_payloads(pg, trip_ids):
         SELECT trip_id, altitude, timestamps, ST_AsGeoJSON(geom) AS geojson,
                EXTRACT(EPOCH FROM last_polled) AS updated
         FROM live_flight_tracks
-        WHERE trip_id = ANY(CAST(:ids AS integer[])) AND geom IS NOT NULL
+        WHERE trip_id = ANY(CAST(:ids AS integer[])) AND status = 'live' AND geom IS NOT NULL
         """,
         {"ids": [int(t) for t in trip_ids]},
     ).fetchall()
@@ -484,24 +611,15 @@ def get_live_tracks(trip_ids):
     claim (short transaction), fetch (no session), store (short transaction).
     """
     with pg_session() as pg:
-        trips = eligible_trips(pg, trip_ids)
+        trips, owners = eligible_trips(pg, trip_ids)
         if not trips:
             return {}
         claimed = _claim_due_trips(pg, trips)
 
-    owners = {
-        u.uid: u
-        for u in User.query.filter(User.uid.in_({t["user_id"] for t in trips})).all()
-    }
-    usernames = {uid: u.username for uid, u in owners.items()}
-
     updates = []
     for trip in claimed:
-        username = usernames.get(trip["user_id"])
-        if not username:
-            continue
         try:
-            updates.append((trip, _fetch_update(trip, username)))
+            updates.append((trip, _fetch_update(trip)))
         except Exception:
             # A live overlay is decoration: never let it break the map it sits on.
             logger.exception("Live track refresh failed for trip %s", trip["trip_id"])
@@ -522,12 +640,18 @@ def get_live_tracks(trip_ids):
     # The 3D altitude profile is separately opt-in per owner (see the show_3d gate on the
     # trip page): live tracking must not become a side door that exposes altitude for an
     # owner who only asked for their route to be drawn.
-    owner_of = {t["trip_id"]: t["user_id"] for t in trips}
+    by_id = {t["trip_id"]: t for t in trips}
     for trip_id, payload in payloads.items():
-        owner = owners.get(owner_of.get(trip_id))
-        if not (owner and owner.premium and owner.flight_3d):
+        trip = by_id[trip_id]
+        if not owners[trip["user_id"]].flight_3d:
             payload["altitude"] = None
             payload["timestamps"] = None
+            continue
+        # The ground under its two airports, for heights above them in the 3D view (FR24's
+        # altitude is above the sea)
+        ends = [(trip["orig_lat"], trip["orig_lng"]), (trip["dest_lat"], trip["dest_lng"])]
+        if all(lat is not None and lng is not None for lat, lng in ends):
+            payload["elevations"] = point_heights(ends)
     return payloads
 
 
@@ -545,4 +669,34 @@ def live_tracks(trip_ids):
         return jsonify({"error": "invalid trip ids"}), 400
     if not ids or len(ids) > 200:
         return jsonify({"error": "expected between 1 and 200 trip ids"}), 400
-    return jsonify(get_live_tracks(ids))
+    return jsonify(get_live_tracks(_viewable_ids(ids)))
+
+
+def _viewable_ids(ids):
+    """The trips of `ids` this viewer may see, by the trip page's rules
+    (processPublicTrips): the owner (and the site owner) sees everything; others only the
+    trips of users who share theirs, never a private one, a friends one to friends only.
+    The endpoint takes any id, so it must not show the track of a trip whose page is shut."""
+    with pg_session() as pg:
+        rows = pg.execute(
+            "SELECT trip_id, user_id, visibility FROM trips WHERE trip_id = ANY(:ids)",
+            {"ids": ids},
+        ).fetchall()
+    if not rows:
+        return []
+    users = {u.uid: u for u in User.query.filter(User.uid.in_({r["user_id"] for r in rows})).all()}
+    friends, out = {}, []
+    for row in rows:
+        user = users.get(row["user_id"])
+        if not user:
+            continue
+        if not (session.get(user.username) or session.get(site_owner)):
+            if not user.is_public_trips() or row["visibility"] == "private":
+                continue
+            if row["visibility"] == "friends":
+                if user.username not in friends:
+                    friends[user.username] = current_user_is_friend_with(user.username)
+                if not friends[user.username]:
+                    continue
+        out.append(row["trip_id"])
+    return out

@@ -904,6 +904,151 @@
                 value="{{tripArrivalDelay}}" placeholder="{{arrival}}" />
         </fieldset>
 
+        {% if flight_timeline is not none %}
+        {# The flight's timeline, the user's own once saved: local times at each airport #}
+        {% set ftl = flight_timeline %}
+        {# Like the delays: behind its own box, ticked when it has one #}
+        <span id="flightTimelineToggleWrapper" style="display:flex; flex-wrap:wrap; align-items:center; gap:0.3rem; margin-top:0.8rem; clear:both">
+            <input type="checkbox" id="flightTimelineToggle" {% if flight_timeline.values()|select|list %}checked{% endif %} />
+            <label for="flightTimelineToggle" class="checkboxLabel">{{ timeline }}</label>
+        </span>
+        {# Only sent while the box is ticked: unticking hides it and leaves it as saved #}
+        <input type="hidden" name="ftl" id="ftlMarker" value="1" />
+        {# "oag" once the lookup below has set the trip's times from OAG's schedule #}
+        <input type="hidden" name="ftl_schedule_source" id="ftlScheduleSource" value="" />
+        <div id="flightTimelineGroup">
+            {% if oag_enabled %}
+            {# What really happened, from OAG (about a year back): fills the fields below #}
+            <div class="ftl-lookup">
+            <button type="button" class="btn btn-sm btn-dark" id="ftlLookup"
+                {% if oag_usage and oag_usage[0] >= oag_usage[1] %}disabled title="{{ oagQuota }}"{% endif %}>
+                <span class="ftl-oag"><img src="{{ static_autoversion('images/icons/oag.png') }}" alt="OAG"></span>
+                {{ timelineLookup }}
+            </button>
+            <span id="ftlLookupNote" class="small text-muted ms-1"></span>
+            </div>
+            {% endif %}
+            {% for end, fields in [
+                (departure, [('dep_terminal', timelineTerminal, 'text'), ('dep_gate', stopGate, 'text'),
+                             ('out', timelineGateOut, 'time'), ('off', runwayTakeoff, 'time')]),
+                (arrival, [('arr_terminal', timelineTerminal, 'text'), ('arr_gate', stopGate, 'text'),
+                           ('on', runwayLanding, 'time'), ('in', timelineGateIn, 'time')])] %}
+            <fieldset class="ftl-row">
+                <legend><span class="legend">{{ end }}</span></legend>
+                {% for key, label, kind in fields %}
+                <label class="ftl-field">
+                    <span>{{ label }}</span>
+                    {% if kind == 'time' %}
+                    <input type="time" name="ftl_{{ key }}" value="{{ (ftl[key] or '')[11:16] }}" />
+                    {% else %}
+                    <input type="text" name="ftl_{{ key }}" maxlength="10" value="{{ ftl[key] or '' }}" />
+                    {% endif %}
+                </label>
+                {% endfor %}
+            </fieldset>
+            {% endfor %}
+        </div>
+        <style>
+            #flightTimelineGroup { margin-top: 0.3rem; }
+            /* Terminal and gate in the same columns at both ends, then the times in the
+               order they happen; the times wider: their picker icon needs the room */
+            #form #flightTimelineGroup .ftl-row {
+                display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr); gap: 0 0.5rem;
+            }
+            #flightTimelineGroup .ftl-field input[type="time"] { padding-left: 0.4rem; padding-right: 0.3rem; min-width: 0; }
+            #flightTimelineGroup .ftl-row legend { grid-column: 1 / -1; }
+            /* The note beside the button, wrapping in its own column, not under the button */
+            #flightTimelineGroup .ftl-lookup { margin: 0.2rem 0 0.4rem; display: flex; align-items: center; gap: 0.5rem; }
+            #flightTimelineGroup .ftl-lookup #ftlLookupNote { flex: 1; min-width: 0; margin: 0 !important; line-height: 1.3; }
+            #flightTimelineGroup #ftlLookup { flex: none; white-space: nowrap; }
+            /* Dark: OAG's yellow logo can't be read on white */
+            #flightTimelineGroup #ftlLookup { display: inline-flex; align-items: center; gap: 0.4rem; }
+            #flightTimelineGroup .ftl-oag img { height: 0.8em; display: block; }
+            #flightTimelineGroup .ftl-field { display: flex; flex-direction: column; margin: 0; }
+            #flightTimelineGroup .ftl-field span { font-size: 0.8em; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            #flightTimelineGroup .ftl-field input { width: 100%; }
+            @media (max-width: 575px) {
+                #form #flightTimelineGroup .ftl-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+        </style>
+        <script>
+            (function () {
+                var box = document.getElementById('flightTimelineToggle');
+                function sync() {
+                    document.getElementById('flightTimelineGroup').style.display = box.checked ? '' : 'none';
+                    document.getElementById('ftlMarker').disabled = !box.checked;
+                }
+                box.addEventListener('change', sync);
+                sync();
+
+                // Find actual times (OAG): the flight by its number on the trip's day, the
+                // one leaving from the trip's origin when the number has several legs. What
+                // it knows replaces the fields' values, the rest stay, and its schedule
+                // becomes the trip's times; saved with the trip.
+                var btn = document.getElementById('ftlLookup');
+                if (!btn) return;
+                var note = document.getElementById('ftlLookupNote');
+                // Only the quota turns it off: the date is filled in by script after load,
+                // so the number and date are checked when it's pressed
+                var quotaLeft = !btn.disabled;
+                function number() { return ($('#lineName').val() || '').replace(/\s+/g, '').toUpperCase(); }
+                function ready() { btn.disabled = !quotaLeft; }
+                function say(text) { note.textContent = text || ''; }
+                function put(key, value) { if (value) $('[name="ftl_' + key + '"]').val(value); }
+                btn.addEventListener('click', function () {
+                    // Without a flight number or a day there's nothing to ask: show where
+                    if (!/^[A-Z0-9]{2}\d+$/.test(number())) { $('#lineName').trigger('focus'); return; }
+                    if (!$('#newTripStartDate').val()) { $('#newTripStartDate').trigger('focus'); return; }
+                    btn.disabled = true;
+                    say({{ flightSearching|tojson }});
+                    $.getJSON({{ url_for('oag_schedule', username=username)|tojson }}, { number: number(), date: $('#newTripStartDate').val() })
+                        .done(function (res) {
+                            var origin = ($('#originStation').val() || '');
+                            var found = (res.flights || []).filter(function (f) { return f.status; });
+                            var f = found.find(function (f) { return f.departure.iata && origin.indexOf('(' + f.departure.iata + ')') !== -1; }) || found[0];
+                            var usage = {{ oagUsage|tojson }}.replace('{used}', res.used).replace('{limit}', res.limit);
+                            if (res.used >= res.limit) quotaLeft = false;
+                            if (!f) { say({{ flightSearchNone|tojson }} + ' · ' + usage); return; }
+                            var st = f.status, hm = function (v) { return v ? String(v).slice(11, 16) : ''; };
+                            put('dep_terminal', f.departure.terminal); put('arr_terminal', f.arrival.terminal);
+                            put('dep_gate', st.dep_gate); put('arr_gate', st.arr_gate);
+                            put('out', hm(st.out_local)); put('off', hm(st.off_local));
+                            put('on', hm(st.on_local)); put('in', hm(st.in_local));
+                            // Its schedule too, as the trip's own times (start first: the end follows it)
+                            var dep = f.departure.local || '', arr = f.arrival.local || '';
+                            if (dep.length >= 16 && arr.length >= 16) {
+                                $('#radioPreciseDates').prop('checked', true).trigger('change');
+                                $('#newTripStartDate').val(dep.slice(0, 10)).trigger('change');
+                                $('#newTripStartTime').val(dep.slice(11, 16)).trigger('change');
+                                $('#newTripEndDate').val(arr.slice(0, 10)).trigger('change');
+                                $('#newTripEndTime').val(arr.slice(11, 16)).trigger('change');
+                                $('#ftlScheduleSource').val('oag');
+                                // And its delays against that schedule, as the server would set
+                                // them (fill_delays): leaving the gate more than the threshold
+                                // late; reaching it (or landing, without the gate time) at all
+                                // late. None for a normal operation.
+                                var late = function (actual, sched, threshold) {
+                                    if (!actual) return null;
+                                    var sec = (Date.parse(actual.slice(0, 16) + ':00Z') - Date.parse(sched.slice(0, 16) + ':00Z')) / 1000;
+                                    return sec > threshold ? sec : null;
+                                };
+                                if (window.setTripDelays)
+                                    window.setTripDelays(late(st.out_local, dep, {{ ftl_departure_threshold or 900 }}),
+                                                         late(st.in_local || st.on_local, arr, 0));
+                            }
+                            box.checked = true; sync();
+                            say({{ oagCredit|tojson }} + ' · ' + usage);
+                        })
+                        .fail(function (xhr) {
+                            say(xhr.status === 429 ? {{ oagQuota|tojson }} : {{ flightSearchUnavailable|tojson }});
+                            if (xhr.status === 429) quotaLeft = false;
+                        })
+                        .always(ready);
+                });
+            })();
+        </script>
+        {% endif %}
+
         <hr>
 
         <!-- Path Import Section -->
@@ -3255,11 +3400,18 @@
     }
 
     async function processFlightLegForPath(flight) {
+        // Still in the air: only part of its track exists yet
+        if (flight.flight_ended === false) {
+            showFr24PathError({{ fr24InFlightNote|tojson }});
+            return;
+        }
         updateFr24PathProgressBar(20);
 
         try {
             // Fetch the detailed path data from FR24
-            const pathData = await $.get(`{{url_for("flight_tracks", username=username, fr24_id='' )}}${flight.fr24_id}`);
+            const win = (flight.datetime_takeoff && flight.datetime_landed)
+                ? "?" + new URLSearchParams({ from: flight.datetime_takeoff, to: flight.datetime_landed }) : "";
+            const pathData = await $.get(`{{url_for("flight_tracks", username=username, fr24_id='' )}}${flight.fr24_id}${win}`);
             const coordinates = pathData.coordinates;
 
             updateFr24PathProgressBar(40);
@@ -3424,8 +3576,12 @@
                 }
             }
 
-            // Fill in dates and times using local times from API
-            if (flight.datetime_takeoff_local && flight.datetime_landed_local) {
+            // Fill in dates and times using local times from API, only when the trip has
+            // none: its own are its schedule, which FR24 does not know (take-off and landing
+            // are not when it left and reached the gate)
+            if (flight.datetime_takeoff_local && flight.datetime_landed_local
+                    && !document.getElementById('newTripStartTime').value
+                    && !document.getElementById('newTripEndTime').value) {
                 const takeoffDate = new Date(flight.datetime_takeoff_local);
                 const landedDate = new Date(flight.datetime_landed_local);
 
@@ -4071,6 +4227,18 @@
           updateFromActual('newTripEndDate', 'newTripEndTime', 'arrActualDate', 'arrActualTime', 'arrivalDelayMinutes', true);
       });
     });
+
+    // From elsewhere on the page (the flight's "find actual times"): set both delays, in
+    // seconds or null, and show them as the user last chose to see them
+    window.setTripDelays = function (dep, arr) {
+      depDelaySec = dep; arrDelaySec = arr;
+      if (dep !== null || arr !== null) {
+        $('#delayToggle').prop('checked', true);
+        $('#delayModeSwitchWrapper').css('display', 'inline-flex');
+      }
+      if ($('#delayToggle').is(':checked')) setDatetimeMode($('#delayModeSwitch').is(':checked'));
+      else { fillMinutes('departureDelayMinutes', dep); fillMinutes('arrivalDelayMinutes', arr); }
+    };
 
     // On submit: clear delay values if toggle is unchecked
     $('form').not('#fr24PathForm').on('submit', function() {

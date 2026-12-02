@@ -25,6 +25,9 @@
     }
     #dataTable td.child table.trip-stops-table td.ts-time { font-variant-numeric: tabular-nums; color: #374151; }
     #dataTable td.child table.trip-stops-table td.ts-platform { color: #8a93a2; font-size: 0.8rem; }
+    /* A flight's: terminal over gate, small */
+    #dataTable td.child details.ts-flight table.trip-stops-table td.ts-platform { line-height: 1.25; font-size: 0.75rem; }
+    #dataTable td.child table.trip-stops-table tr.ts-stop td.ts-name i { color: #8a93a2; font-size: 0.8em; margin-right: 2px; }
     #dataTable td.child table.trip-stops-table tr.ts-stop td.ts-name { color: #4b5563; }
     #dataTable td.child table.trip-stops-table tr.ts-end td.ts-name { font-weight: 600; color: #1f2733; }
     #dataTable td.child table.trip-stops-table td.ts-mark { position: relative; width: 14px; padding: 0 10px 0 0; }
@@ -2078,7 +2081,7 @@ function processHiddenData(rowIdx, columns){
                     col._forceDetail = true;
                 }
             }
-            if (col.title == "{{tripSpeed}}" && rowData.trip_length > 0) {
+            if (col.title == "{{tripSpeed}}" && rowData.trip_length > 0 && !(rowData.flight_timeline && rowData.flight_timeline.airborne > 0)) {
                 const scheduledDur = rowData.trip_duration[1];
                 const actualDur = scheduledDur + (rowData.arrival_delay || 0) - (rowData.departure_delay || 0);
                 if (actualDur !== scheduledDur) {
@@ -2098,6 +2101,9 @@ function processHiddenData(rowIdx, columns){
             var label = thAttrTitle || $('<div>').html(col.title).text().trim();
             // For icon-only columns, pair each icon with its tooltip text, one line per item
             var displayData = col.data;
+            // A flight's timeline shares the stops' column: its own caption
+            var caption = /^<details class="trip-stops[^"]*"[^>]* data-caption="([^"]*)"/.exec(displayData || '');
+            if (caption) label = caption[1];
             if (thAttrTitle) {
                 var $cell = $('<div>').html(col.data);
                 var pairs = [];
@@ -2214,7 +2220,16 @@ var STOPS_TEXT = {
     // A stop's platform: a track by train, a stand by bus, a pier by ferry.
     track: {{ platform_text('train')|tojson }},
     bus: {{ platform_text('bus')|tojson }},
-    ferry: {{ platform_text('ferry')|tojson }}
+    ferry: {{ platform_text('ferry')|tojson }},
+    // A flight's timeline (renderFlightTimeline)
+    timeline: {{ timeline|tojson }},
+    terminal: {{ timelineTerminal|tojson }},
+    gate: {{ stopGate|tojson }},
+    gateOut: {{ timelineGateOut|tojson }},
+    gateIn: {{ timelineGateIn|tojson }},
+    takeoff: {{ runwayTakeoff|tojson }},
+    landing: {{ runwayLanding|tojson }},
+    diverted: {{ timelineDiverted|tojson }}
 };
 function escapeStopText(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -2245,8 +2260,77 @@ function labelFlag(label) {
     var m = /^(\uD83C[\uDDE6-\uDDFF]){2}/.exec(label || '');
     return m ? m[0] : '';
 }
+// A flight's timeline, in the stops' place and look: the gates at each end (the
+// scheduled time and its delay as on the row, then the time it really left or reached
+// the gate when it differs), the runway times between them, terminal and gate on the
+// side. Local times at each airport, as saved.
+function renderFlightTimeline(row) {
+    var tl = row.flight_timeline;
+    // HH:MM, with the row's own "(+1)" when it's a day after the departure date
+    function hm(v) {
+        if (!v) return '';
+        var days = row.start_date ? Math.round((Date.parse(String(v).slice(0, 10)) - Date.parse(row.start_date)) / 86400000) : 0;
+        return String(v).slice(11, 16) + (days > 0 ? '(+' + days + ')' : '');
+    }
+    function line(kind, name, time, side) {
+        return '<tr class="ts-' + kind + '"><td class="ts-mark"><span></span></td>' +
+            '<td class="ts-name">' + name + '</td><td class="ts-time">' + time + '</td>' +
+            '<td class="ts-platform">' + side + '</td></tr>';
+    }
+    function where(terminal, gate, sep) {
+        return [terminal ? STOPS_TEXT.terminal + ' ' + terminal : '', gate ? STOPS_TEXT.gate + ' ' + gate : '']
+            .filter(Boolean).map(escapeStopText).join(sep || '<br>');
+    }
+    // The airport as its flag and code ("🇩🇰 CPH"): the row above already names it in
+    // full, and the code keeps the table narrow enough for a phone. Whole otherwise.
+    function airport(label) {
+        var m = /\(([A-Z0-9]{3,4})\)\s*$/.exec(label || '');
+        if (!m) return escapeStopText(label);
+        var flag = labelFlag(label);
+        return '<span title="' + escapeStopText(label) + '">' + escapeStopText((flag ? flag + ' ' : '') + m[1]) + '</span>';
+    }
+    // Minutes since the departure day's midnight of "HH:MM(+N)", for comparing two of them
+    function minutes(t) {
+        var m = /^(\d{2}):(\d{2})(?:\(\+(\d+)\))?/.exec(t || '');
+        return m ? (+m[3] || 0) * 1440 + (+m[1]) * 60 + (+m[2]) : null;
+    }
+    // At the gate. With a delay saved on the trip, as the row's Départ/Arrivée lines show
+    // it: the scheduled time in grey, the actual one in red (or green). Without one it was
+    // a normal operation, a few minutes either way: just when it left or reached the gate,
+    // plain like the runway times, else the scheduled time.
+    function gateTime(sched, actual, delay, label) {
+        if (!delay) {
+            return actual ? '<span title="' + escapeStopText(label) + '">' + escapeStopText(actual) + '</span>'
+                          : escapeStopText(sched || '');
+        }
+        if (!actual && sched) actual = addSecsToDisplayTime(sched, delay);
+        var a = minutes(actual), p = minutes(sched);
+        if (!actual || a === p) return escapeStopText(sched || actual || '');
+        if (p === null) return '<span title="' + escapeStopText(label) + '">' + escapeStopText(actual) + '</span>';
+        return '<span class="planned-value">' + escapeStopText(sched) + '</span> <span class="' + (a > p ? 'delay-late' : 'delay-early') +
+            '" title="' + escapeStopText(label) + '">' + escapeStopText(actual) + '</span>';
+    }
+    var rows = [line('end', airport(row.origin_station),
+        gateTime(row.start_time, hm(tl.out), row.departure_delay, STOPS_TEXT.gateOut), where(tl.dep_terminal, tl.dep_gate))];
+    if (tl.off) rows.push(line('stop', '<i class="fa-solid fa-plane-departure"></i> ' + escapeStopText(STOPS_TEXT.takeoff), escapeStopText(hm(tl.off)), ''));
+    if (tl.on) rows.push(line('stop', '<i class="fa-solid fa-plane-arrival"></i> ' + escapeStopText(STOPS_TEXT.landing), escapeStopText(hm(tl.on)), ''));
+    var dest = airport(row.destination_station);
+    if (tl.diverted_to) dest += ' <span class="delay-late">' + escapeStopText(STOPS_TEXT.diverted.replace('{airport}', tl.diverted_to)) + '</span>';
+    rows.push(line('end', dest,
+        gateTime(row.end_time, hm(tl.in), row.arrival_delay, STOPS_TEXT.gateIn), where(tl.arr_terminal, tl.arr_gate)));
+    // Folded: where it left from and arrived at, else its gate times
+    var ends = [where(tl.dep_terminal, tl.dep_gate, ' · '), where(tl.arr_terminal, tl.arr_gate, ' · ')];
+    var summary = ends[0] || ends[1] ? ends.map(function (e) { return e || '…'; }).join(' → ')
+        : (tl.out || tl.in) ? escapeStopText((hm(tl.out) || '…') + ' → ' + (hm(tl.in) || '…'))
+        : escapeStopText(STOPS_TEXT.timeline);
+    return '<details class="trip-stops ts-flight" data-caption="' + escapeStopText(STOPS_TEXT.timeline) + '"><summary><span class="ts-toggle">' +
+        summary + '</span></summary>' +
+        '<table class="trip-stops-table"><tbody>' + rows.join('') + '</tbody></table></details>';
+}
 function renderStops(data, type, row) {
-    if (type !== 'display' || !data) return '';
+    if (type !== 'display') return '';
+    if (row.flight_timeline) return renderFlightTimeline(row);
+    if (!data) return '';
     var waypoints;
     try { waypoints = typeof data === 'string' ? JSON.parse(data) : data; } catch (e) { return ''; }
     var stops = (waypoints || []).filter(function (wp) { return wp && wp.stop; }).map(function (wp) { return wp.stop; });
@@ -2361,6 +2445,11 @@ function renderLength(data, type, row) {
 function renderSpeed(data, type, row) {
     if (type === 'display') {
         if(row.trip_length==0) return "";
+        // A flight with take-off and landing: its speed in the air, delays or not
+        var airborne = row.flight_timeline && row.flight_timeline.airborne;
+        if (airborne > 0) {
+            return `<span title="${escapeStopText(STOPS_TEXT.takeoff + ' → ' + STOPS_TEXT.landing)}">${Math.round((row.trip_length / airborne) * 3.6)}\xa0km/h</span>`;
+        }
         else{
             const scheduledDur = row.trip_duration[1];
             const speed = Math.round((row.trip_length / scheduledDur) * 3.6);

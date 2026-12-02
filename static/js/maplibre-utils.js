@@ -665,6 +665,7 @@ function applyLiveTracks(trips, liveTracks, features) {
         trip.liveUpdated = live.updated || null;
         if (live.altitude) trip.altitude = live.altitude;
         if (live.timestamps) trip.timestamps = live.timestamps;
+        if (live.elevations) trip.liveElevations = live.elevations;
 
         if (features) {
             const feature = features.find(f => f && f.properties.id === trip.trip.uid);
@@ -1405,6 +1406,24 @@ function _setGroundAircraftVisible(map, visible) {
 // tilting the map reveals the altitude profile rising above the ground track.
 // Server only sends altitude for premium owners (the "clout" gate); here a free
 // per-viewer toggle decides whether to actually render it (the performance gate).
+// Altitudes as heights above the airports rather than above the sea. FR24 gives altitude
+// above the sea but 0 on the ground, so over the flat map an approach to an airport 200 m
+// up stayed 200 m above its runway, then dropped to the ground in one step. `elevations`
+// is the ground under the departure and arrival airports (src/terrain.py, Mapterhorn),
+// blended between them by how far along the route each point is.
+function _aboveAirports(altitude, path, elevations, origin, dest) {
+    if (!elevations || (elevations[0] == null && elevations[1] == null) || !origin || !dest) return altitude;
+    const e0 = elevations[0] ?? elevations[1], e1 = elevations[1] ?? elevations[0];
+    const dist = (a, b) => Math.hypot((a[1] - b[1]) * Math.cos(a[0] * Math.PI / 180), a[0] - b[0]);
+    return altitude.map((a, i) => {
+        if (!(a > 0)) return 0;
+        const p = path[i] || path[path.length - 1];
+        const d0 = dist(p, origin), d1 = dist(p, dest);
+        const f = d0 + d1 > 0 ? d0 / (d0 + d1) : 0;
+        return Math.max(0, a - (e0 + (e1 - e0) * f));
+    });
+}
+
 async function build3DFlightLayer(map, trips, options = {}) {
     // deck.gl's overlay can't follow MapLibre's globe projection (the track
     // detaches from the sphere), so skip 3D entirely in globe mode — the flat 2D
@@ -1431,8 +1450,12 @@ async function build3DFlightLayer(map, trips, options = {}) {
         // livePath when the flight is being tracked: the altitude array is parallel to
         // the live track, not to the stored two-point route.
         const path = _coerceArray(trip.livePath || trip.path);   // [[lat, lng], ...]
-        const altitude = _coerceArray(trip.altitude);  // [m, ...] parallel to path
+        let altitude = _coerceArray(trip.altitude);  // [m, ...] parallel to path
         if (!path || !altitude || altitude.length < 2) return;
+        // The logged route's ends are the airports (a live track can start in the air)
+        const route = _coerceArray(trip.path) || path;
+        altitude = _aboveAirports(altitude, path, trip.liveElevations || trip.trip.elevations,
+                                  route[0], route[route.length - 1]);
         const n = Math.min(path.length, altitude.length);
         const coords = [];
         for (let i = 0; i < n; i++) {

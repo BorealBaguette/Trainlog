@@ -49,6 +49,10 @@ newTrip = {{ trip_data | tojson }};
 if (!newTrip && id) {
     newTrip = JSON.parse(sessionStorage.getItem(id));
 }
+// A flight imported while still in the air has only part of its track: saved as a
+// straight line, which live tracking draws over as it flies (an FR24 route would read as
+// landed, and never be tracked), and no track fetched for it.
+if (newTrip && newTrip.fr24_in_flight) useFR24 = false;
 
 if (!newTrip) {
     document.getElementById('sidebar-content').innerHTML = '<h4>Error: No trip data provided</h4>';
@@ -98,7 +102,10 @@ async function updateRoute() {
         if (!fr24PathCache) {
             showLoadingSidebar();
             try {
-                const res = await fetch(`{{url_for("flight_tracks", username=username, fr24_id='' )}}${newTrip.fr24_id}`);
+                // The flight's take-off and landing, so other rotations under its id are dropped
+                const win = (newTrip.fr24_takeoff && newTrip.fr24_landed)
+                    ? "?" + new URLSearchParams({ from: newTrip.fr24_takeoff, to: newTrip.fr24_landed }) : "";
+                const res = await fetch(`{{url_for("flight_tracks", username=username, fr24_id='' )}}${newTrip.fr24_id}${win}`);
                 const data = await res.json();
                 fr24PathCache = data.coordinates;
                 fr24AltCache = data.altitude;
@@ -181,7 +188,9 @@ function updateSidebar(isFr24Active) {
     flutterBridge.routeInfo(distanceAndTimeText, kmRaw, durationRaw);
     flutterBridge.loading(false);
 
-    if (newTrip.fr24_id) {
+    if (newTrip.fr24_in_flight) {
+        content += `<p class="text-muted small">${ {{ fr24InFlightNote|tojson }} }</p>`;
+    } else if (newTrip.fr24_id) {
         content += `<div class="submit-control"><button type="button" class="btn btn-sm btn-outline-primary" onclick="toggleRoute()">Switch to ${isFr24Active ? 'Geodesic' : 'FR24'} Path</button></div>`;
     }
 

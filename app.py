@@ -297,6 +297,8 @@ from src.trips import (
 )
 from src.paths import Path, coords_to_ewkt, fetch_raw_path, geom_geojson_to_coords
 from src.track_profile import TRACK_TYPES, track_from_route
+from src.terrain import point_heights
+from src import flight_timeline
 from src.trips.freehand_transform import (
     apply_to_trip,
     purge_expired_backups,
@@ -598,6 +600,56 @@ def fetch_and_filter_flights(flight_filter_key, flight_filter_value, target_date
     return {"data": filtered}, 200
 
 
+@app.route("/api/u/<username>/oag_schedule")
+@login_required
+def oag_schedule(username):
+    """A flight's schedule, for prefilling a flight logged in advance: by flight number
+    (?number=AF1680&date=YYYY-MM-DD) or by route (?dep=CDG&arr=LHR&date=...&time=HH:MM).
+    Any day OAG knows (about a year back), within the user's monthly OAG lookups."""
+    if not flight_timeline.oag_enabled():
+        return jsonify({"error": "unavailable"}), 404
+    date = request.args.get("date") or ""
+    try:
+        if request.args.get("number"):
+            result = flight_timeline.lookup_flight(username, request.args["number"], date)
+        elif request.args.get("dep") and request.args.get("arr"):
+            result = flight_timeline.lookup_route(
+                username, request.args["dep"], request.args["arr"], date, request.args.get("time") or None
+            )
+        else:
+            return jsonify({"error": "query"}), 400
+    except flight_timeline.QuotaExceeded:
+        return jsonify({"error": "quota"}), 429
+    except ValueError as exc:
+        return jsonify({"error": str(exc) if str(exc) in ("past", "number") else "query"}), 400
+    except requests.RequestException as exc:
+        app.logger.warning("OAG lookup failed: %s", exc)
+        return jsonify({"error": "unavailable"}), 502
+    used, limit = flight_timeline.oag_usage(username)
+    return jsonify({**result, "used": used, "limit": limit})
+
+
+@app.route("/api/u/<username>/fr24_flights")
+@login_required
+def fr24_flights(username):
+    """The flights FR24 saw on a day (from 30 days back), for filling in a flown one: by
+    flight number, registration or route (?number= | ?reg= | ?dep=&arr=[&time=], &date=).
+    Free for the user: only fetching a track counts against their FR24 imports."""
+    args = request.args
+    try:
+        result = flight_timeline.fr24_search(
+            number=args.get("number") or None, reg=args.get("reg") or None,
+            dep=args.get("dep") or None, arr=args.get("arr") or None,
+            date=args.get("date") or "", time=args.get("time") or None,
+        )
+    except ValueError as exc:
+        return jsonify({"error": "range" if str(exc) == "range" else "query"}), 400
+    except requests.RequestException as exc:
+        app.logger.warning("FR24 search failed: %s", exc)
+        return jsonify({"error": "unavailable"}), 502
+    return jsonify(result)
+
+
 @app.route("/api/u/<username>/flight_summary")
 @login_required
 def flight_summary(username):
@@ -659,6 +711,22 @@ def _fr24_epoch(ts):
         return None
 
 
+def _trim_fr24_track(points, takeoff=None, landed=None, margin=20 * 60):
+    """Cut a [lat, lon, alt_m, epoch] FR24 trail down to the one flight asked for.
+
+    FR24 sometimes files the aircraft's previous or next rotation under the same
+    flight id (drawn as the flight there and back, twice the distance). With the
+    flight's take-off and landing times (epoch) only that window is kept, plus a
+    margin for taxiing. Without them the trail stays whole: guessing rotations from
+    altitudes misfires (FR24 leaves some airborne points without one)."""
+    if takeoff and landed and landed > takeoff:
+        lo, hi = takeoff - margin, landed + margin
+        windowed = [p for p in points if p[3] is None or lo <= p[3] <= hi]
+        if len(windowed) >= 2:
+            return windowed
+    return points
+
+
 @app.route("/api/u/<username>/flight_tracks/<fr24_id>")
 @login_required
 def flight_tracks(username, fr24_id):
@@ -701,6 +769,17 @@ def flight_tracks(username, fr24_id):
         for track in data[0]["tracks"]
         if "lat" in track and "lon" in track
     ]
+    # FR24 does not always send them in order (a flight across midnight UTC comes back
+    # from midnight on, then the evening before): by time, or the line runs back and forth
+    enriched.sort(key=lambda p: p[3] if p[3] is not None else float("-inf"))
+    # ?from=&to=: the flight's take-off and landing, to drop other rotations under its id
+    enriched = _trim_fr24_track(
+        enriched,
+        _fr24_epoch(request.args.get("from")),
+        _fr24_epoch(request.args.get("to")),
+    )
+    if len(enriched) < 2:
+        return jsonify({"error": "No track data found"}), 404
     # Interpolate all four components together so the arrays stay aligned with
     # the (identical) interpolation the 2D path used previously.
     enriched = interpolate_track_if_gaps(enriched, 50)
@@ -1802,6 +1881,7 @@ def new(username, vehicle_type, template="new.html"):
         currencyOptions=get_available_currencies(username),
         user_currency=getLoggedUserCurrency(),
         fr24_calls=fr24_usage(username) if vehicle_type == "air" else None,
+        oag_enabled=vehicle_type == "air" and flight_timeline.oag_enabled(),
         # When building a trip for a plan, this enables the relative day+time mode
         # and routes the save to savePlanTrip (the builder is otherwise identical).
         plan_uuid=plan_uuid,
@@ -7073,6 +7153,32 @@ def scottySaveTrip(username):
             return f"Unsupported trip type: {trip_type}", 400
 
 
+def _record_flight_timeline(trip_id, data):
+    """A saved flight's timeline: where its times came from (OAG's schedule when prefilled
+    from it) and what really happened: OAG's status for a flown flight found there, FR24's
+    events for one found on FR24 that has landed.
+    Never lets the save fail: the trip is saved already."""
+    try:
+        schedule = data.get("oag_schedule")
+        if isinstance(schedule, str):
+            schedule = json.loads(schedule or "null")
+        if isinstance(schedule, dict):
+            with pg_session() as pg:
+                flight_timeline.save_schedule(pg, trip_id, {**schedule, "source": "oag"})
+                # A flown flight: what really happened, from OAG's status (FR24's events,
+                # when the flight came from FR24 too, fill in the rest below)
+                if isinstance(schedule.get("actual"), dict):
+                    flight_timeline.store_oag_actual(pg, trip_id, schedule["actual"])
+        in_flight = data.get("fr24_in_flight") in (True, "true")
+        if data.get("fr24_id") and not in_flight:
+            flight_timeline.record_fr24_import(
+                trip_id, str(data["fr24_id"]),
+                times_from_fr24=data.get("fr24_filled_times") in (True, "true"),
+            )
+    except Exception:
+        app.logger.exception("Flight timeline failed for trip %s", trip_id)
+
+
 @app.route("/u/<username>/saveFlight/<type>", methods=["GET", "POST"])
 @login_required
 def saveFlight(username, type):
@@ -7107,6 +7213,7 @@ def saveFlight(username, type):
             altitude=altitude,
             timestamps=timestamps,
         )
+        _record_flight_timeline(trip.trip_id, newTrip)
         if request.form.get("fromApp") == "true":
             return jsonify({
                 "newTrip": trip.to_dict(),
@@ -7211,6 +7318,17 @@ def updateTrip(username):
 
         new_trip = update_trip_values_from_form_data(trip_id, formData)
         update_trip(trip_id, new_trip, formData)
+        if formData.get("fr24_id") and formData.get("path"):
+            _record_flight_timeline(int(trip_id), formData)
+        elif formData.get("ftl"):
+            # The flight's timeline as the user edited it (a fresh FR24 import above wins)
+            try:
+                with pg_session() as pg:
+                    flight_timeline.save_user_timeline(pg, int(trip_id), {
+                        k[4:]: v for k, v in formData.items() if k.startswith("ftl_")
+                    })
+            except Exception:
+                logger.exception("Flight timeline edit not saved for trip %s", trip_id)
     return ""
 
 
@@ -7227,6 +7345,8 @@ def copyTrip(username):
         new_trip = update_trip_values_from_form_data(new_trip_id, formData)
 
         update_trip(new_trip_id, new_trip, formData)
+        if formData.get("fr24_id") and formData.get("path"):
+            _record_flight_timeline(int(new_trip_id), formData)
         return jsonify(new_trip_id)
     return ""
 
@@ -9114,6 +9234,16 @@ def processPublicTrips(tripIds):
         paths[path["trip_id"]] = path["path"]
     altitudes = {row["trip_id"]: row["altitude"] for row in trackResult}
     timestamps = {row["trip_id"]: row["timestamps"] for row in trackResult}
+    # Flights' timelines (FR24's events, fetched now for one that landed since), shown
+    # beside their schedule
+    try:
+        # (tripIds is the list of the ones this viewer may see by now)
+        flight_timeline.fetch_due_events([int(i) for i in tripIds])
+        with pg_session() as pg:
+            flight_timelines = flight_timeline.timelines(pg, [int(i) for i in tripIds])
+    except Exception:
+        app.logger.exception("Flight timelines failed")
+        flight_timelines = {}
 
     total_price = 0
     total_carbon = 0
@@ -9185,6 +9315,8 @@ def processPublicTrips(tripIds):
         )
         # On a flight the field holds the drawing variant, not a trainset.
         trip["airframe_variant"] = airframe_variant_of(trip.get("type"), trip.get("material_type_advanced"))
+        if is_flight and trip["uid"] in flight_timelines:
+            trip["timeline"] = flight_timelines[trip["uid"]]
         if trip.get("material_type_advanced") and not is_flight:
             with pg_session() as pg:
                 trip["trainset"] = public_trainset_info(
@@ -9199,7 +9331,18 @@ def processPublicTrips(tripIds):
                 "timestamps": timestamps.get(trip["uid"]) if show_3d else None,
             }
         )
-    
+
+    # The ground under a 3D flight's two airports: FR24's altitude is above the sea, and
+    # the 3D view draws heights above these (one batch of terrain reads for the page)
+    flights_3d = [d for d in tripList if d["altitude"] and len(d["path"]) >= 2]
+    if flights_3d:
+        try:
+            heights = point_heights([p[:2] for d in flights_3d for p in (d["path"][0], d["path"][-1])])
+            for k, d in enumerate(flights_3d):
+                d["trip"]["elevations"] = heights[2 * k:2 * k + 2]
+        except Exception:
+            app.logger.exception("Airport elevations failed")
+
     def _pub_trip_sort_key(d):
         # Dated trips store utc_filtered_start_datetime as a "YYYY-MM-DD HH:MM:SS"
         # string; non-dated trips use the sentinel ints -1 (past) and 1 (future).
@@ -10025,6 +10168,16 @@ def get_trips_api_internal(username, is_public=False):
             for field in share_view.PRICE_FIELDS:
                 trip.pop(field, None)
 
+    # Flights: their timeline (gates, runway times, terminals), shown with the stops
+    air_uids = [int(t["uid"]) for t in trip_dicts if t["type"] in ("air", "helicopter")]
+    if air_uids:
+        with pg_session() as pg:
+            flight_tls = flight_timeline.timelines(pg, air_uids)
+        for trip in trip_dicts:
+            tl = flight_tls.get(int(trip["uid"])) if trip["type"] in ("air", "helicopter") else None
+            if tl:
+                trip["flight_timeline"] = tl
+
     # Format trips for display
     trip_list = [formatTrip(trip) for trip in trip_dicts]
 
@@ -10277,6 +10430,9 @@ def user_settings(username):
         # can't enable it without premium.
         params["flight_3d"] = ("flight_3d" in request.form) and bool(user.premium)
         params["live_tracking"] = ("live_tracking" in request.form) and bool(user.premium)
+        params["live_tracking_details"] = (
+            "live_tracking_details" in request.form
+        ) and bool(user.premium)
 
         for param in params:
             if getattr(user, param) != params[param]:
@@ -10297,6 +10453,7 @@ def user_settings(username):
     colorblind_checked = "checked" if user.colorblind else ""
     flight_3d_checked = "checked" if user.flight_3d else ""
     live_tracking_checked = "checked" if user.live_tracking else ""
+    live_tracking_details_checked = "checked" if user.live_tracking_details else ""
     exact_waypoints_checked = "checked" if user.exact_waypoints else ""
     discord_autopost_checked = "checked" if user.discord_autopost else ""
     discord_main_checked = "checked" if user.discord_main_enabled else ""
@@ -10318,6 +10475,7 @@ def user_settings(username):
         user_theme=user.theme,
         flight_3d_checked=flight_3d_checked,
         live_tracking_checked=live_tracking_checked,
+        live_tracking_details_checked=live_tracking_details_checked,
         exact_waypoints_checked=exact_waypoints_checked,
         discord_autopost_checked=discord_autopost_checked,
         discord_main_checked=discord_main_checked,
@@ -10776,6 +10934,11 @@ def edit_copy_trip(username, tripId, edit_copy_type):
     else:
         tripDepartureDelay = int(trip["departure_delay"] / 60) if trip["departure_delay"] is not None else ""
         tripArrivalDelay = int(trip["arrival_delay"] / 60) if trip["arrival_delay"] is not None else ""
+
+    flight_tl = None
+    if edit_copy_type == "edit" and trip["type"] in ("air", "helicopter"):
+        with pg_session() as pg:
+            flight_tl = flight_timeline.timelines(pg, [int(tripId)]).get(int(tripId)) or {}
         
     context = {
         "title": lang[session["userinfo"]["lang"]][edit_copy_type],
@@ -10818,6 +10981,11 @@ def edit_copy_trip(username, tripId, edit_copy_type):
         "colorblind": colorblind,
         "tripDepartureDelay": tripDepartureDelay,
         "tripArrivalDelay": tripArrivalDelay,
+        "flight_timeline": flight_tl,
+        "ftl_departure_threshold": int(flight_timeline.DEPARTURE_DELAY_THRESHOLD.total_seconds()),
+        # The edit page's "find actual times" (OAG): whether it's there, and how much is left
+        "oag_enabled": flight_tl is not None and flight_timeline.oag_enabled(),
+        "oag_usage": flight_timeline.oag_usage(username) if flight_tl is not None and flight_timeline.oag_enabled() else None,
         "tripPowerType": trip.get("power_type"),
         "tripCo2Override": trip.get("co2_override"),
         "tripDeparturePlatform": trip.get("departure_platform") or "",
@@ -14945,6 +15113,13 @@ def ensure_auth_db_columns():
         authDb.session.execute(
             sqlalchemy.text(
                 "ALTER TABLE user ADD COLUMN live_tracking BOOLEAN NOT NULL DEFAULT 0"
+            )
+        )
+        authDb.session.commit()
+    if "live_tracking_details" not in existing:
+        authDb.session.execute(
+            sqlalchemy.text(
+                "ALTER TABLE user ADD COLUMN live_tracking_details BOOLEAN NOT NULL DEFAULT 0"
             )
         )
         authDb.session.commit()

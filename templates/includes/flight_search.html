@@ -1,0 +1,409 @@
+{# Finding the flight, in the Transitous departures bar's look (#motisGroup inside #oagRow,
+   which the page provides). Once the form says enough, a flight number, a registration
+   (flown flights only) or both airports, and the day, the bar offers the search ("Search
+   flights on Wed 2 Dec · BGO → OSL"); a click runs it and opens the list. While the day is
+   still the form's own default (today), the click first opens a calendar to pick it.
+
+   Where the flights come from (src/flight_timeline.py), in one search:
+   - OAG, any day (about a year back, and ahead): the schedule, and what really happened
+     to a flown flight. One of the user's monthly lookups when it finds flights;
+   - with it, from 30 days back to today, FR24: what really flew, its track and its
+     registration (free for the user; the track, fetched later on the routing page, is
+     what counts against their FR24 imports). Each FR24 flight gets OAG's schedule laid
+     over it; OAG's flights FR24 did not see (still to come, today) follow them.
+   Once the user's lookups are spent (or OAG is down), FR24 answers alone where it can,
+   and the list says why there is no schedule. Their count shows only when few are left.
+
+   Picking a flight fills in the form through window.applyFlight(flight, number, fillTimes),
+   which the page provides, and keeps what the save needs: window.FR24 for a flown one (its
+   track, its timeline), window.OAG_SCHEDULE for a scheduled one.
+   With: flight_precise, the selector of the "precise dates" radio. #}
+<script>
+(function initFlightSearch() {
+  var urls = { fr24: "{{ url_for('fr24_flights', username=username) }}",
+               oag: "{{ url_for('oag_schedule', username=username) }}" };
+  var oagEnabled = {{ (oag_enabled or false)|tojson }};
+  var fr24TracksLeft = {{ (fr24_calls is not number or fr24_calls < 5)|tojson }};
+  var precise = {{ flight_precise|tojson }};
+  var typeIcon = "{{ static_autoversion('images/icons/trip_logos/air.png') }}";
+  var texts = {
+    title: {{ flightSearchTitle|tojson }}, searchDay: {{ flightSearchDay|tojson }},
+    searching: {{ flightSearching|tojson }}, none: {{ flightSearchNone|tojson }},
+    unavailable: {{ flightSearchUnavailable|tojson }}, tooOld: {{ flightSearchTooOld|tojson }},
+    inAir: {{ flightSearchInAir|tojson }},
+    more: {{ oagMore|tojson }}, quota: {{ oagQuota|tojson }}, usage: {{ oagUsage|tojson }},
+    credit: {{ oagCredit|tojson }}, fr24Limit: {{ fr24LimitInfo|tojson }}
+  };
+  var FR24_DAYS_BACK = 30;
+  // The lookups left to show only from this many down; OAG no longer asked once none are
+  var OAG_FEW_LEFT = 3, oagSpent = false;
+  var hourFmt = new Intl.NumberFormat("{{ langId }}" || 'en', { style: 'unit', unit: 'hour', unitDisplay: 'short' });
+  var minFmt = new Intl.NumberFormat("{{ langId }}" || 'en', { style: 'unit', unit: 'minute', unitDisplay: 'short' });
+  var dayFmt = new Intl.DateTimeFormat("{{ langId }}" || 'en', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  var $row = $('#oagRow'), $toggle = $('#motisToggle'), $menu = $('#motisMenu');
+  var timer = null, xhr = null, shownKey = null, offered = null, answer = null;
+  var applied = null, applying = false, answers = {}, logos = {};
+  // Whether the user gave the day: edited it, or the form came with another than today
+  // (a trip chained to the last one, a restored form). Today as the page's default is no answer.
+  var dateEdited = false;
+  function dateGiven() { return dateEdited || $('#newTripStartDate').val() !== getCurrentDate(); }
+  // The time likewise: the page's default is now, which says nothing about the flight. It
+  // counts once typed, or when the form came with its day (chained, restored).
+  var timeEdited = false, cameWithDay = $('#newTripStartDate').val() !== getCurrentDate();
+  function timeGiven() { return timeEdited || cameWithDay; }
+  // The calendar the bar opens to ask for the day: a date input of its own, unseen, at the bar.
+  $row.css('position', 'relative');
+  var $pick = $('<input type="date" tabindex="-1" aria-hidden="true">').css({
+    position: 'absolute', left: 0, bottom: 0, width: 1, height: 1, opacity: 0, border: 0, padding: 0, pointerEvents: 'none'
+  }).appendTo($row);
+
+  function iata(selector) {
+    return (($(selector).val() || '').match(/\(([A-Z]{3})\)\s*$/) || [])[1] || '';
+  }
+  function airportsKey() { return iata('#originStation') + '|' + iata('#destinationStation'); }
+  // "AF1680", "U2 2345", "9W123": an airline code (two characters, a letter among them) and a number.
+  function flightNumber() {
+    var v = ($('#lineName').val() || '').replace(/\s+/g, '').toUpperCase();
+    return /^([A-Z]{2}|[A-Z]\d|\d[A-Z])\d{1,4}[A-Z]?$/.test(v) ? v : '';
+  }
+  // "F-HBXD", "N123AB", "JA8089", "HB-JNA": letters and digits, a dash at most, 4 to 8.
+  function registration() {
+    var v = ($('#reg').val() || '').replace(/\s+/g, '').toUpperCase();
+    return /^[A-Z0-9]{1,3}-?[A-Z0-9]{2,6}$/.test(v) && /[A-Z]/.test(v) && v.length >= 4 ? v : '';
+  }
+  function shiftDay(days) { return new Date(Date.now() + days * 86400000).toTimezonedISOString().slice(0, 10); }
+
+  // The question the form asks, or null when it does not say enough: its source by the day,
+  // then by flight number (exact), registration (FR24 only) or route. A route search around
+  // a time asks for the flights within two hours of its hour, so minutes are no new question.
+  function query() {
+    var date = $('#newTripStartDate').val(), time = timeGiven() ? $('#newTripStartTime').val() : '';
+    if (!$(precise).is(':checked') || !date) return null;
+    var today = getCurrentDate();
+    var source = date < shiftDay(-FR24_DAYS_BACK) ? (oagEnabled ? 'oag' : 'old')
+      : date < today ? 'fr24' : date === today ? 'today' : 'oag';
+    if (source === 'oag' && !oagEnabled) return null;
+    var number = flightNumber(), reg = source !== 'oag' && registration();
+    var dep = iata('#originStation'), arr = iata('#destinationStation');
+    var hour = time ? time.slice(0, 2) + ':00' : '';
+    var params, what;
+    if (number) { params = { number: number }; what = number; }
+    else if (reg) { params = { reg: reg }; what = reg; }
+    else if (dep && arr) { params = { dep: dep, arr: arr }; if (hour) params.time = hour; what = dep + ' → ' + arr; }
+    else return null;
+    params.date = date;
+    return { source: source, params: params, what: what,
+             key: [source, params.number || params.reg || dep + '-' + arr, date, params.time || ''].join('|') };
+  }
+
+  // idle: 'search' (the offer to search) or 'day' (the offer to pick the day first)
+  function setToggle(label, count, enabled, loading, idle) {
+    $toggle.toggleClass('loading', !!loading).attr('aria-busy', loading ? 'true' : null);
+    $toggle.find('.motis-clock').attr('class', 'motis-clock ' +
+      (idle === 'day' ? 'fa-regular fa-calendar' : idle ? 'fa-solid fa-magnifying-glass' : 'fa-solid fa-plane-departure'));
+    $('#motisToggleLabel').text(label);
+    $('#motisCount').text(count || '').toggle(!!count);
+    $('#motisChevron').toggle(enabled && !idle);
+    $toggle.prop('disabled', !enabled);
+    $row.show();
+  }
+  // The sources' logos, for the list's attribution line
+  var fr24Logo = "{{ static_autoversion('images/icons/fr24.png') }}";
+  var oagLogo = "{{ static_autoversion('images/icons/oag.png') }}";
+  function hide() {
+    if (xhr) xhr.abort();
+    answer = offered = null;
+    $menu.empty();
+    $row.hide();
+  }
+
+  // The bar for what the form now asks: its answer when it was asked before, else the offer
+  // to ask it.
+  function update() {
+    if (applying) return;
+    var q = query();
+    if (!q) {
+      shownKey = null;
+      // A picked flight stays shown until the form asks something else.
+      if (!applied) hide();
+      return;
+    }
+    var given = dateGiven();
+    if (q.key + given === shownKey) return;
+    shownKey = q.key + given;
+    if (xhr) { xhr.abort(); xhr = null; }
+    offered = null;
+    answer = null;
+    $menu.empty();
+    if (q.source === 'old') { setToggle(texts.tooOld, null, false); return; }
+    if (given && answers[q.key]) { answer = answers[q.key]; render(); return; }
+    offered = q;
+    if (given) setToggle(texts.searchDay.replace('{date}', dayLabel(q.params.date)) + ' · ' + q.what, null, true, false, 'search');
+    else setToggle(texts.title + ' · ' + q.what, null, true, false, 'day');
+  }
+
+  // The answer to what the form asks now, from memory or by the lookup, list open.
+  function answerNow() {
+    var q = query();
+    if (!q) return;
+    shownKey = q.key + true;
+    offered = null;
+    if (q.source === 'old') { setToggle(texts.tooOld, null, false); return; }
+    if (answers[q.key]) {
+      answer = answers[q.key];
+      render();
+      bootstrap.Dropdown.getOrCreateInstance($toggle[0]).show();
+    } else {
+      search(q);
+    }
+  }
+
+  // The day picked in the bar's calendar: into the form, as if typed there, then the search.
+  $pick.on('change', function () {
+    if (!this.value) return;
+    dateEdited = true;
+    // The form's own date pickers re-derive their bounds (min/max) on focusout.
+    $('#newTripStartDate').val(this.value).trigger('change').trigger('focusout');
+    answerNow();
+  });
+  function pickDay() {
+    $pick.attr({ min: oagEnabled ? '' : shiftDay(-FR24_DAYS_BACK), max: oagEnabled ? '' : getCurrentDate() })
+      .val($('#newTripStartDate').val());
+    try {
+      $pick[0].showPicker();
+    } catch (e) {
+      // No calendar to open from script (older browsers): the form's own date field.
+      $('#newTripStartDate')[0].scrollIntoView({ block: 'center' });
+      $('#newTripStartDate').trigger('focus');
+    }
+  }
+
+  function tag(flights, source) {
+    flights.forEach(function (f) { f.source = source; });
+    return flights;
+  }
+  // The bar for a search nothing answered: why
+  function failed(err) {
+    if (err === 'quota') setToggle(texts.quota, null, false);
+    else if (err === 'range') setToggle(texts.tooOld, null, false);
+    else if (err === 'past' || err === 'number' || err === 'query') hide();
+    else setToggle(texts.unavailable, null, false);
+  }
+  // What OAG can be asked for the same question: not a registration.
+  function oagParams(q) { return q.params.reg ? null : q.params; }
+
+  // One source's answer, always resolved: {ok: response} or {error: why}
+  function ask(url, params) {
+    var d = $.Deferred();
+    var req = $.getJSON(url, params)
+      .done(function (res) { d.resolve({ ok: res }); })
+      .fail(function (r, status) { d.resolve({ error: status === 'abort' ? 'abort' : ((r.responseJSON || {}).error || 'unavailable') }); });
+    return { promise: d.promise(), abort: function () { req.abort(); } };
+  }
+
+  // The click on the offer: both sources at once, then one list, open.
+  function search(q) {
+    offered = null;
+    setToggle(texts.searching, null, false, true);
+    var withFr24 = q.source === 'fr24' || q.source === 'today';
+    var withOag = oagEnabled && !!oagParams(q) && !(oagSpent && withFr24);
+    var none = { promise: $.Deferred().resolve(null).promise(), abort: function () {} };
+    var fr24 = withFr24 ? ask(urls.fr24, q.params) : none;
+    var oag = withOag ? ask(urls.oag, oagParams(q)) : none;
+    var current = xhr = { abort: function () { fr24.abort(); oag.abort(); } };
+    $.when(fr24.promise, oag.promise).done(function (f, o) {
+      if (xhr === current) xhr = null;
+      if ((f && f.error === 'abort') || (o && o.error === 'abort')) return;
+      if (o && (o.error === 'quota' || (o.ok && o.ok.used >= o.ok.limit))) oagSpent = true;
+      // Nothing answered: the reason, the FR24 one first (it is the one that would have)
+      if (!(f && f.ok) && !(o && o.ok)) { failed((f && f.error) || (o && o.error) || 'unavailable'); return; }
+      var scheduled = o && o.ok ? tag(o.ok.flights, 'oag') : [], used = {};
+      var flights = f && f.ok ? tag(f.ok.flights, 'fr24') : [];
+      // Each flown flight the schedule has (by its number, operating or codeshare, from the
+      // same airport) gets its scheduled times; the schedule's others follow.
+      flights.forEach(function (fl) {
+        var match = scheduled.find(function (s) {
+          return !used[s.flight + s.departure.utc] && s.departure.icao === fl.departure.icao &&
+            (s.flight === fl.flight || s.codeshares.indexOf(fl.flight) >= 0);
+        });
+        if (match) { fl.schedule = match; used[match.flight + match.departure.utc] = true; }
+      });
+      flights = flights.concat(scheduled.filter(function (s) { return !used[s.flight + s.departure.utc]; }));
+      answers[q.key] = answer = {
+        flights: flights, fr24: !!(f && f.ok), oag: o && o.ok ? o.ok : null,
+        more: !!((f && f.ok && f.ok.more) || (o && o.ok && o.ok.more)),
+        // Why there is no schedule beside FR24's flights
+        oagNote: f && f.ok && o && o.error ? (o.error === 'quota' ? texts.quota : texts.unavailable)
+          : f && f.ok && withFr24 && !withOag && oagSpent ? texts.quota : null
+      };
+      render();
+      if (flights.length) bootstrap.Dropdown.getOrCreateInstance($toggle[0]).show();
+    });
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    // Other airports than the picked flight's: what it brought is no longer the trip's.
+    if (applied && !applying && airportsKey() !== applied.airports) forget();
+    timer = setTimeout(update, 300);
+  }
+
+  function setFlightState(fr24, schedule) {
+    window.FR24 = fr24;
+    window.OAG_SCHEDULE = schedule;
+    // Pages that post their own newTrip (compose) carry them there
+    if (typeof newTrip === 'object' && newTrip) {
+      ['fr24_id', 'fr24_duration', 'fr24_filled_times', 'fr24_in_flight', 'fr24_takeoff', 'fr24_landed'].forEach(function (k) { delete newTrip[k]; });
+      if (fr24) Object.assign(newTrip, fr24);
+      if (schedule) newTrip.oag_schedule = schedule; else delete newTrip.oag_schedule;
+    }
+    if (typeof window.setFr24InFlight === 'function') window.setFr24InFlight({ flight_ended: !(fr24 && fr24.fr24_in_flight) });
+  }
+  function forget() {
+    applied = null;
+    setFlightState(null, null);
+    $menu.find('.motis-item').removeClass('active');
+  }
+
+  function flightKey(f) { return f.source + '|' + f.flight + '|' + f.departure.utc; }
+  function duration(f) {
+    var mins = f.arrival.utc ? Math.round((Date.parse(f.arrival.utc + 'Z') - Date.parse(f.departure.utc + 'Z')) / 60000) : NaN;
+    if (!isFinite(mins) || mins <= 0) return '';
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return !h ? minFmt.format(m) : m ? hourFmt.format(h) + ' ' + minFmt.format(m) : hourFmt.format(h);
+  }
+  function dayLabel(isoDate) {
+    var p = isoDate.split('-').map(Number);
+    return dayFmt.format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+  }
+  function span(dep, arr) {
+    return dep.slice(11, 16) + ' → ' + (arr ? arr.slice(11, 16) : '…');
+  }
+  // The times a row leads with: the schedule's when it has one, else what FR24 saw.
+  function times(f) {
+    var s = f.schedule || f;
+    return span(s.departure.local, s.arrival.local);
+  }
+  // What really happened, beside the schedule: FR24's take-off and landing, or OAG's gate times.
+  function actual(f) {
+    if (f.source === 'fr24') return f.schedule ? span(f.departure.local, f.arrival.local) : '';
+    return f.status && f.status.out_local ? span(f.status.out_local, f.status.in_local) : '';
+  }
+  // The airline's logo, asked once per airline for the whole page.
+  function logo($img, icao) {
+    if (!icao) return;
+    if (!logos[icao]) logos[icao] = $.get('/api/airlines', { icao: icao }).then(function (list) {
+      return (list && list[0] && list[0].logo_url) || null;
+    }, function () { return null; });
+    logos[icao].then(function (src) { if (src) $img.attr('src', src); });
+  }
+
+  function render() {
+    $menu.empty();
+    var flights = (answer && answer.flights) || [];
+    if (!flights.length) { setToggle(texts.none, null, false); return; }
+    flights.forEach(function (f, i) {
+      var lead = f.schedule || f, dep = lead.departure, arr = lead.arrival;
+      var dayDiff = arr.local ? Math.round((Date.parse(arr.local.slice(0, 10)) - Date.parse(dep.local.slice(0, 10))) / 86400000) : 0;
+      var $item = $('<a href="#" class="dropdown-item motis-item">').attr('data-i', i);
+      if (applied && applied.key === flightKey(f)) $item.addClass('active');
+      var $img = $('<img class="motis-logo" alt="">').attr('src', typeIcon).appendTo($item);
+      logo($img, f.operator_icao);
+      $('<span class="motis-time">').text(times(f))
+        .append(dayDiff > 0 ? $('<sup>').text(' +' + dayDiff) : null).appendTo($item);
+      var $head = $('<span class="motis-head">').appendTo($item);
+      $('<span class="motis-line">').text(f.flight || '?').appendTo($head);
+      $('<span class="motis-headsign">').text((dep.iata || dep.icao) + ' → ' + (arr.iata || arr.icao)).appendTo($head);
+      $('<span class="motis-day">').text(dayLabel(dep.local.slice(0, 10))).appendTo($item);
+      var codeshares = (f.schedule || f).codeshares, seen = actual(f);
+      $('<span class="motis-meta">')
+        .append(seen ? $('<span>').append($('<i class="fa-solid fa-plane-up me-1">')).append(document.createTextNode(seen + ' · ')) : null)
+        .append(document.createTextNode([f.in_flight ? texts.inAir : duration(lead), f.aircraft || (f.status && f.status.aircraft),
+                                         f.reg, codeshares.join(', ')].filter(Boolean).join(' · ')))
+        .attr('title', codeshares.join(', ')).appendTo($item);
+      $('<li>').append($item).appendTo($menu);
+    });
+    if (answer.more) $('<li class="motis-source">').css('text-align', 'left').text(texts.more).appendTo($menu);
+    // The credits, one line: each source's logo and name, then what to know
+    // about them: FR24 imports spent, few OAG lookups left (a count always there reads as a
+    // meter running), why there is no schedule.
+    var $credits = $('<li class="motis-source d-flex align-items-center justify-content-end flex-wrap gap-2">');
+    var notes = [];
+    if (answer.fr24) {
+      // White on transparent: darkened, or it is invisible on the list
+      $('<span class="d-inline-flex align-items-center gap-1">')
+        .append($('<img alt="">').attr('src', fr24Logo).css({ height: '1em', filter: 'invert(1) opacity(0.65)' }))
+        .append(document.createTextNode('Flightradar24')).appendTo($credits);
+      if (!fr24TracksLeft) notes.push(texts.fr24Limit);
+    }
+    if (answer.oag) {
+      $('<span class="d-inline-flex align-items-center gap-1">')
+        .append($('<img alt="">').attr('src', oagLogo).css({ height: '0.85em' }))
+        .append(document.createTextNode(texts.credit)).appendTo($credits);
+      if (answer.oag.limit - answer.oag.used <= OAG_FEW_LEFT)
+        notes.push(texts.usage.replace('{used}', answer.oag.used).replace('{limit}', answer.oag.limit));
+    }
+    if (answer.oagNote) notes.push(answer.oagNote);
+    if (notes.length) $('<span>').text(notes.join(' · ')).prependTo($credits);
+    if ($credits.children().length) $credits.appendTo($menu);
+    setToggle(applied && applied.label || texts.title, flights.length, true);
+  }
+
+  async function apply(f) {
+    // The number the user knows the flight by: a codeshare one they typed, else the operating one
+    var typed = flightNumber();
+    var s = f.source === 'oag' ? f : f.schedule;
+    var known = [f.flight].concat(f.codeshares, s ? [s.flight].concat(s.codeshares) : []);
+    var number = typed && known.indexOf(typed) >= 0 ? typed : (f.flight || (s && s.flight));
+    // The schedule's times are the trip's; FR24's (take-off, landing) only when there is no
+    // schedule and the user typed none: typed ones are the schedule, which FR24 does not know.
+    var fillTimes = !!s || !timeEdited;
+    // A flown flight with its schedule: FR24's flight (track, aircraft, registration) at the
+    // schedule's times and terminals.
+    var shown = s && f.source === 'fr24' ? Object.assign({}, f, { departure: s.departure, arrival: s.arrival }) : f;
+    if (f.source === 'oag' && f.status && f.status.aircraft) shown = Object.assign({}, f, { aircraft: f.status.aircraft });
+    applying = true;
+    try {
+      await window.applyFlight(shown, number, fillTimes);
+    } finally {
+      applying = false;
+    }
+    var schedule = s ? { flight: s.flight, codeshares: s.codeshares,
+                         dep_terminal: s.departure.terminal, arr_terminal: s.arrival.terminal,
+                         actual: s.status ? Object.assign({ dest_icao: s.arrival.icao }, s.status) : undefined } : null;
+    // Its take-off and landing (UTC) let the track be cut to this flight (app.py _trim_fr24_track)
+    setFlightState(f.source === 'fr24' ? { fr24_id: f.fr24_id, fr24_duration: f.duration, fr24_in_flight: !!f.in_flight,
+                                           fr24_takeoff: f.departure.utc ? f.departure.utc + 'Z' : null,
+                                           fr24_landed: f.arrival.utc ? f.arrival.utc + 'Z' : null,
+                                           fr24_filled_times: fillTimes && !s } : null, schedule);
+    dateEdited = timeEdited = true;
+    applied = { key: flightKey(f), airports: airportsKey(), label: times(f) + ' · ' + number };
+    // The form now says what was picked: its question has this answer.
+    var q = query();
+    shownKey = q && q.key + true;
+    if (q) answers[q.key] = answer;
+    render();
+  }
+
+  // Bootstrap opens the menu from a click reaching the document: an offer runs its search instead.
+  $toggle.on('click', function (e) {
+    if (!offered) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (dateGiven()) search(offered); else pickDay();
+  });
+  $menu.on('click', '.motis-item', function (e) {
+    e.preventDefault();
+    apply(answer.flights[+$(this).attr('data-i')]);
+  });
+  $('#originStation, #destinationStation').on('autocompleteselect autocompletechange change', schedule);
+  $('#newTripStartDate, #newTripStartTime, #lineName, #reg').on('change', schedule);
+  $('#lineName, #reg').on('input', schedule);
+  // Only the user's own edits: the form's scripts set the date without these events.
+  $('#newTripStartDate').on('input change', function (e) { if (e.originalEvent) dateEdited = true; });
+  $('#newTripStartTime').on('input change', function (e) { if (e.originalEvent) timeEdited = true; });
+  $('#newTripStartDate').on('input', schedule);
+  $('input[name="precision"]').on('change', schedule);
+  schedule();
+})();
+</script>
