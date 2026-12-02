@@ -142,10 +142,15 @@ def _flight_code(code, number, suffix=""):
 
 
 def _end(node):
-    """One end of an OAG flight in our terms."""
-    when_local = f"{node['date']['local']}T{node['time']['local']}"
-    when_utc = f"{node['date']['utc']}T{node['time']['utc']}"
-    airport = node.get("airport") or {}
+    """One end of an OAG flight in our terms. OAG may leave a side out (a date or time with
+    no UTC, seen in production): that one is None, never a KeyError for the whole search."""
+    def when(side):
+        day = ((node or {}).get("date") or {}).get(side)
+        hour = ((node or {}).get("time") or {}).get(side)
+        return f"{day}T{hour}" if day and hour else None
+
+    when_local, when_utc = when("local"), when("utc")
+    airport = (node or {}).get("airport") or {}
     return {
         "iata": airport.get("iata"),
         "icao": airport.get("icao"),
@@ -173,8 +178,10 @@ def _operating(flights):
             _flight_code(operating["code"], operating["serviceNumber"], operating.get("suffix"))
             if operating else own
         )
-        dep, arr = _end(f["departure"]), _end(f["arrival"])
-        key = (flight, dep["utc"])
+        dep, arr = _end(f.get("departure")), _end(f.get("arrival"))
+        if not dep["local"]:   # no departure time to fill a trip with
+            continue
+        key = (flight, dep["utc"] or dep["local"])
         entry = out.setdefault(key, {
             "flight": flight,
             "operator": operating["code"] if operating else f["carrier"]["iata"],
@@ -196,7 +203,7 @@ def _operating(flights):
         for number in numbers:
             if number != flight and number not in entry["codeshares"]:
                 entry["codeshares"].append(number)
-    return sorted(out.values(), key=lambda e: e["departure"]["utc"])
+    return sorted(out.values(), key=lambda e: e["departure"]["utc"] or e["departure"]["local"])
 
 
 def _check_date(date):
