@@ -904,7 +904,8 @@
                 value="{{tripArrivalDelay}}" placeholder="{{arrival}}" />
         </fieldset>
 
-        {% if flight_timeline is not none %}
+        {# Only where the route passes it (edit_copy_trip): plan_trip_editor renders this page too #}
+        {% if flight_timeline is defined and flight_timeline is not none %}
         {# The flight's timeline, the user's own once saved: local times at each airport #}
         {% set ftl = flight_timeline %}
         {# Like the delays: behind its own box, ticked when it has one #}
