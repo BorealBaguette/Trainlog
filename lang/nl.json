@@ -998,12 +998,21 @@
     "wrapped_bookends_title": "Eerste en laatste reis van het jaar",
     "wrapped_streak_kicker": "Langste reeks",
     "wrapped_your_ranks": "Jouw plek",
-    "wrapped_people_unit": {"one": "persoon", "other": "mensen"},
+    "wrapped_people_unit": {
+        "one": "persoon",
+        "other": "mensen"
+    },
     "wrapped_community_headline": "{year}, allemaal samen",
-    "wrapped_on_time_count": {"one": "{on_time} van je {n} aankomst was op tijd", "other": "{on_time} van je {n} aankomsten waren op tijd"},
-    "wrapped_trainset_logged": {"one": "Samenstelling vastgelegd bij {logged} van je {n} railreis", "other": "Samenstelling vastgelegd bij {logged} van je {n} railreizen"},
+    "wrapped_on_time_count": "{'one': '{on_time} van je {n} aankomst was op tijd', 'other': '{on_time} van de {n} ritten kwam je op tijd aan'}",
+    "wrapped_trainset_logged": {
+        "one": "Samenstelling vastgelegd bij {logged} van je {n} railreis",
+        "other": "Samenstelling vastgelegd bij {logged} van je {n} railreizen"
+    },
     "wrapped_countries_note": "Kilometers over land en water. ✈: land alleen per vliegtuig bereikt.",
-    "wrapped_transit_countries": {"one": "waarvan {n} alleen doorkruist", "other": "waarvan {n} alleen doorkruist"},
+    "wrapped_transit_countries": {
+        "one": "waarvan {n} alleen doorkruist",
+        "other": "waarvan {n} alleen doorkruist"
+    },
     "wrapped_in_transit": "op doorreis",
     "wrapped_personas_order": "De profielen staan van je sterkste naar je zwakste kant: het eerste is van jou. Op elke balk markeert de witte streep de helft; bij een gelijkspel wint het profiel dat het eerst staat.",
     "wrapped_personas_you": "Jij",
@@ -1026,14 +1035,20 @@
     "wrapped_persona_jet_setter_rule": "Aandeel van je afstand afgelegd door de lucht.",
     "wrapped_persona_wanderer_rule": "Je gemiddelde rang over de negen andere profielen, vergeleken met die van iedereen: hoe gelijkmatiger je overal scoort, hoe hoger.",
     "wrapped_co2_footnote": "Voetafdruk: {n} kg CO₂, {g} g per km",
-    "wrapped_border_crossings": {"one": "{n} grensovergang", "other": "{n} grensovergangen"},
+    "wrapped_border_crossings": {
+        "one": "{n} grensovergang",
+        "other": "{n} grensovergangen"
+    },
     "wrapped_rank_km": "op afstand",
     "wrapped_rank_trips": "op reizen",
     "wrapped_rank_countries": "op landen",
     "wrapped_rank_stations": "op stations",
     "wrapped_typical": "De mediaan: {km} km in {trips} reizen",
     "wrapped_times_typical": "Dat is {n}× zoveel kilometers",
-    "wrapped_busiest_day": {"one": "Drukste reisdag op Trainlog: {date}, met {n} reis die dag", "other": "Drukste reisdag op Trainlog: {date}, met {n} reizen die dag"},
+    "wrapped_busiest_day": {
+        "one": "Drukste reisdag op Trainlog: {date}, met {n} reis die dag",
+        "other": "Drukste reisdag op Trainlog: {date}, met {n} reizen die dag"
+    },
     "wrapped_km_share": "{n}% van alle kilometers die dit jaar op Trainlog zijn vastgelegd, waren van jou.",
     "wrapped_persona_beaten": "Beter dan {n}% van de community",
     "wrapped_persona_share": "{n}% van de community heeft dit profiel",
@@ -1045,89 +1060,143 @@
     "wrapped_intro_text": "Daar gaan we, {name}! Een terugblik op elke reis die je dit jaar hebt vastgelegd.",
     "wrapped_first_year": "Je eerste jaar op Trainlog!",
     "wrapped_trips_kicker": "{year} op de teller",
-    "wrapped_trips_unit": {"one": "reis", "other": "reizen"},
+    "wrapped_trips_unit": {
+        "one": "reis",
+        "other": "reizen"
+    },
     "wrapped_up_on_last": "+{n}% ten opzichte van {year}",
     "wrapped_down_on_last": "−{n}% ten opzichte van {year}",
     "wrapped_same_as_last": "Precies evenveel als in {year}",
-    "wrapped_travel_days_count": {"one": "Verspreid over {n} reisdag", "other": "Verspreid over {n} reisdagen"},
+    "wrapped_travel_days_count": {
+        "one": "Verspreid over {n} reisdag",
+        "other": "Verspreid over {n} reisdagen"
+    },
     "wrapped_distance_kicker": "Afgelegd",
     "wrapped_avg_km": "Gemiddeld {n} km per reis",
     "wrapped_lifetime_share": "Dat is {n}% van alle afstand die je ooit hebt vastgelegd.",
     "wrapped_modes_kicker": "Hoe je reisde",
-    "wrapped_modes_title": {"one": "{n} manier van reizen", "other": "{n} verschillende manieren van reizen"},
+    "wrapped_modes_title": {
+        "one": "{n} manier van reizen",
+        "other": "{n} verschillende manieren van reizen"
+    },
     "wrapped_modes_single": "{mode}, het hele jaar door",
-    "wrapped_trips_count": {"one": "{n} reis", "other": "{n} reizen"},
+    "wrapped_trips_count": {
+        "one": "{n} reis",
+        "other": "{n} reizen"
+    },
     "wrapped_time_kicker": "Tijd onderweg",
-    "wrapped_hours_unit": {"one": "uur", "other": "uur"},
+    "wrapped_hours_unit": {
+        "one": "uur",
+        "other": "uur"
+    },
     "wrapped_full_days": "volle dagen",
     "wrapped_of_your_year": "van je jaar",
-    "wrapped_nights": {"one": "{n} nacht aan boord", "other": "{n} nachten aan boord"},
-    "wrapped_nights_sub": "Lange reizen door de nacht: nachttreinen, nachtbussen, nachtveerboten",
+    "wrapped_nights": {
+        "one": "{n} nacht aan boord",
+        "other": "{n} nachten aan boord"
+    },
+    "wrapped_nights_sub": "Lange reizen 's nachts: slaaptreinen, nachtbussen, nachtferries",
     "wrapped_calendar_kicker": "Je jaar, maand voor maand",
-    "wrapped_busiest_month_line": {"one": "{month} was je drukste maand, met {n} reis", "other": "{month} was je drukste maand, met {n} reizen"},
-    "wrapped_favourite_weekday": {"one": "Je favoriete reisdag: {weekday}, met {n} reis", "other": "Je favoriete reisdag: {weekday}, met {n} reizen"},
+    "wrapped_busiest_month_line": {
+        "one": "{month} was je drukste maand, met {n} reis",
+        "other": "{month} was je drukste maand, met {n} reizen"
+    },
+    "wrapped_favourite_weekday": {
+        "one": "Je favoriete reisdag: {weekday}, met {n} reis",
+        "other": "Je favoriete reisdag: {weekday}, met {n} reizen"
+    },
     "wrapped_you_are_morning": "Jij bent een ochtendmens",
     "wrapped_you_are_afternoon": "De middag is jouw moment",
     "wrapped_you_are_evening": "De avond is jouw moment",
     "wrapped_you_are_night": "Jij leeft 's nachts",
-    "wrapped_time_quip_morning": "Eerste vertrek, eerste koffie, beste plek bij het raam.",
-    "wrapped_time_quip_afternoon": "Geen wekker nodig: de middagtreinen zijn van jou.",
-    "wrapped_time_quip_evening": "Gouden licht, rustigere rijtuigen, nog één halte.",
-    "wrapped_time_quip_night": "Als de stations stil worden, ga jij op pad.",
-    "wrapped_countries_unit": {"one": "land", "other": "landen"},
-    "wrapped_new_countries": {"one": "{n} nieuw land voor jou", "other": "{n} nieuwe landen voor jou"},
+    "wrapped_time_quip_morning": "Eerste rit van de dag, vroege koffie, beste plek bij het raam.",
+    "wrapped_time_quip_afternoon": "Geen wekker nodig: jij reist 's middags.",
+    "wrapped_time_quip_evening": "Gouden uurtje, rustigere treinen, nog één halte.",
+    "wrapped_time_quip_night": "Als de stations rustig worden, ga jij op pad.",
+    "wrapped_countries_unit": {
+        "one": "land",
+        "other": "landen"
+    },
+    "wrapped_new_countries": {
+        "one": "{n} nieuw land voor jou",
+        "other": "{n} nieuwe landen voor jou"
+    },
     "wrapped_stations_kicker": "Stations, haltes en luchthavens",
-    "wrapped_stations_unit": {"one": "verschillende plek", "other": "verschillende plekken"},
-    "wrapped_stations_unit_count": {"one": "{n} station bezocht", "other": "{n} stations bezocht"},
-    "wrapped_new_stations": {"one": "waarvan {n} gloednieuw voor jou", "other": "waarvan {n} gloednieuw voor jou"},
-    "wrapped_all_stations_new": "Elk van hen was nieuw voor jou!",
-    "wrapped_furthest_north": "Het verst naar het noorden",
-    "wrapped_furthest_south": "Het verst naar het zuiden",
-    "wrapped_operators_kicker": "Wie je bracht",
-    "wrapped_operators_title": {"one": "{n} vervoerder dit jaar", "other": "{n} vervoerders dit jaar"},
+    "wrapped_stations_unit": {
+        "one": "verschillende plek",
+        "other": "verschillende plekken"
+    },
+    "wrapped_stations_unit_count": {
+        "one": "{n} station bezocht",
+        "other": "{n} stations bezocht"
+    },
+    "wrapped_new_stations": {
+        "one": "waarvan {n} gloednieuw voor jou",
+        "other": "waarvan {n} gloednieuw voor jou"
+    },
+    "wrapped_all_stations_new": "Ze waren allemaal nieuw voor jou!",
+    "wrapped_furthest_north": "Het noordelijkst",
+    "wrapped_furthest_south": "Het zuidelijkst",
+    "wrapped_operators_kicker": "Wie bracht je",
+    "wrapped_operators_title": {
+        "one": "{n} vervoerder dit jaar",
+        "other": "{n} vervoerders dit jaar"
+    },
     "wrapped_routes_kicker": "Op herhaling",
-    "wrapped_routes_title": "De trajecten die je uit je hoofd kent",
-    "wrapped_routes_share": "{n}% van je reizen dit jaar ging over deze routes.",
+    "wrapped_routes_title": "De routes die je uit je hoofd kent",
+    "wrapped_routes_share": "{n}% van je reizen dit jaar bestonden uit  deze routes.",
     "wrapped_trainset_kicker": "Rollend materieel",
     "wrapped_trainset_high": "Trainspotterniveau: legendarisch. Je weet precies waarmee je reed.",
     "wrapped_trainset_mid": "Mooi! Elke vastgelegde samenstelling maakt je reizen, en het jaaroverzicht van volgend jaar, rijker.",
     "wrapped_trainset_low": "Veel treinen zijn nog een mysterie: leg hun samenstelling vast op de bewerkpagina van de reis.",
     "wrapped_trainset_top": "Je meest bereden samenstelling",
-    "wrapped_trainset_rides": {"one": "{n} reis aan boord", "other": "{n} reizen aan boord"},
-    "wrapped_trainset_sets": {"one": "{n} vastgelegde samenstelling", "other": "{n} verschillende samenstellingen"},
+    "wrapped_trainset_rides": {
+        "one": "{n} reis aan boord",
+        "other": "{n} reizen aan boord"
+    },
+    "wrapped_trainset_sets": {
+        "one": "{n} vastgelegde samenstelling",
+        "other": "{n} verschillende samenstellingen"
+    },
     "wrapped_records_kicker": "Records",
     "wrapped_records_title": "Je persoonlijke records",
     "wrapped_longest_ride": "Langste tijd aan boord",
     "wrapped_avg_speed": "Gemiddeld {n} km/u",
     "wrapped_shortest_trip": "Kortste sprongetje",
     "wrapped_flights_excluded": "Zonder vluchten: die zouden altijd winnen",
-    "wrapped_streak": {"one": "dag onderweg", "other": "dagen op rij onderweg"},
+    "wrapped_streak": {
+        "one": "dag onderweg",
+        "other": "dagen op rij onderweg"
+    },
     "wrapped_delays_kicker": "Stiptheid",
-    "wrapped_delay_total": {"one": "{n} minuut verloren aan vertragingen", "other": "{n} minuten verloren aan vertragingen"},
+    "wrapped_delay_total": "{'one': '{n} minuut kwijt aan vertraging', 'other': '{n} minuten kwijt aan vertraging'}",
     "wrapped_worst_delay": "Grootste vertraging",
-    "wrapped_minutes_count": {"one": "{n} minuut", "other": "{n} minuten"},
+    "wrapped_minutes_count": {
+        "one": "{n} minuut",
+        "other": "{n} minuten"
+    },
     "wrapped_air_share": "{n}% daarvan door vluchten",
     "wrapped_community_kicker": "Samen op Trainlog",
     "wrapped_top_percent": "Top {n}%",
     "wrapped_persona_kicker": "Jouw reisprofiel {year}",
-    "wrapped_persona_trainspotter": "Treinfanaat",
-    "wrapped_persona_trainspotter_desc": "Je neemt niet zomaar de trein, je verzamelt ze. Serie, kleurstelling, samenstelling: niets ontgaat je.",
+    "wrapped_persona_trainspotter": "Treinspotter",
+    "wrapped_persona_trainspotter_desc": "Je neemt niet zomaar treinen, je verzamelt ze. Serie, kleurstelling, samenstelling: niets ontgaat je.",
     "wrapped_persona_border_hopper": "Grenshopper",
-    "wrapped_persona_border_hopper_desc": "Eén land is nooit genoeg. Grenzen waren er dit jaar vooral om over te steken.",
+    "wrapped_persona_border_hopper_desc": "Eén land is nooit genoeg. Dit jaar waren grenzen er vooral om overschreden te worden.",
     "wrapped_persona_night_owl": "Nachtuil",
     "wrapped_persona_night_owl_desc": "Als de perrons leeglopen en de stations donker worden, begint jouw reis.",
-    "wrapped_persona_commuter": "Vaste lijn",
-    "wrapped_persona_commuter_desc": "Eén lijn, telkens weer. Je zou de haltes met je ogen dicht kunnen omroepen.",
+    "wrapped_persona_commuter": "Forens",
+    "wrapped_persona_commuter_desc": "Dezelfde lijn, telkens weer. Jij herkent de haltes ondertussen met je ogen dicht.",
     "wrapped_persona_city_hopper": "Tram- en metrofan",
     "wrapped_persona_city_hopper_desc": "Voor jou is een stad een lijnenkaart. Overstappen, eindhaltes, sluiproutes: je kent ze allemaal.",
-    "wrapped_persona_long_hauler": "Langeafstandsfan",
-    "wrapped_persona_long_hauler_desc": "Instappen voor twintig minuten? Nauwelijks de moeite. Jouw reizen tel je in uren.",
+    "wrapped_persona_long_hauler": "Langeafstandsreiziger",
+    "wrapped_persona_long_hauler_desc": "Een reis van twintig minuten? Nauwelijks de moeite. Jouw reizen tel je in uren.",
     "wrapped_persona_explorer": "Ontdekkingsdrang",
     "wrapped_persona_explorer_desc": "Nooit twee keer hetzelfde perron. Elk vertrek bracht je ergens nieuw.",
     "wrapped_persona_early_bird": "Vroege vogel",
-    "wrapped_persona_early_bird_desc": "Het eerste vertrek is van jou: je ziet de zon opkomen vanaf je plek bij het raam.",
+    "wrapped_persona_early_bird_desc": "Jij neemt de eerste rit van de dag: je ziet de zon door het raam opkomen.",
     "wrapped_persona_wanderer": "Allrounder",
-    "wrapped_persona_wanderer_desc": "Geen zwakke plek. Afstand, landen, stations, tijden: je staat overal tegelijk bovenaan, en dat is de moeilijkste prestatie van allemaal.",
+    "wrapped_persona_wanderer_desc": "Geen zwakke plek. Afstand, landen, stations, tijden: overal sta jij bovenaan, en dat is de moeilijkste prestatie van allemaal.",
     "wrapped_thanks_year": "Bedankt dat je in {year} met ons reisde!",
     "wrapped_see_you_year": "Tot ziens op het spoor in {year} 🚆",
     "wrapped_recap_trips": "reizen",
@@ -1659,7 +1728,10 @@
     "stopDelay": "Vertraging (min)",
     "dragToReorder": "Sleep om te herschikken",
     "stopsOutOfOrder": "Sommige tijden liggen vóór die erboven: controleer de rode haltes.",
-    "motisStops": {"one": "{n} halte", "other": "{n} haltes"},
+    "motisStops": {
+        "one": "{n} halte",
+        "other": "{n} haltes"
+    },
     "ormOverlayEnable": "OpenRailwayMap-overlay inschakelen",
     "ormLayerType": "Type spoorlaag",
     "ormLayerStandard": "Standaard",
@@ -1692,9 +1764,15 @@
     "tidyStationsIgnore": "Negeren",
     "tidyStationsUnignore": "Niet meer negeren",
     "tidyStationsConfirm": "Deze reizen hernoemen naar ‘{name}’?",
-    "tidyStationsRenamed": {"one": "{n} reis hernoemd", "other": "{n} reizen hernoemd"},
+    "tidyStationsRenamed": {
+        "one": "{n} reis hernoemd",
+        "other": "{n} reizen hernoemd"
+    },
     "tidyStationsNothing": "Niets op te ruimen: elk van je stations heeft één naam.",
-    "tidyStationsUnmatched": {"one": "{n} reiseinde ligt bij geen bekend station en staat niet in de lijst.", "other": "{n} reiseinden liggen bij geen bekend station en staan niet in de lijst."},
+    "tidyStationsUnmatched": {
+        "one": "{n} reiseinde ligt bij geen bekend station en staat niet in de lijst.",
+        "other": "{n} reiseinden liggen bij geen bekend station en staan niet in de lijst."
+    },
     "liftLowerStation": "{name} dalstation",
     "liftUpperStation": "{name} bergstation",
     "endModeRename": "Alleen de naam bewerken",
@@ -1900,10 +1978,22 @@
     "video3dRendering": "Beeld {i} / {n}",
     "video3dDone": "Klaar: MP4 van {n} MB.",
     "video3dFailed": "Maken mislukt: {e}",
-    "video3dTunnels": {"one": "{n} tunnel", "other": "{n} tunnels"},
-    "video3dTransfers": {"one": "{n} overstap", "other": "{n} overstappen"},
-    "video3dInTunnels": {"one": "in {n} tunnel", "other": "in {n} tunnels"},
-    "video3dTravellers": {"one": "{n} reiziger", "other": "{n} reizigers"},
+    "video3dTunnels": {
+        "one": "{n} tunnel",
+        "other": "{n} tunnels"
+    },
+    "video3dTransfers": {
+        "one": "{n} overstap",
+        "other": "{n} overstappen"
+    },
+    "video3dInTunnels": {
+        "one": "in {n} tunnel",
+        "other": "in {n} tunnels"
+    },
+    "video3dTravellers": {
+        "one": "{n} reiziger",
+        "other": "{n} reizigers"
+    },
     "video3dTravellersLabel": "reizigers",
     "video3dTripsLabel": "reizen",
     "video3dEta": "nog {t}",
@@ -1920,9 +2010,18 @@
     "video3dLongestTunnel": "langste tunnel",
     "video3dHighestBridge": "hoogste brug",
     "video3dAboveValley": "{n} m boven het dal",
-    "video3dTripsCount": {"one": "{n} reis", "other": "{n} reizen"},
-    "video3dCountries": {"one": "{n} land", "other": "{n} landen"},
-    "video3dPhotosCount": {"one": "{n} foto", "other": "{n} foto's"},
+    "video3dTripsCount": {
+        "one": "{n} reis",
+        "other": "{n} reizen"
+    },
+    "video3dCountries": {
+        "one": "{n} land",
+        "other": "{n} landen"
+    },
+    "video3dPhotosCount": {
+        "one": "{n} foto",
+        "other": "{n} foto's"
+    },
     "video3dAdvanced": "Geavanceerd",
     "video3dCodec": "Codec",
     "video3dCodecAv1": "AV1 (beste kwaliteit, kleinste bestand)",
@@ -1944,8 +2043,14 @@
     "planMoveTrips": "Naar het plan verplaatsen",
     "sortStartDate": "Begindatum",
     "planCalendar": "Kalender",
-    "planCalDays": {"one": "{n} dag", "other": "{n} dagen"},
-    "planCalWorkdays": {"one": "{n} werkdag", "other": "{n} werkdagen"},
+    "planCalDays": {
+        "one": "{n} dag",
+        "other": "{n} dagen"
+    },
+    "planCalWorkdays": {
+        "one": "{n} werkdag",
+        "other": "{n} werkdagen"
+    },
     "planCalDepartures": "Vertrekken",
     "planCalSpan": "Reisdagen",
     "planPassDays": "Pasdagen",
@@ -1955,7 +2060,10 @@
     "planPassToggleHint": "Reisdag van de pas: klik om te wisselen tussen verplicht, optioneel en geen",
     "planPassTrack": "Reisdagen van de treinpas tellen (Interrail, Eurail…)",
     "planPassMarkTrain": "Dagen met een trein markeren",
-    "planCountPlans": {"one": "{n} plan", "other": "{n} plannen"},
+    "planCountPlans": {
+        "one": "{n} plan",
+        "other": "{n} plannen"
+    },
     "planCalWeekend": "Weekend",
     "airframeVariant": "Variant",
     "airframeVariantUnset": "Niet opgegeven",
