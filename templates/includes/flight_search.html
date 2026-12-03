@@ -220,15 +220,20 @@
       var scheduled = o && o.ok ? tag(o.ok.flights, 'oag') : [], used = {};
       var flights = f && f.ok ? tag(f.ok.flights, 'fr24') : [];
       // Each flown flight the schedule has (by its number, operating or codeshare, from the
-      // same airport) gets its scheduled times; the schedule's others follow.
+      // same airport) gets its scheduled times; the schedule's others follow. A number that
+      // stops on the way is scheduled both leg by leg and as a whole, leaving together: the
+      // one landing where the flight did, else (diverted) a non-stop one, never the whole.
+      function skey(s) { return s.flight + s.departure.utc + (s.arrival.iata || s.arrival.icao); }
       flights.forEach(function (fl) {
-        var match = scheduled.find(function (s) {
-          return !used[s.flight + s.departure.utc] && s.departure.icao === fl.departure.icao &&
+        var same = scheduled.filter(function (s) {
+          return !used[skey(s)] && s.departure.icao === fl.departure.icao &&
             (s.flight === fl.flight || s.codeshares.indexOf(fl.flight) >= 0);
         });
-        if (match) { fl.schedule = match; used[match.flight + match.departure.utc] = true; }
+        var match = same.find(function (s) { return fl.arrival.icao && s.arrival.icao === fl.arrival.icao; }) ||
+          same.find(function (s) { return !s.stops; });
+        if (match) { fl.schedule = match; used[skey(match)] = true; }
       });
-      flights = flights.concat(scheduled.filter(function (s) { return !used[s.flight + s.departure.utc]; }));
+      flights = flights.concat(scheduled.filter(function (s) { return !used[skey(s)]; }));
       answers[q.key] = answer = {
         flights: flights, fr24: !!(f && f.ok), oag: o && o.ok ? o.ok : null,
         more: !!((f && f.ok && f.ok.more) || (o && o.ok && o.ok.more)),
@@ -265,7 +270,7 @@
     $menu.find('.motis-item').removeClass('active');
   }
 
-  function flightKey(f) { return f.source + '|' + f.flight + '|' + f.departure.utc; }
+  function flightKey(f) { return f.source + '|' + f.flight + '|' + f.departure.utc + '|' + (f.arrival.iata || f.arrival.icao); }
   function duration(f) {
     var mins = f.arrival.utc ? Math.round((Date.parse(f.arrival.utc + 'Z') - Date.parse(f.departure.utc + 'Z')) / 60000) : NaN;
     if (!isFinite(mins) || mins <= 0) return '';

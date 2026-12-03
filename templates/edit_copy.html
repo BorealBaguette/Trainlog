@@ -1004,9 +1004,15 @@
                     say({{ flightSearching|tojson }});
                     $.getJSON({{ url_for('oag_schedule', username=username)|tojson }}, { number: number(), date: $('#newTripStartDate').val() })
                         .done(function (res) {
-                            var origin = ($('#originStation').val() || '');
+                            var origin = ($('#originStation').val() || ''), dest = ($('#destinationStation').val() || '');
+                            var at = function (name, end) { return end.iata && name.indexOf('(' + end.iata + ')') !== -1; };
                             var found = (res.flights || []).filter(function (f) { return f.status; });
-                            var f = found.find(function (f) { return f.departure.iata && origin.indexOf('(' + f.departure.iata + ')') !== -1; }) || found[0];
+                            // A number that stops on the way has a leg from each stop: the trip's
+                            // own (from its airport, to its other if that matches too); a guess
+                            // only when there is just the one flight.
+                            var f = found.find(function (f) { return at(origin, f.departure) && at(dest, f.arrival); }) ||
+                                found.find(function (f) { return at(origin, f.departure); }) ||
+                                (found.length === 1 ? found[0] : null);
                             var usage = {{ oagUsage|tojson }}.replace('{used}', res.used).replace('{limit}', res.limit);
                             if (res.used >= res.limit) quotaLeft = false;
                             if (!f) { say({{ flightSearchNone|tojson }} + ' · ' + usage); return; }

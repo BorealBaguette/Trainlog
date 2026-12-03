@@ -34,6 +34,9 @@ TIMEOUT = 20
 # included), one lookup each: with no time, the day's first page only (the user is then
 # asked for a time); with one, the flights within ROUTE_WINDOW of it, up to two pages.
 ROUTE_PAGES_DAY = 1
+# A flight number with n legs comes back as n(n+1)/2 records (each leg, and each run of
+# legs from one stop to a later one): 4 legs fill a page, 3 pages reach 6.
+NUMBER_PAGES = 3
 ROUTE_PAGES_WINDOW = 2
 ROUTE_WINDOW = timedelta(hours=2)
 # IATA service types (SSIM Appendix C) that carry passengers: scheduled J/S/U/Q, additional
@@ -160,12 +163,37 @@ def _end(node):
     }
 
 
+def _stops(f):
+    return (f.get("segmentInfo") or {}).get("numberOfStops") or 0
+
+
+def _operating_number(f):
+    """The number of the flight operating an OAG record (its own, or the one its codeshare
+    points at)."""
+    operating = (f.get("codeshare") or {}).get("operatingFlight")
+    if operating:
+        return _flight_code(operating["code"], operating["serviceNumber"], operating.get("suffix"))
+    return _flight_code(f["carrier"]["iata"], f["flightNumber"], f.get("serviceSuffix"))
+
+
 def _operating(flights):
     """OAG's flights as the operating flights they are, each once, with its other numbers.
     A marketing (codeshare) record points at the flight operating it; one asked for by its
-    codeshare number comes back as the operating flight, with that number among its others."""
+    codeshare number comes back as the operating flight, with that number among its others.
+
+    A flight number that stops on the way (WN578 BDL→BWI→CMH→LAS→BLI) comes back as each
+    leg and as each run of legs from one stop to a later one (BWI→BLI, with 2 stops). Only
+    the legs have a status, and a leg is what is flown take-off to landing: a run is left
+    out where its first leg is there (same number, leaving at the same time), kept where it
+    is not (a route search BWI→BLI finds only the run)."""
+    legs_at = {
+        (_operating_number(f), _end(f.get("departure"))["utc"])
+        for f in flights if not _stops(f)
+    }
     out = {}
     for f in flights:
+        if _stops(f) and (_operating_number(f), _end(f.get("departure"))["utc"]) in legs_at:
+            continue
         if f.get("flightType") not in (None, "Scheduled"):
             continue
         service = (f.get("serviceType") or {}).get("iata")
@@ -174,14 +202,11 @@ def _operating(flights):
         share = f.get("codeshare") or {}
         own = _flight_code(f["carrier"]["iata"], f["flightNumber"], f.get("serviceSuffix"))
         operating = share.get("operatingFlight")
-        flight = (
-            _flight_code(operating["code"], operating["serviceNumber"], operating.get("suffix"))
-            if operating else own
-        )
+        flight = _operating_number(f)
         dep, arr = _end(f.get("departure")), _end(f.get("arrival"))
         if not dep["local"]:   # no departure time to fill a trip with
             continue
-        key = (flight, dep["utc"] or dep["local"])
+        key = (flight, dep["utc"] or dep["local"], arr["iata"] or arr["icao"])
         entry = out.setdefault(key, {
             "flight": flight,
             "operator": operating["code"] if operating else f["carrier"]["iata"],
@@ -190,6 +215,7 @@ def _operating(flights):
             "departure": dep,
             "arrival": arr,
             "aircraft": (f.get("aircraftType") or {}).get("icao"),
+            "stops": _stops(f),
         })
         if not operating:   # the operating record knows its airline's ICAO code
             entry["operator_icao"] = f["carrier"].get("icao")
@@ -266,6 +292,18 @@ def _memoized(key, ask):
     return result
 
 
+def _oag_pages(username, params, max_pages):
+    """OAG's records for a question, up to `max_pages` pages, and whether there were more."""
+    flights, url, pages = [], OAG_URL, 0
+    while url and pages < max_pages:
+        data = _oag_get(username, url, params)
+        flights += data.get("data") or []
+        url = (data.get("paging") or {}).get("next") or None
+        params = None   # the next page's URL carries them
+        pages += 1
+    return flights, bool(url)
+
+
 def lookup_flight(username, number, date):
     """The flights a flight number (operating or codeshare, IATA) has on a day."""
     number = number.replace(" ", "").upper()
@@ -276,11 +314,11 @@ def lookup_flight(username, number, date):
     day = _check_date(date)
 
     def ask():
-        data = _oag_get(username, OAG_URL, {
+        flights, more = _oag_pages(username, {
             "version": "v2", "CodeType": "IATA", "CarrierCode": carrier,
             "FlightNumber": digits, "DepartureDateTime": date, **_status_params(day),
-        })
-        return {"flights": _operating(data.get("data") or []), "more": False}
+        }, NUMBER_PAGES)
+        return {"flights": _operating(flights), "more": more}
 
     return _memoized((username, "number", carrier, digits, date), lambda: _charge(username, ask()))
 
@@ -298,16 +336,11 @@ def lookup_route(username, dep, arr, date, time=None):
         max_pages = ROUTE_PAGES_WINDOW
 
     def ask():
-        params = {"version": "v2", "CodeType": "IATA", "DepartureAirport": dep,
-                  "ArrivalAirport": arr, "DepartureDateTime": when, **_status_params(day)}
-        flights, url, pages = [], OAG_URL, 0
-        while url and pages < max_pages:
-            data = _oag_get(username, url, params)
-            flights += data.get("data") or []
-            url = (data.get("paging") or {}).get("next") or None
-            params = None   # the next page's URL carries them
-            pages += 1
-        return {"flights": _operating(flights), "more": bool(url)}
+        flights, more = _oag_pages(username, {
+            "version": "v2", "CodeType": "IATA", "DepartureAirport": dep,
+            "ArrivalAirport": arr, "DepartureDateTime": when, **_status_params(day),
+        }, max_pages)
+        return {"flights": _operating(flights), "more": more}
 
     return _memoized((username, "route", dep, arr, when), lambda: _charge(username, ask()))
 
