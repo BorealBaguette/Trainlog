@@ -996,7 +996,10 @@
     "wrapped_bookends_title": "Vuoden ensimmäinen ja viimeinen matka",
     "wrapped_streak_kicker": "Pisin putki",
     "wrapped_your_ranks": "Sijoituit",
-    "wrapped_people_unit": {"one": "käyttäjä", "other": "käyttäjää"},
+    "wrapped_people_unit": {
+        "one": "käyttäjä",
+        "other": "käyttäjää"
+    },
     "wrapped_community_headline": "{year}, kaikki yhdessä",
     "wrapped_on_time_count": {
         "one": "{on_time}/{n} saapumisesta oli ajallaan",
@@ -1065,7 +1068,7 @@
     "wrapped_up_on_last": "+{n} % vuoteen {year} verrattuna",
     "wrapped_down_on_last": "−{n} % vuoteen {year} verrattuna",
     "wrapped_same_as_last": "Täsmälleen yhtä monta kuin vuonna {year}",
-    "wrapped_travel_days_count": "Yhteensä {'one': '{n} matkapäivän aikana', 'other': '{n} matkapäivän aikana'}",
+    "wrapped_travel_days_count": {"one": "Yhteensä {n} matkapäivän aikana", "other": "Yhteensä {n} matkapäivän aikana"},
     "wrapped_distance_kicker": "Kuljettu etäisyys",
     "wrapped_avg_km": "Keskimäärin {n} km matkaa kohden",
     "wrapped_lifetime_share": "Se on {n} % kaikista koskaan kirjaamistasi matkoista.",
@@ -1112,14 +1115,23 @@
         "one": "maa",
         "other": "maata"
     },
-    "wrapped_new_countries": {"one": "{n} sinulle uusi maa", "other": "{n} sinulle uutta maata"},
+    "wrapped_new_countries": {
+        "one": "{n} sinulle uusi maa",
+        "other": "{n} sinulle uutta maata"
+    },
     "wrapped_stations_kicker": "Asemat, pysäkit ja lentoasemat",
     "wrapped_stations_unit": {
         "one": "eri paikka",
         "other": "eri paikkaa"
     },
-    "wrapped_stations_unit_count": {"one": "{n} vierailtu asema", "other": "{n} vierailtua asemaa"},
-    "wrapped_new_stations": {"one": "joista {n} oli sinulle täysin uusi", "other": "joista {n} oli sinulle täysin uusia"},
+    "wrapped_stations_unit_count": {
+        "one": "{n} vierailtu asema",
+        "other": "{n} vierailtua asemaa"
+    },
+    "wrapped_new_stations": {
+        "one": "joista {n} oli sinulle täysin uusi",
+        "other": "joista {n} oli sinulle täysin uusia"
+    },
     "wrapped_all_stations_new": "Jokainen niistä oli sinulle uusi!",
     "wrapped_furthest_north": "Pohjoisimmillaan",
     "wrapped_furthest_south": "Eteläisimmillään",
