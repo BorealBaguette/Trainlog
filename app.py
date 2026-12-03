@@ -2,6 +2,7 @@
 # ruff: noqa
 
 # Standard Library Imports
+import ast
 import calendar
 import csv
 import hashlib
@@ -3987,6 +3988,26 @@ def edit_translations(langid):
 
             # Update only the changed translations
             for key, value in data.items():
+                # Plural keys are {form: text} objects. Never let a string
+                # (e.g. the dict's Python repr from a stale editor page) replace one.
+                current = translations.get(key, en_translations.get(key))
+                if isinstance(current, dict) or isinstance(value, dict):
+                    if isinstance(value, str):
+                        try:
+                            value = ast.literal_eval(value)
+                        except (ValueError, SyntaxError):
+                            value = None
+                    if not (
+                        isinstance(value, dict)
+                        and value
+                        and all(isinstance(v, str) for v in value.values())
+                    ):
+                        return jsonify(
+                            {
+                                "message": f"'{key}' is a plural key: send one text per plural form.",
+                                "status": "error",
+                            }
+                        ), 400
                 if translations.get(key) != value:  # If there's a change
                     old_value = translations.get(key)
                     translations[key] = value

@@ -21,8 +21,28 @@
                         </div>
                         <div class="card-body">
                             {% if langid != 'en' %}
-                                <p><small><em>English: {{ en_translations.get(key, 'N/A') }}</em></small></p>
+                                {% set en_value = en_translations.get(key, 'N/A') %}
+                                <p><small><em>English:
+                                {% if en_value is mapping %}
+                                    {% for form, text in en_value.items() %}<br><code>{{ form }}</code> {{ text }}{% endfor %}
+                                {% else %}{{ en_value }}{% endif %}
+                                </em></small></p>
                             {% endif %}
+                            {% if value is mapping %}
+                                {# Plural key: one input per CLDR form, reassembled into an object on save #}
+                                {% for form, text in value.items() %}
+                                <div class="input-group mb-1">
+                                    <span class="input-group-text" style="min-width:5em">{{ form }}</span>
+                                    <input type="text"
+                                           class="form-control{{ saved }}"
+                                           value="{{ text|e }}"
+                                           data-initial-value="{{ text|e }}"
+                                           data-key="{{ key }}"
+                                           data-form="{{ form }}"
+                                           oninput="checkChange(this)">
+                                </div>
+                                {% endfor %}
+                            {% else %}
                             <div class="form-group">
                                 <input type="text" 
                                        class="form-control{{ saved }}" 
@@ -32,6 +52,7 @@
                                        data-key="{{ key }}" 
                                        oninput="checkChange(this)">
                             </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -82,7 +103,8 @@
         inputs.forEach(function(input) {
             if (input.value !== input.getAttribute('data-initial-value')) {
                 var li = document.createElement('li');
-                li.innerHTML = `<strong>${input.getAttribute('data-key')}</strong>:<br> <span class="text-danger">${input.getAttribute('data-initial-value')}</span> <i class="bi bi-arrow-right"></i> <span class="text-success">${input.value}</span>`;
+                var form = input.getAttribute('data-form');
+                li.innerHTML = `<strong>${input.getAttribute('data-key')}${form ? ' [' + form + ']' : ''}</strong>:<br> <span class="text-danger">${input.getAttribute('data-initial-value')}</span> <i class="bi bi-arrow-right"></i> <span class="text-success">${input.value}</span>`;
                 changedKeysList.appendChild(li);
             }
         });
@@ -95,10 +117,20 @@
     function submitForm() {
         // Collect the form data
         var formData = {};
+        var changedPlurals = new Set();
         $('input[data-initial-value]').each(function() {
-            if ($(this).val() !== $(this).data('initial-value')) {
-                formData[$(this).attr('name')] = $(this).val();
-            }
+            if (this.value === this.getAttribute('data-initial-value')) return;
+            var key = this.getAttribute('data-key');
+            if (this.hasAttribute('data-form')) changedPlurals.add(key);
+            else formData[key] = this.value;
+        });
+        // Plural keys are sent whole, as an object of all their forms
+        changedPlurals.forEach(function(key) {
+            var forms = {};
+            document.querySelectorAll('input[data-form]').forEach(function(input) {
+                if (input.getAttribute('data-key') === key) forms[input.getAttribute('data-form')] = input.value;
+            });
+            formData[key] = forms;
         });
 
         // Send the data via jQuery AJAX

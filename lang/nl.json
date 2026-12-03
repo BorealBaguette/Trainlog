@@ -1003,7 +1003,7 @@
         "other": "mensen"
     },
     "wrapped_community_headline": "{year}, allemaal samen",
-    "wrapped_on_time_count": "{'one': '{on_time} van je {n} aankomst was op tijd', 'other': '{on_time} van de {n} ritten kwam je op tijd aan'}",
+    "wrapped_on_time_count": {"one": "{on_time} van je {n} aankomst was op tijd", "other": "{on_time} van de {n} ritten kwam je op tijd aan"},
     "wrapped_trainset_logged": {
         "one": "Samenstelling vastgelegd bij {logged} van je {n} railreis",
         "other": "Samenstelling vastgelegd bij {logged} van je {n} railreizen"
@@ -1169,7 +1169,7 @@
         "other": "dagen op rij onderweg"
     },
     "wrapped_delays_kicker": "Stiptheid",
-    "wrapped_delay_total": "{'one': '{n} minuut kwijt aan vertraging', 'other': '{n} minuten kwijt aan vertraging'}",
+    "wrapped_delay_total": {"one": "{n} minuut kwijt aan vertraging", "other": "{n} minuten kwijt aan vertraging"},
     "wrapped_worst_delay": "Grootste vertraging",
     "wrapped_minutes_count": {
         "one": "{n} minuut",
