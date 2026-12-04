@@ -107,6 +107,17 @@ def client_source(user_agent, is_mcp):
     return "other"
 
 
+def is_wrapped_play():
+    """A play or download of a global Wrapped video (static/wrapped/), counted once:
+    players fetch a video in many Range requests, so only the first one is counted,
+    whole-file (no Range) or "bytes=0-". Safari's "bytes=0-1" probe and the seeks
+    that follow are not counted."""
+    if request.method != "GET" or not request.path.startswith("/static/wrapped/"):
+        return False
+    rng = request.headers.get("Range")
+    return rng is None or rng.strip() == "bytes=0-"
+
+
 def mcp_actions():
     """What an MCP POST asks for, as Matomo URL paths: "tools/call/add_trip",
     "tools/list"… Only the method and tool name, never the arguments."""
@@ -138,7 +149,8 @@ class CustomMatomo(Matomo):
         """Executed before every request, parses details about request"""
         # Don't track track request, if user used ignore() decorator for route
         url_rule = str(request.url_rule)
-        if url_rule in self.ignored_routes:
+        wrapped = is_wrapped_play()
+        if url_rule in self.ignored_routes and not wrapped:
             return
         if any(
             ua_pattern.match(str(request.user_agent))
@@ -158,6 +170,10 @@ class CustomMatomo(Matomo):
         )
         # action_name = request.url_rule
         action_name = request.endpoint
+        if wrapped:
+            # A public file with a fixed name: its real path is safe to report.
+            url = (self.base_url or request.host_url.rstrip("/")) + request.path
+            action_name = "wrapped: " + request.path.rsplit("/", 1)[-1]
         if is_mcp:
             # Every MCP message is a POST to /mcp: name the hit after the tool instead.
             # A batch (rare) is reported as its distinct actions joined with "+".
