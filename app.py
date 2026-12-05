@@ -10445,6 +10445,10 @@ def user_settings(username):
         params["new_station_search"] = "new_station_search" in request.form
         params["all_rail_stations"] = "all_rail_stations" in request.form
         params["exact_tracks"] = "exact_tracks" in request.form
+        late_departure = request.form.get("late_departure_minutes", "")
+        params["late_departure_minutes"] = int(late_departure) if late_departure.isdigit() else None
+        early_arrival = request.form.get("early_arrival_minutes", "")
+        params["early_arrival_minutes"] = int(early_arrival) if early_arrival.isdigit() else None
         params["share_price"] = "share_price" in request.form
         params["share_carbon"] = "share_carbon" in request.form
         # Premium-only toggle: only honour it for premium users so a crafted POST
@@ -10513,6 +10517,8 @@ def user_settings(username):
         new_station_search_checked=user.new_station_search,
         all_rail_stations_checked=user.all_rail_stations,
         exact_tracks_checked=user.exact_tracks,
+        late_departure_minutes=user.late_departure_minutes,
+        early_arrival_minutes=user.early_arrival_minutes,
         discord_id=user.discord_id,
         discord_webhooks=list_webhooks(user.uid),
         discord_webhook_status=request.args.get("dw"),
@@ -11003,7 +11009,8 @@ def edit_copy_trip(username, tripId, edit_copy_type):
         "tripDepartureDelay": tripDepartureDelay,
         "tripArrivalDelay": tripArrivalDelay,
         "flight_timeline": flight_tl,
-        "ftl_departure_threshold": int(flight_timeline.DEPARTURE_DELAY_THRESHOLD.total_seconds()),
+        "late_departure_minutes": user.late_departure_minutes,
+        "early_arrival_minutes": user.early_arrival_minutes,
         # The edit page's "find actual times" (OAG): whether it's there, and how much is left
         "oag_enabled": flight_tl is not None and flight_timeline.oag_enabled(),
         "oag_usage": flight_timeline.oag_usage(username) if flight_tl is not None and flight_timeline.oag_enabled() else None,

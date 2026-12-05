@@ -1,5 +1,15 @@
 {% extends "bootstrap/layout.html" %}
 {% block content %}
+{# The trip types a section of settings applies to, as their icons at the end of its heading #}
+{% macro scope(types) -%}
+  {%- set icons = {"train": "fa-train", "tram": "fa-train-tram", "metro": "fa-train-subway", "bus": "fa-bus",
+                   "ferry": "fa-ship", "funicular": "fa-mountain", "aerialway": "fa-cable-car", "air": "fa-plane"} -%}
+  {%- set names = {"train": train, "tram": tram, "metro": metro, "bus": bus, "ferry": ferry,
+                   "funicular": funicular, "aerialway": aerialway, "air": air} -%}
+  <span class="settings2-scope" title="{% for t in types %}{{ names[t] }}{{ ', ' if not loop.last }}{% endfor %}">
+    {%- for t in types %}<i class="fa-solid {{ icons[t] }}" aria-label="{{ names[t] }}"></i>{% endfor -%}
+  </span>
+{%- endmacro %}
 {% include "bootstrap/navigation.html"%}
 
 {% include "includes/trip_cards.html" %}
@@ -39,17 +49,57 @@
     min-height: 320px;
   }
   .settings2-card-title {
-    font-size: 1.2rem; font-weight: 700; margin: 0 0 1.5rem;
-    display: flex; align-items: center; gap: 0.6rem;
+    font-size: 1.4rem; font-weight: 700; margin: 0 0 1.75rem; padding-bottom: 1.1rem;
+    border-bottom: 1px solid light-dark(#e9ecef, var(--bs-border-color));
+    display: flex; align-items: center; gap: 0.75rem;
   }
-  .settings2-card-title i { color: light-dark(#0d6efd, #6ea8fe); }
-  .settings2-label { font-size: 0.8rem; font-weight: 600; color: light-dark(#6c757d, var(--bs-body-color)); margin: 1.5rem 0 0.4rem; text-transform: uppercase; letter-spacing: 0.03em; }
-  .settings2-label:first-of-type { margin-top: 0; }
-  .settings2-hint { color: light-dark(#6c757d, var(--bs-body-color)); font-size: 0.85rem; margin: 0.4rem 0 0; }
+  .settings2-card-title i {
+    width: 2.4rem; height: 2.4rem; flex: none; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 10px; font-size: 1.1rem;
+    background: light-dark(#e7f0ff, rgba(110, 168, 254, 0.15)); color: light-dark(#0d6efd, #6ea8fe);
+  }
+  .settings2-card-title.text-danger i { background: light-dark(#fdecea, rgba(236, 74, 55, 0.16)); color: inherit; }
+
+  /* A section of a card: its heading, with an icon, set off from the one before by a line */
+  .settings2-label {
+    display: flex; align-items: center; gap: 0.55rem;
+    font-size: 1.05rem; font-weight: 700; color: light-dark(#212529, var(--bs-emphasis-color));
+    margin: 1.75rem 0 0.85rem; padding-top: 1.75rem;
+    border-top: 1px solid light-dark(#e9ecef, var(--bs-border-color));
+  }
+  .settings2-label > i:first-child { width: 1.2rem; text-align: center; color: light-dark(#0d6efd, #6ea8fe); }
+  .settings2-card-title + .settings2-label, .settings2-hr + .settings2-label { margin-top: 0; padding-top: 0; border-top: 0; }
+  .settings2-scope {
+    margin-left: auto; display: inline-flex; gap: 0.5rem; padding: 0.3rem 0.65rem; border-radius: 999px;
+    background: light-dark(#f1f3f5, var(--bs-tertiary-bg)); cursor: help;
+  }
+  .settings2-scope i { font-size: 0.85rem; color: light-dark(#495057, var(--bs-secondary-color)); }
+  /* A field's own label inside a section */
+  .settings2-sublabel {
+    display: block; font-size: 0.95rem; font-weight: 600; color: light-dark(#343a40, var(--bs-emphasis-color));
+    margin: 1.1rem 0 0.45rem;
+  }
+  .settings2-hint { color: light-dark(#6c757d, var(--bs-secondary-color)); font-size: 0.875rem; line-height: 1.5; margin: 0.35rem 0 0; }
+
+  .settings2-card .form-switch { padding-left: 3.1em; min-height: 1.6rem; margin-bottom: 0.7rem; }
+  .settings2-card .form-switch .form-check-input { width: 2.5em; height: 1.35em; margin-left: -3.1em; margin-top: 0.1em; cursor: pointer; }
+  .settings2-card .form-switch .form-check-label { font-size: 0.975rem; cursor: pointer; }
+  .settings2-card .form-switch:has(+ .settings2-hint) { margin-bottom: 0; }
+  .settings2-card .form-switch + .settings2-hint { padding-left: 3.1rem; margin-bottom: 0.85rem; }
+  .settings2-card .dw-switch { padding-left: 0; margin-bottom: 0; min-height: 0; }
+  .settings2-card .dw-switch .form-check-input { margin-left: 0; margin-top: 0; }
+
+  /* Numbers with their label before and unit after, the inputs lined up */
+  .settings2-num-grid {
+    display: grid; grid-template-columns: auto 6.5rem auto; gap: 0.6rem 0.8rem;
+    align-items: center; justify-content: start;
+  }
+  .settings2-num-grid label { font-size: 0.975rem; }
+  .settings2-num-grid span { color: light-dark(#6c757d, var(--bs-secondary-color)); }
   /* Shared links: the trips table's share-menu toggles (dynamic_trips.html), as
      labelled chips over hidden checkboxes. */
 {% include "includes/share_toggles_style.html" %}
-  .settings2-hr { margin: 1.75rem 0; border-color: light-dark(#e9ecef, var(--bs-border-color)); }
+  .settings2-hr { margin: 1.75rem 0; border-color: light-dark(#e9ecef, var(--bs-border-color)); opacity: 1; }
   .settings2-toggle-row .form-check { margin-bottom: 0.9rem; }
   .settings2-toggle-row .form-check:last-child { margin-bottom: 0; }
   .settings2-save { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid light-dark(#e9ecef, var(--bs-border-color)); }
@@ -206,7 +256,7 @@
           <div class="settings2-card">
             <h3 class="settings2-card-title"><i class="fa-solid fa-shield-halved"></i> {{ settingsSectionPrivacy }}</h3>
 
-            <label class="settings2-label" for="share_level">{{shareLevelLabel}}</label>
+            <label class="settings2-label" for="share_level"><i class="fa-solid fa-eye"></i> {{shareLevelLabel}}</label>
             <div class="settings2-combo" data-combo="share_level">
               <div class="input-group">
                 <label class="input-group-text" id="share_level-icon"></label>
@@ -265,11 +315,9 @@
               </label>
             </div>
             {% endif %}
-            <hr class="settings2-hr">
-
             {# What a plain shared trip link shows (src/share_view.py). The heading and
                its hint sit above both toggles, so the hint reads as covering both. #}
-            <div class="settings2-label mt-0">{{ shareLinksHeading }}</div>
+            <div class="settings2-label"><i class="fa-solid fa-link"></i> {{ shareLinksHeading }}</div>
             <div class="settings2-hint mt-0 mb-3">{{ shareShowHint }}</div>
             {# Same coin / leaf toggles as the trips table's share menu: coloured when
                shown, greyed and struck through when left out. Still checkboxes, so the
@@ -294,7 +342,7 @@
           <div class="settings2-card">
             <h3 class="settings2-card-title"><i class="fa-solid fa-map"></i> {{ settingsSectionAppearance }}</h3>
 
-            <label class="settings2-label mt-0 d-flex align-items-center" for="theme">{{ theme_setting }}
+            <label class="settings2-label" for="theme"><i class="fa-solid fa-circle-half-stroke"></i> {{ theme_setting }}
               <span class="settings2-beta">{{ beta }}</span></label>
             <select class="form-select mb-3" name="theme" id="theme" form="settingsForm"
                     onchange="document.getElementById('darkLeafletRow').hidden = this.value === 'light'">
@@ -322,9 +370,7 @@
               </div>
             </div>
 
-            <hr class="settings2-hr">
-
-            <label class="settings2-label">{{ tilesetLabel }}</label>
+            <label class="settings2-label"><i class="fa-solid fa-layer-group"></i> {{ tilesetLabel }}</label>
             <div class="input-group">
               <label class="input-group-text" for="tileserverPickerBtn"><i class="fa-solid fa-map" id="tileserverPickerIcon"></i></label>
               <button type="button" class="form-select text-start settings2-combo-btn" id="tileserverPickerBtn">
@@ -333,7 +379,7 @@
             </div>
             <input type="hidden" id="tileserver" name="tileserver" form="settingsForm" value="{{ user_tileserver }}">
 
-            <label class="settings2-label" for="map_lang">{{ mapLangLabel }}</label>
+            <label class="settings2-label" for="map_lang"><i class="fa-solid fa-language"></i> {{ mapLangLabel }}</label>
             <div class="settings2-combo" data-combo="map_lang">
               <div class="input-group">
                 <label class="input-group-text" id="map_lang-icon"></label>
@@ -366,7 +412,7 @@
             </div>
 
             <div id="orm-options" class="mt-2 p-3 bg-body-tertiary rounded" style="display: none;">
-              <label class="settings2-label mt-0" for="orm-type">{{ ormLayerType }}</label>
+              <label class="settings2-sublabel mt-0" for="orm-type">{{ ormLayerType }}</label>
               <select class="form-select" name="orm_type" id="orm-type" form="settingsForm">
                 <optgroup label="Trainlog">
                   <option value="standard">{{ ormLayerStandard }}</option>
@@ -404,7 +450,7 @@
           <div class="settings2-card">
             <h3 class="settings2-card-title"><i class="fa-solid fa-sliders"></i> {{ settingsSectionGeneral }}</h3>
 
-            <label class="settings2-label" for="lang">{{language}}</label>
+            <label class="settings2-label" for="lang"><i class="fa-solid fa-globe"></i> {{language}}</label>
             <div class="settings2-combo" data-combo="lang">
               <div class="input-group">
                 <label class="input-group-text" id="lang-icon"></label>
@@ -425,7 +471,7 @@
             </div>
 
 
-            <label class="settings2-label" for="user_currency">{{currency}}</label>
+            <label class="settings2-label" for="user_currency"><i class="fa-solid fa-coins"></i> {{currency}}</label>
             <div class="settings2-combo" data-combo="user_currency">
               <div class="input-group">
                 <label class="input-group-text" id="user_currency-icon"></label>
@@ -445,7 +491,7 @@
               </div>
             </div>
 
-            <label class="settings2-label" for="default_landing">{{defaultLanding}}</label>
+            <label class="settings2-label" for="default_landing"><i class="fa-solid fa-house"></i> {{defaultLanding}}</label>
             <div class="settings2-combo" data-combo="default_landing">
               <div class="input-group">
                 <label class="input-group-text" id="default_landing-icon"></label>
@@ -478,7 +524,8 @@
           <div class="settings2-card">
             <h3 class="settings2-card-title"><i class="fa-solid fa-route"></i> {{ settingsSectionTrips }}</h3>
 
-            <label class="settings2-label" for="new_station_search">{{ stationSearchLabel }}</label>
+            <label class="settings2-label" for="new_station_search"><i class="fa-solid fa-magnifying-glass-location"></i> {{ stationSearchLabel }}
+              {{ scope(["train", "tram", "metro", "bus", "ferry", "funicular", "aerialway"]) }}</label>
             <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="new_station_search" name="new_station_search" form="settingsForm" {{ 'checked' if new_station_search_checked }}>
               <label class="form-check-label" for="new_station_search">{{ newStationSearch }}
@@ -488,12 +535,12 @@
 
             {# Only quai's stations are named per language and searched across rail modes. #}
             <div id="newStationSearchSettings" {{ 'hidden' if not new_station_search_checked }}>
-            <label class="settings2-label" for="station_names">{{ stationNamesLabel }}</label>
+            <label class="settings2-sublabel" for="station_names">{{ stationNamesLabel }}</label>
             {% with combo_id="station_names", combo_value=station_names, combo_first=stationNamesMine %}
               {% include "includes/station_names_combo.html" %}
             {% endwith %}
             {% with switch_id="station_script", switch_name="station_script", switch_checked=station_script_checked,
-                    heading_class="settings2-label" %}
+                    heading_class="settings2-sublabel" %}
               {% include "includes/station_script_switch.html" %}
             {% endwith %}
 
@@ -508,7 +555,8 @@
               });
             </script>
 
-            <label class="settings2-label" for="exact_waypoints">{{ routingLabel }}</label>
+            <label class="settings2-label" for="exact_waypoints"><i class="fa-solid fa-route"></i> {{ routingLabel }}
+              {{ scope(["train", "tram", "metro", "funicular"]) }}</label>
             <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="exact_waypoints" name="exact_waypoints" form="settingsForm" {{ exact_waypoints_checked }}>
               <label class="form-check-label" for="exact_waypoints">{{ allWaypointsExact }}</label>
@@ -518,6 +566,24 @@
               <input class="form-check-input" type="checkbox" id="exact_tracks" name="exact_tracks" form="settingsForm" {{ 'checked' if exact_tracks_checked }}>
               <label class="form-check-label" for="exact_tracks">{{ exactTracks }}</label>
             </div>
+
+            <div class="settings2-label"><i class="fa-solid fa-plane-departure"></i> {{ flightDelayLabel }}
+              {{ scope(["air"]) }}</div>
+            <div class="settings2-num-grid">
+              <label for="late_departure_minutes">{{ lateDepartureMinutes }}</label>
+              <input type="number" class="form-control" id="late_departure_minutes"
+                     name="late_departure_minutes" form="settingsForm" min="0" step="1"
+                     placeholder="{{ earlyArrivalNever }}"
+                     value="{{ late_departure_minutes if late_departure_minutes is not none else '' }}">
+              <span>{{ flightDelayMinutesUnit }}</span>
+              <label for="early_arrival_minutes">{{ earlyArrivalMinutes }}</label>
+              <input type="number" class="form-control" id="early_arrival_minutes"
+                     name="early_arrival_minutes" form="settingsForm" min="0" step="1"
+                     placeholder="{{ earlyArrivalNever }}"
+                     value="{{ early_arrival_minutes if early_arrival_minutes is not none else '' }}">
+              <span>{{ flightDelayMinutesUnit }}</span>
+            </div>
+            <p class="settings2-hint mt-2">{{ flightDelayHint }}</p>
 
             <div class="settings2-save">
               <button type="submit" form="settingsForm" class="btn btn-primary">{{submit}}</button>
@@ -530,7 +596,7 @@
           <div class="settings2-card">
             <h3 class="settings2-card-title"><i class="fa-solid fa-user"></i> {{ settingsSectionAccount }}</h3>
 
-            <label class="settings2-label">{{ accountEmailLabel }}</label>
+            <label class="settings2-label"><i class="fa-solid fa-envelope"></i> {{ accountEmailLabel }}</label>
             <p class="mb-1 fw-semibold">{{ user_email }}</p>
             {% if pending_email %}
             <p class="settings2-hint">{{ changeEmailPendingHelp|replace("{pending_email}", pending_email) }}</p>
@@ -543,8 +609,7 @@
             </form>
 
             {% if is_admin or is_feature_admin or is_premium or is_translator or is_alpha %}
-            <hr class="settings2-hr">
-            <label class="settings2-label">{{ rolesLabel }}</label>
+            <label class="settings2-label"><i class="fa-solid fa-id-badge"></i> {{ rolesLabel }}</label>
             <div class="d-flex flex-wrap gap-2">
               {% if is_admin %}
               <span class="settings2-role-badge" style="background:#E74C3C;"><i class="fa-solid fa-chess-rook"></i> {{ roleAdmin }}</span>

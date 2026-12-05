@@ -88,6 +88,11 @@ class User(authDb.Model):
     # passed exactly, not just near; a wrongly mapped track then sends the route astray.
     exact_tracks = authDb.Column(authDb.Boolean, nullable=False, default=False)
     station_script = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    # Flights' delays saved from their actual times (src/flight_timeline.py, fill_delays):
+    # a departure counts as late past late_departure_minutes, an arrival as early past
+    # early_arrival_minutes (None: never).
+    late_departure_minutes = authDb.Column(authDb.Integer, nullable=True, default=15)
+    early_arrival_minutes = authDb.Column(authDb.Integer, nullable=True)
     # Discord user id, set via the /discord/connect OAuth flow. Used to grant/revoke
     # the premium role automatically when membership status changes.
     discord_id = authDb.Column(authDb.String(30), nullable=True)
@@ -240,7 +245,9 @@ def ensure_station_name_columns(db_session):
                                ("station_script", "BOOLEAN NOT NULL DEFAULT 0"),
                                ("all_rail_stations", "BOOLEAN NOT NULL DEFAULT 0"),
                                ("new_station_search", "BOOLEAN NOT NULL DEFAULT 0"),
-                               ("exact_tracks", "BOOLEAN NOT NULL DEFAULT 0")):
+                               ("exact_tracks", "BOOLEAN NOT NULL DEFAULT 0"),
+                               ("late_departure_minutes", "INTEGER DEFAULT 15"),
+                               ("early_arrival_minutes", "INTEGER")):
         if column not in existing:
             db_session.execute(sqlalchemy.text(f"ALTER TABLE user ADD COLUMN {column} {definition}"))
             db_session.commit()

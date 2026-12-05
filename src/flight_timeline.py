@@ -45,9 +45,6 @@ ROUTE_WINDOW = timedelta(hours=2)
 PASSENGER_SERVICES = set("JSUQGBRCOL")
 # The same question asked again within this long is answered from the last answer.
 MEMO_TTL = timedelta(minutes=15)
-# A departure is late (a delay saved on the trip) only past this: pushing back a few minutes
-# after schedule is a normal operation. An arrival is late as soon as it's after schedule.
-DEPARTURE_DELAY_THRESHOLD = timedelta(minutes=15)
 _memo = {}
 # A live-tracked flight lands some minutes before it reaches its gate: its events are asked
 # for this long after it lands.
@@ -575,9 +572,11 @@ def store_events(pg, trip_id, fr24_id, events):
 
 
 def fill_delays(pg, trip_id):
-    """The trip's delays from its timeline, where it was late against its schedule: the
-    departure's from leaving the gate more than DEPARTURE_DELAY_THRESHOLD after it, the
-    arrival's from reaching the gate after it (from landing, when the gate time isn't known). Never over a delay the trip has already (the user's own),
+    """The trip's delays from its timeline, against its schedule: the departure's from
+    leaving the gate before it, or more than its owner's late_departure_minutes after it
+    (if set: pushing back a few minutes late is a normal operation), the arrival's from reaching the gate (or
+    landing, when the gate time isn't known) after it, or more than the owner's
+    early_arrival_minutes before it (if set). Never over a delay the trip has already (the user's own),
     nor on a date-only trip (it has no time), nor against times an FR24 import filled in
     (they are what happened, not a schedule)."""
     guard = """
@@ -589,6 +588,10 @@ def fill_delays(pg, trip_id):
           AND (f.schedule_source = 'oag' OR {runway} IS NULL
                OR abs(EXTRACT(EPOCH FROM ({scheduled} - {runway}))) > 120)
     """
+    owner = pg.execute("SELECT user_id FROM trips WHERE trip_id = :t", {"t": trip_id}).scalar()
+    user = User.query.filter_by(uid=owner).first() if owner else None
+    late_departure = user.late_departure_minutes if user else 15
+    early_arrival = user.early_arrival_minutes if user else None
     pg.execute(
         """
         UPDATE trips t
@@ -596,9 +599,12 @@ def fill_delays(pg, trip_id):
         FROM flight_timelines f
         WHERE t.trip_id = :trip_id AND f.trip_id = t.trip_id
           AND t.departure_delay IS NULL AND t.utc_start_datetime IS NOT NULL
-          AND f.actual_out > t.utc_start_datetime + :threshold AND
+          AND (f.actual_out < t.utc_start_datetime
+        """ + ("" if late_departure is None else
+               "OR f.actual_out > t.utc_start_datetime + :late_departure") + """
+          ) AND
         """ + guard.format(runway="f.actual_off", scheduled="t.utc_start_datetime"),
-        {"trip_id": trip_id, "threshold": DEPARTURE_DELAY_THRESHOLD},
+        {"trip_id": trip_id, "late_departure": timedelta(minutes=late_departure or 0)},
     )
     pg.execute(
         """
@@ -607,9 +613,12 @@ def fill_delays(pg, trip_id):
         FROM flight_timelines f
         WHERE t.trip_id = :trip_id AND f.trip_id = t.trip_id
           AND t.arrival_delay IS NULL AND t.utc_end_datetime IS NOT NULL
-          AND COALESCE(f.actual_in, f.actual_on) > t.utc_end_datetime AND
+          AND (COALESCE(f.actual_in, f.actual_on) > t.utc_end_datetime
+        """ + ("" if early_arrival is None else
+               "OR COALESCE(f.actual_in, f.actual_on) < t.utc_end_datetime - :early_arrival") + """
+          ) AND
         """ + guard.format(runway="f.actual_on", scheduled="t.utc_end_datetime"),
-        {"trip_id": trip_id},
+        {"trip_id": trip_id, "early_arrival": timedelta(minutes=early_arrival or 0)},
     )
 
 

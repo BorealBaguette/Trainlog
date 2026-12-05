@@ -1031,17 +1031,19 @@
                                 $('#newTripEndTime').val(arr.slice(11, 16)).trigger('change');
                                 $('#ftlScheduleSource').val('oag');
                                 // And its delays against that schedule, as the server would set
-                                // them (fill_delays): leaving the gate more than the threshold
-                                // late; reaching it (or landing, without the gate time) at all
-                                // late. None for a normal operation.
-                                var late = function (actual, sched, threshold) {
+                                // them (fill_delays): leaving the gate at all early, or more
+                                // than the user's minutes late (if set); reaching it (or landing, without the gate time)
+                                // at all late, or more than the user's minutes early (if set).
+                                // None for a normal operation.
+                                var delay = function (actual, sched, lateOver, earlyOver) {
                                     if (!actual) return null;
                                     var sec = (Date.parse(actual.slice(0, 16) + ':00Z') - Date.parse(sched.slice(0, 16) + ':00Z')) / 1000;
-                                    return sec > threshold ? sec : null;
+                                    return (lateOver != null && sec > lateOver) || (earlyOver != null && sec < -earlyOver) ? sec : null;
                                 };
                                 if (window.setTripDelays)
-                                    window.setTripDelays(late(st.out_local, dep, {{ ftl_departure_threshold or 900 }}),
-                                                         late(st.in_local || st.on_local, arr, 0));
+                                    window.setTripDelays(delay(st.out_local, dep, {{ (late_departure_minutes * 60) if late_departure_minutes is not none else 'null' }}, 0),
+                                                         delay(st.in_local || st.on_local, arr, 0,
+                                                               {{ (early_arrival_minutes * 60) if early_arrival_minutes is not none else 'null' }}));
                             }
                             box.checked = true; sync();
                             say({{ oagCredit|tojson }} + ' · ' + usage);
