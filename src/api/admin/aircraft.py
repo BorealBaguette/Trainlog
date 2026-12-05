@@ -7,7 +7,8 @@ One row per ICAO code found in any of the sources, showing what the site does wi
               trainlog_norebbo repo; see src/airframes.py), aliases followed
 - CO2         src/carbon.py's table (base_data/carbon/aircraft_emissions.json, written by
               base_data/carbon/export.py), aliases followed; without a figure a flight
-              falls back to the generic per-distance factors
+              falls back to its class default (base_data/carbon/aircraft_classes.json),
+              else to the generic per-distance factors
 - trips       how many air/helicopter trips are logged with that exact code
 
 Codes that are only typed by users (no name, drawing or CO2) are listed too when they
@@ -20,7 +21,13 @@ import re
 from flask import render_template, session
 
 from src import airframes
-from src.carbon import AIRCRAFT_CATEGORY_CO2, EMISSION_FACTORS, FLIGHT_CATEGORIES
+from src.carbon import (
+    AIRCRAFT_CATEGORY_CO2,
+    AIRCRAFT_CLASS_OF,
+    AIRCRAFT_CLASSES,
+    EMISSION_FACTORS,
+    FLIGHT_CATEGORIES,
+)
 from src.pg import pg_session
 from src.utils import getUser, has_current_trip, lang
 
@@ -41,6 +48,11 @@ def _variant_label(v, strings):
         strings.get(f"airframeTag_{t[1:]}", t[1:]) if t.startswith("@") else t
         for t in v.get("tags", [])
     )
+
+
+def _class_default(code):
+    c = AIRCRAFT_CLASSES.get(AIRCRAFT_CLASS_OF.get(code))
+    return {"label": c["label"], "co2": c["co2"]} if c else None
 
 
 def aircraft_rows(strings):
@@ -96,6 +108,7 @@ def aircraft_rows(strings):
             "drawn_as": drawn_as,
             "variants": variants,
             "co2": co2,
+            "co2_class": None if co2 else _class_default(code),
             "co2_as": co2_aliases.get(code) if co2 else None,
             "drawn_for": sorted(drawn_for.get(code, [])),
             "co2_for": sorted(co2_for.get(code, [])),

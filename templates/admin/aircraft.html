@@ -162,6 +162,8 @@
               </div>
               {% endfor %}
             </div>
+          {% elif r.co2_class %}
+            <div class="ac-co2-all is-default"><b>{{ r.co2_class.label }} default</b><small>{{ '%.0f'|format(r.co2_class.co2['all'] * 1000) }} g CO₂/seat·km</small></div>
           {% else %}
             <div class="ac-co2-all is-default"><b>Generic default</b><small>{{ (default_factors.short * 1000)|round|int }} / {{ (default_factors.medium * 1000)|round|int }} / {{ (default_factors.long * 1000)|round|int }} g by distance</small></div>
           {% endif %}
@@ -317,17 +319,19 @@
     var thead = el('tr', {}, [el('th', { text: 'Flight category' }), el('th', { text: 'Distance' }),
       el('th', { class: 'num', text: 'CO₂ / seat·km' }), el('th', { class: 'num', text: '× ' + DATA.non_co2 + ' (counted)' })]);
     var tb = el('tbody');
-    if (r.co2) {
+    var co2 = r.co2 || (r.co2_class && r.co2_class.co2);
+    if (r.co2_class) co.appendChild(el('p', { class: 'acd-meta', text: 'No figure of its own: ' + r.co2_class.label + ' default (aircraft_classes.json).' }));
+    if (co2) {
       // Only the categories with a figure; a flight in any other uses the overall one.
       Object.keys(DATA.categories).forEach(function (cat) {
-        var v = r.co2[cat];
+        var v = co2[cat];
         if (v == null) return;
         tb.appendChild(el('tr', {}, [el('td', { text: cat.replace(/_/g, ' ') }), el('td', { text: range(cat) }),
           el('td', { class: 'num', text: g(v) }), el('td', { class: 'num', text: g(v * DATA.non_co2) })]));
       });
       co.appendChild(el('p', { class: 'acd-meta', text: 'Flights in other distance ranges use the overall figure.' }));
       tb.appendChild(el('tr', {}, [el('td', { text: 'overall' }), el('td', { text: 'other distances' }),
-        el('td', { class: 'num', text: g(r.co2.all) }), el('td', { class: 'num', text: g(r.co2.all * DATA.non_co2) })]));
+        el('td', { class: 'num', text: g(co2.all) }), el('td', { class: 'num', text: g(co2.all * DATA.non_co2) })]));
     } else {
       co.appendChild(el('p', { class: 'acd-meta', text: 'No figure: flights use the generic per-distance default.' }));
       [['under 1,000 km', DATA.defaults.short], ['1,000–3,500 km', DATA.defaults.medium], ['beyond 3,500 km', DATA.defaults.long]].forEach(function (d) {

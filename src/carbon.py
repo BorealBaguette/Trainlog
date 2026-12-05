@@ -16,6 +16,12 @@ def load_aircraft_emissions():
             ac[alias] = ac[target]
     return fc, ac
 
+def load_aircraft_classes():
+    """Class defaults (private jet, light piston…) for codes with no figure of their own."""
+    with open("base_data/carbon/aircraft_classes.json", "r", encoding="utf-8") as f:
+        classes = json.load(f)
+    return classes, {code: key for key, c in classes.items() for code in c["codes"].split()}
+
 def load_train_emissions():
     filepath = os.path.join("base_data/carbon", "train_emissions.json")
     with open(filepath, "r") as f:
@@ -94,6 +100,7 @@ def get_weighted_grid_intensity(countries, start_datetime=None):
 GRID_INTENSITY_DF = load_grid_intensity_df()
 TRAIN_FACTORS = load_train_emissions()
 FLIGHT_CATEGORIES, AIRCRAFT_CATEGORY_CO2 = load_aircraft_emissions()
+AIRCRAFT_CLASSES, AIRCRAFT_CLASS_OF = load_aircraft_classes()
 
 # Constants for train energy consumption and emissions
 ELECTRIC_TRAIN_KWH_PER_KM = 0.04    # kWh per passenger-km for electric trains
@@ -149,15 +156,16 @@ def get_flight_category(distance_km, categories=FLIGHT_CATEGORIES):
             cand.append((span, dmin, name))
     return min(cand)[2] if cand else None
 
-def get_aircraft_co2_value(aircraft_code, distance_km):
-    per_cat = AIRCRAFT_CATEGORY_CO2.get(aircraft_code)
+def get_aircraft_co2_value(aircraft_code, distance_km, default_class=None):
+    class_key = AIRCRAFT_CLASS_OF.get(aircraft_code, default_class)
+    per_cat = AIRCRAFT_CATEGORY_CO2.get(aircraft_code) or AIRCRAFT_CLASSES.get(class_key, {}).get("co2")
     if not per_cat: return None
     cat = get_flight_category(distance_km)
     return per_cat.get(cat) if cat and cat in per_cat else per_cat.get("all")
 
-def calculate_air_emissions(distance_km, path_points, aircraft_code=''):
+def calculate_air_emissions(distance_km, path_points, aircraft_code='', default_class=None):
     f = EMISSION_FACTORS['air']
-    v = get_aircraft_co2_value(aircraft_code, distance_km)
+    v = get_aircraft_co2_value(aircraft_code, distance_km, default_class)
     if v is not None:
         return distance_km * v * f['non_co2_factor']
     cat = 'short' if distance_km < 1000 else ('medium' if distance_km < 3500 else 'long')
@@ -409,7 +417,8 @@ def calculate_electric_car_emissions(distance_km, passengers=1, countries=None, 
 
 def calculate_carbon_footprint_for_trip(trip, path):
     t = trip.get('type', '').lower()
-    if t == 'helicopter': t = 'air'
+    default_class = None
+    if t == 'helicopter': t, default_class = 'air', 'helicopter'
     distance_km = float(trip.get("trip_length", 0))/1000
     if distance_km == 0: return 0
     power_type = trip.get('power_type') or trip.get('powerType') or ''
@@ -417,7 +426,7 @@ def calculate_carbon_footprint_for_trip(trip, path):
     start_datetime = trip.get('start_datetime')
 
     if t == 'air':
-        return calculate_air_emissions(distance_km, len(path), trip.get('material_type',''))
+        return calculate_air_emissions(distance_km, len(path), trip.get('material_type',''), default_class)
     if t == 'train':
         force_electric = (power_type == 'electric')
         return calculate_rail_emissions(distance_km, countries, 'train', start_datetime, force_electric=force_electric)

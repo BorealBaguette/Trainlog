@@ -1,0 +1,57 @@
+{
+  "light_piston": {
+    "label": "Light piston aircraft",
+    "co2": {"all": 0.13},
+    "codes": "C150 C152 C162 C170 C172 C175 C177 C180 C182 C185 C188 C205 C206 C207 C210 P210 C72R C77R C82R P28A P28B P28R P28T P32R P32T PA11 PA12 PA18 PA22 PA24 PA25 PA28 PA32 PA38 PA46 J3 BE23 BE24 BE33 BE35 BE36 SR20 SR22 S22T DA20 DV20 DA40 DA50 DR22 DR30 DR40 TOBA TAMP TRIN AA1 AA5 M20P M20T M7 RV4 RV6 RV7 RV8 RV9 RV10 G115 AQUI SIRA PIVI VIRU EV97 CH60 CH7A BL8 DHC1 DHC2 GA8 GLAS HUSK ULAC VL3 RALL"
+  },
+  "twin_piston": {
+    "label": "Twin piston aircraft",
+    "co2": {"all": 0.19},
+    "codes": "PA23 PA27 PA30 PA31 PA34 PA44 BE50 BE55 BE58 BE60 BE76 C303 C310 C320 C335 C340 C401 C402 C404 C414 C421 DA42 DA62 P68 P212 BN2P TRIS AC50 AEST"
+  },
+  "utility_turboprop": {
+    "label": "Small turboprop",
+    "co2": {"all": 0.15},
+    "codes": "C208 C408 PC6T PC12 DHC3 DH3T DHC6 L410 D228 B190 JS31 JS32 SW3 SW4 E110 Y12 AN28 BN2T KODI DH2T"
+  },
+  "business_turboprop": {
+    "label": "Private turboprop",
+    "co2": {"all": 0.25},
+    "codes": "BE9L BE9T BE10 BE20 B350 BE30 C425 C441 P180 TBM7 TBM8 TBM9 PAY1 PAY2 PAY3 PAY4 MU2 AC90 M600 P46T EPIC"
+  },
+  "regional_turboprop": {
+    "label": "Turboprop airliner",
+    "co2": {"short_regional": 0.1, "all": 0.085},
+    "codes": "AT43 AT44 AT45 AT46 AT72 AT73 AT75 AT76 DH8A DH8B DH8C DH8D DHC7 SF34 SB20 D328 E120 F27 F50 ATP A748 AN24 AN26 AN32 I114 MA60 JS41 SH33 SH36 CVLT CN35 C295 YS11 L188 VISC IL18 DH8 DH8X D8Q AT4X"
+  },
+  "regional_jet": {
+    "label": "Regional jet",
+    "co2": {"short_regional": 0.14, "regional": 0.11, "all": 0.105},
+    "codes": "CRJ1 CRJ2 CRJ7 CRJ9 CRJX E135 E140 E145 E45X E170 E75L E75S E190 E195 J328 F28 F70 F100 B461 B462 B463 RJ70 RJ85 RJ1H AJ27 SU95 YK40 YK42 A148 A158 C909 AN74"
+  },
+  "private_jet": {
+    "label": "Private jet",
+    "co2": {"short_regional": 0.43, "all": 0.33},
+    "codes": "C500 C501 C510 C525 C25A C25B C25C C25M C550 C551 C55B C560 C56X C650 C680 C68A C700 C750 E50P E55P E545 E550 E35L LJ23 LJ24 LJ25 LJ31 LJ35 LJ40 LJ45 LJ55 LJ60 LJ70 LJ75 CL30 CL35 CL60 GL5T GL7T GLEX GA5C GA6C GALX G150 G280 GLF2 GLF3 GLF4 GLF5 GLF6 ASTR F2TH F900 FA10 FA20 FA50 FA6X FA7X FA8X H25A H25B H25C HA4T HDJT EA50 SF50 PRM1 BE40 PC24 MU30 SBR1 WW24"
+  },
+  "piston_airliner": {
+    "label": "Piston airliner",
+    "co2": {"all": 0.12},
+    "codes": "DC3 DC4 DC6 DC7 CONI CVLP M202 M404 C46 B377 IL14 LI2 JU52 DH89 DH14"
+  },
+  "early_jet": {
+    "label": "Early jet airliner",
+    "co2": {"all": 0.12},
+    "codes": "B701 B703 B720 B721 B722 DC85 DC86 DC87 DC91 DC92 DC93 DC94 DC95 COMT VC10 TRID BA11 S210 IL62 T134 T154 DC8X IL86"
+  },
+  "helicopter": {
+    "label": "Helicopter",
+    "co2": {"all": 0.38},
+    "codes": "A109 A119 A139 A149 A169 A189 AS32 AS3B AS50 AS55 AS65 EC20 EC25 EC30 EC35 EC45 EC55 EC75 H160 B06 B105 B212 B222 B230 B407 B412 B429 B430 B505 BK17 EXPL S61 S64 S76 S92 MI8 H47 H60 UH1 ALO2 ALO3 GAZL LAMA PUMA"
+  },
+  "light_helicopter": {
+    "label": "Light piston helicopter",
+    "co2": {"all": 0.22},
+    "codes": "R22 R44 H269 EN28 G2CA B47G"
+  }
+}

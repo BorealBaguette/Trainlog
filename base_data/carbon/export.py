@@ -27,16 +27,21 @@ FLIGHT_CATEGORIES = {
 # Codes with no row of their own that fly as another code's aircraft: family-generic
 # codes (B73X, A330…), sub-variants of the same airframe (AT72/AT73 → ATR 72-500,
 # E75S short-wing E175, MD-81/83 → MD-82) and codes once used in this table (M21).
-# Only the same aircraft — an older type with no data of its own (747-200, MD-11…)
-# keeps the per-category default rather than borrow a newer one's figure.
+# Only the same aircraft — a type with no data of its own keeps the per-category
+# default rather than borrow another one's figure.
 ALIASES = {
     "A330": "A333", "A340": "A343", "A350": "A359", "A380": "A388",
-    "B717": "B712", "B73X": "B738", "B747": "B744", "B757": "B752",
+    "B717": "B712", "B727": "B722", "B73X": "B738", "B747": "B744", "B757": "B752",
     "B767": "B763", "B777": "B772", "B77E": "B772", "B787": "B788", "BCSX": "BCS3",
     "AT72": "AT75", "AT73": "AT75", "AT7X": "AT75",
     "E175": "E75L", "E75S": "E75L", "E45X": "E145",
     "MD80": "MD82", "MD81": "MD82", "MD83": "MD82",
     "M21": "MC23",
+    # IATA codes and other spellings users type
+    "321": "A321", "737": "B738", "738": "B738", "757": "B752", "767": "B763",
+    "777": "B772", "77W": "B77W", "787": "B788", "B707": "B703", "B73C": "B733",
+    "A220": "BCS3", "A300": "A306", "A312": "A310", "A313": "A310", "A32N": "A20N",
+    "BA46": "B462", "DH3": "DH8C", "E75": "E75L",
 }
 
 
