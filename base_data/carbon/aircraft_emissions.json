@@ -427,6 +427,10 @@
       "short_regional": 0.1575,
       "all": 0.1575
     },
+    "DHC6": {
+      "short_regional": 0.1525,
+      "all": 0.1525
+    },
     "C919": {
       "short_haul": 0.0581,
       "all": 0.0581
