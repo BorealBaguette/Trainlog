@@ -58,6 +58,10 @@ def delete_account_data(user: User) -> None:
             "DELETE FROM tag_members WHERE username = :username",
             {"username": username},
         )
+        pg.execute(
+            "DELETE FROM visited_squares WHERE user_id = :user_id",
+            {"user_id": user_id},
+        )
         pg.execute("DELETE FROM tags WHERE username = :username", {"username": username})
 
         if trip_ids:

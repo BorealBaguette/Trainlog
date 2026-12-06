@@ -1,9 +1,40 @@
 import logging
 import json
+
+from flask import Blueprint, abort, jsonify
+
 from src.api.aircraft import aircraft_leaderboard
 from src.pg import pg_session
 from src.sql import leaderboards as lb_sql
+from src.trip_types import TRIP_TYPES
+from src.users import User
+from src.visited_squares import flown_percents, stored_squares
+
 logger = logging.getLogger(__name__)
+
+
+leaderboards_blueprint = Blueprint("leaderboards", __name__)
+
+
+@leaderboards_blueprint.route("/leaderboard/squares/<username>")
+def leaderboard_squares(username):
+    """Where someone on the world squares leaderboard has been, if they share it."""
+    user = User.query.filter_by(username=username).first()
+    if user is None or not user.shares_squares():
+        abort(404)
+    return jsonify(stored_squares(user.uid, user.username))
+
+
+def _shared_squares(users):
+    sharing = [user for user in users if user.shares_squares()]
+    return {"squares_shared": [user.username for user in sharing], "flown": flown_percents(sharing)}
+
+
+def leaderboard_modes(strings):
+    """(code, icon, label) of the trip types to rank: not the places, which have no distance,
+    nor "other", which can be anything."""
+    return [(t, d["icon"], strings[t]) for t, d in TRIP_TYPES.items() if d["group"] < 3 and t != "other"]
+
 
 def _getLeaderboardUsers(type, User):
     # Filter users with "leaderboard" set to True
@@ -71,7 +102,33 @@ def _getLeaderboardUsers(type, User):
             "non_public_users": non_public_users,
         }
     
-    if type not in ("train_countries", "world_squares", "country_count", "carbon"):
+    if type in ("train_countries", "world_squares"):
+        countries = {}
+        with pg_session() as pg:
+            for row in pg.execute(
+                lb_sql.get_leaderboard_countries_query(
+                    equals="=" if type == "world_squares" else "!="
+                ),
+                {"usernames": [user.username for user in leaderboard_users]},
+            ).fetchall():
+                percents = countries.setdefault(row["cc"], {})
+                percents.setdefault(row["percent"], []).append(row["username"])
+        return {
+            "leaderboard_data": [
+                {
+                    "cc": cc,
+                    "data": [
+                        {"percent": percent, "usernames": usernames}
+                        for percent, usernames in percents.items()
+                    ],
+                }
+                for cc, percents in countries.items()
+            ],
+            "non_public_users": non_public_users,
+            **(_shared_squares(leaderboard_users) if type == "world_squares" else {}),
+        }
+
+    if type != "country_count":
         # Create a dictionary of leaderboard users with minimal data
         user_dict = {user.uid: {
             "username": user.username,
@@ -90,6 +147,11 @@ def _getLeaderboardUsers(type, User):
                 length = row[3]
                 last_modified = row[4].replace(day=1).date() if row[4] else None
                
+                if type == "all" and user_id in user_dict and trip_type != "all":
+                    user_dict[user_id].setdefault("modes", {})[trip_type] = {
+                        "trips": trips,
+                        "length": length,
+                    }
                 if user_id in user_dict and type == trip_type:
                     user_dict[user_id]["trips"] = trips
                     user_dict[user_id]["length"] = length
@@ -101,7 +163,7 @@ def _getLeaderboardUsers(type, User):
             "non_public_users": non_public_users,
         }
    
-    elif type == "country_count":
+    else:
         # Create a dictionary of leaderboard users with minimal data
         user_dict = {user.uid: {
             "username": user.username,
@@ -152,15 +214,4 @@ def _getLeaderboardUsers(type, User):
         return {
             "leaderboard_data": leaderboard_data,
             "non_public_users": non_public_users,
-        }
-       
-        leaderboard_data = []
-        for country, percentages in countries_dict.items():
-            users_percents = []
-            for percent, users in percentages.items():
-                users_percents.append({"percent": percent, "user_ids": users})
-            leaderboard_data.append({"cc": country, "data": users_percents})
-        return {
-            "leaderboard_data": leaderboard_data,
-            "non_public_users": non_public_users
         }

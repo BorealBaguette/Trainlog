@@ -102,7 +102,6 @@ from src.g_search import (
 from src.wikidata import search_ships as wikidata_search_ships
 from src.visited_squares import generate_visited_squares_geojson
 from py.image_generator import generate_image
-from src.sql.leaderboards import get_leaderboard_countries_query
 from src.sql.percents import upsert_percent_query
 from src.sql.stations import (
     get_airports_query,
@@ -183,7 +182,7 @@ from src.api.admin import (
 from src.api.feature_requests import feature_requests_blueprint
 from src.health.views import health_blueprint, record_route
 from src.api.vagonweb import vagonweb_blueprint
-from src.api.leaderboards import _getLeaderboardUsers
+from src.api.leaderboards import _getLeaderboardUsers, leaderboard_modes, leaderboards_blueprint
 from src.api.news import news_blueprint
 from src.sql import news as news_sql
 from src.api.og import og_blueprint, og_image_url, plan_og_image_url
@@ -422,6 +421,7 @@ app.register_blueprint(plans_api_blueprint)
 app.register_blueprint(live_tracks_blueprint)
 app.register_blueprint(live_map_blueprint)
 app.register_blueprint(wagon_leaderboard_blueprint)
+app.register_blueprint(leaderboards_blueprint)
 app.register_blueprint(motis_blueprint)
 
 app.config["CACHE_TYPE"] = "SimpleCache"
@@ -8862,42 +8862,8 @@ def getAdminStats():
 
 @app.route("/getLeaderboardUsers/<type>", methods=["GET"])
 def getLeaderboardUsers(type):
-    if type in ("train_countries", "world_squares"):
-        leaderboard_users = User.query.filter_by(leaderboard=True).all()
-        user_list = [user.username for user in leaderboard_users]
-        non_public_users = [
-            username
-            for username in user_list
-            if not User.query.filter_by(username=username).first().is_public()
-        ]
-       
-        countries_dict = {}
-        with pg_session() as pg:
-            for item in pg.execute(
-                get_leaderboard_countries_query(
-                    equals="=" if type == "world_squares" else "!=",
-                ),
-                {"usernames": user_list},
-            ).fetchall():
-                if item["cc"] not in countries_dict:
-                    countries_dict[item["cc"]] = {}
-                if item["percent"] not in countries_dict[item["cc"]]:
-                    countries_dict[item["cc"]][item["percent"]] = []
-                countries_dict[item["cc"]][item["percent"]].append(item["username"])
-       
-        leaderboard_data = []
-        for country, percentages in countries_dict.items():
-            users_percents = []
-            for percent, users in percentages.items():
-                users_percents.append({"percent": percent, "usernames": users})
-            leaderboard_data.append({"cc": country, "data": users_percents})
-        return jsonify(
-            {"leaderboard_data": leaderboard_data, "non_public_users": non_public_users}
-        )
-   
-    # For all other types, use the helper function with PostgreSQL
-    result = _getLeaderboardUsers(type, User)
-    return jsonify(result)
+    return jsonify(_getLeaderboardUsers(type, User))
+
 
 @app.route("/deleteUser/<int:uid>", methods=["POST"])
 @owner_required
@@ -10444,6 +10410,7 @@ def user_settings(username):
 
         params["share_level"] = request.form["share_level"]
         params["leaderboard"] = "leaderboard" in request.form
+        params["leaderboard_squares"] = "leaderboard_squares" in request.form
         params["friend_search"] = "friend_search" in request.form
         params["appear_on_global"] = "appear_on_global" in request.form
         params["colorblind"] = "colorblind" in request.form
@@ -10511,6 +10478,7 @@ def user_settings(username):
         langs=langs,
         share_level=share_level,
         leaderboard_checked=leaderboard_checked,
+        leaderboard_squares_checked="checked" if user.leaderboard_squares else "",
         friend_search_checked=friend_search_checked,
         appear_on_global_checked=appear_on_global_checked,
         colorblind_checked=colorblind_checked,
@@ -13485,20 +13453,10 @@ def leaderboard(type):
     else:
         nav = "bootstrap/navigation.html"
 
-    if type == "train_countries":
-        template = "leaderboard_train_countries.html"
-    elif type == "countries":
-        template = "leaderboard_countries.html"
-    elif type == "world_squares":
-        template = "leaderboard_world_squares.html"
-    elif type == "carbon":
-        template = "leaderboard_carbon.html"
-    elif type == "wagons":
-        template = "leaderboard_wagons.html"
-    elif type == "aircraft":
-        template = "leaderboard_aircraft.html"
-    else:
-        template = "leaderboard.html"
+    template = {
+        "train_countries": "leaderboard_train_countries.html",
+        "wagons": "leaderboard_wagons.html",
+    }.get(type, "leaderboard.html")
 
     texts = lang[session["userinfo"]["lang"]]
     title_key = {
@@ -13518,6 +13476,7 @@ def leaderboard(type):
         username=getUser(),
         title=texts[title_key],
         type=type,
+        modes=leaderboard_modes(texts),
         **lang[session["userinfo"]["lang"]],
         **session["userinfo"],
     )
@@ -15356,7 +15315,7 @@ def ensure_auth_db_columns():
             sqlalchemy.text("ALTER TABLE user ADD COLUMN premium_cancel_at DATETIME")
         )
         authDb.session.commit()
-    for column in ("share_price", "share_carbon"):
+    for column in ("share_price", "share_carbon", "leaderboard_squares"):
         if column not in existing:
             authDb.session.execute(
                 sqlalchemy.text(f"ALTER TABLE user ADD COLUMN {column} BOOLEAN NOT NULL DEFAULT 0")

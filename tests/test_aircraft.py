@@ -107,7 +107,11 @@ class AircraftTypes(unittest.TestCase):
 
     def test_leaderboard(self):
         data = login(self.name).get("/getLeaderboardUsers/aircraft").get_json()["leaderboard_data"]
-        self.assertIn({"username": self.name, "models": 5, "families": 5}, data)
+        mine = next(u for u in data if u["username"] == self.name)
+        self.assertEqual((mine["models"], mine["families"]), (5, 5))
+        # Three models flown twice: the first by name
+        self.assertEqual({k: (f["name"], f["flights"]) for k, f in mine["favourites"].items()},
+                         {"models": ("Airbus A330-300", 2), "families": ("Boeing 737 NG", 3)})
 
 
 if __name__ == "__main__":

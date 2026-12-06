@@ -15,6 +15,9 @@ class User(authDb.Model):
     lang = authDb.Column(authDb.String(2), nullable=False, default="en")
     share_level = authDb.Column(authDb.Integer, nullable=False, default=0)
     leaderboard = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    # Show the map of their squares on the leaderboard without a public profile, which
+    # shares it anyway (shares_squares)
+    leaderboard_squares = authDb.Column(authDb.Boolean, nullable=False, default=False)
     creation_date = authDb.Column(
         authDb.DateTime, nullable=False, default=lambda: datetime.now(UTC)
     )
@@ -129,6 +132,7 @@ class User(authDb.Model):
             "email": self.email,
             "lang": self.lang,
             "leaderboard": self.leaderboard,
+            "leaderboard_squares": self.leaderboard_squares,
             "admin": self.admin,
             "alpha": self.alpha,
             "translator": self.translator,
@@ -167,6 +171,9 @@ class User(authDb.Model):
 
     def is_public(self):
         return True if self.share_level >= 2 else False
+
+    def shares_squares(self):
+        return bool(self.leaderboard and (self.is_public() or self.leaderboard_squares))
 
     def is_public_trips(self):
         return True if self.share_level >= 1 else False

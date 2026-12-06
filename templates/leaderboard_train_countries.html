@@ -1,217 +1,40 @@
 {% extends "bootstrap/layout.html" %}
 {% block content %}
-{% include nav%}
+{% include nav %}
+<link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 
-<!-- Loading screen -->
-<div id="loadingScreen" style="position: fixed; width: 100%; height: 100%; top: 0; left: 0; background: light-dark(rgba(255, 255, 255, 0.8), rgba(var(--bs-body-bg-rgb), 0.8)); z-index: 9999; display: flex; justify-content: center; align-items: center;">
-    <div class="spinner-border text-primary" role="status"></div>
+<div id="leaderboard-container" class="container mt-3 lb" data-type="{{ type }}">
+    {% include "leaderboardNav.html" %}
+
+    <div class="lb-tools">
+        <button id="lbBack" type="button" class="lb-back" title="{{ back }}" hidden></button>
+        <div id="lbView" class="lb-seg" role="group" hidden>
+            <button type="button" data-view="mine"><i class="bi bi-person" aria-hidden="true"></i> {{ username }}</button>
+            <button type="button" data-view="leaders"><i class="bi bi-trophy" aria-hidden="true"></i> {{ leaderboardLeaders }}</button>
+        </div>
+        {% set searchLabel = dtSearch.strip(' :：') %}
+        <input id="lbSearch" type="search" class="form-control lb-search" placeholder="{{ searchLabel }}" aria-label="{{ searchLabel }}" autocomplete="off">
+    </div>
+
+    <div class="lb-coverage">
+        <div class="lb-cover-map"><div id="lbCoverMap"></div><div class="lb-scale" aria-hidden="true">0%<i></i>100%</div></div>
+        <section id="lbDetail" class="lb-detail lb-detail-empty" aria-live="polite"><div class="lb-message"><i class="bi bi-hand-index" aria-hidden="true"></i><span data-countries>{{ leaderboardSelectCountry }}</span></div></section>
+        <div id="lbCountries" class="lb-countries"><div class="lb-message"><div class="spinner-border text-primary" role="status"></div></div></div>
+    </div>
 </div>
 
-<div id="leaderboard-container" class="container mt-3">
-    <h1>
-        {{ leaderboardCountries }}
-    </h1>
-
-    <br>
-    {% include "leaderboardNav.html"%}
-
-    <br>
-
-    <table id="leaderboard" class="table table-bordered display nowrap">
-        <thead>
-            <tr>
-                <th></th>
-                <th class="all">{{ leaderboardCountry }}</th>
-                <th data-priority="3">{{ leaderboardLeaders }}</th>
-                <th data-priority="2">{{ leaderboardPercent }}</th>
-                <th class="none">{{ leaderboard }}</th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-</div>
-
+<script src="{{ static_autoversion('js/leaderboard.js') }}"></script>
 <script>
-
-var table = $('#leaderboard');
-showLoading();
-
-
-const params = new URLSearchParams(window.location.search);
-const regionsParam = params.get('regions');
-const countryParam = params.get('country');
-const countriesWithRegions = new Set();
-
-$.get('{{url_for("getLeaderboardUsers", type=type)}}', function(countries, status){
-    function generateLink(username, highlighted=false) {
-        const safe = sanitize(username);
-        const encoded = encodeURIComponent(username);
-        if (countries.non_public_users.includes(username)) {
-            return safe;
-        } else if (highlighted) {
-            return `<a class="leaderboardLink link-light" href="{{url_for('public', username="")}}${encoded}">${safe}</a>`;
-        } else {
-            return `<a class="leaderboardLink link-dark" href="{{url_for('public', username="")}}${encoded}">${safe}</a>`;
-        }
-    }
-
-    countries.leaderboard_data.forEach(item => {
-        const cc = item.cc;
-        // Check if the 'cc' value is longer than 2, implying it's a subregion
-        if (cc.length > 2) {
-            // Extract the country code (first two characters)
-            countriesWithRegions.add(cc.substring(0, 2).toLowerCase());
-        }
-    });
-
-    countries.leaderboard_data.forEach(function(country) {
-        if (
-            (
-                (regionsParam == "true" && country.cc.includes("-") && countryParam == null) ||
-                (regionsParam == "true" && country.cc.includes("-") && countryParam != null && country.cc.split("-")[0].toUpperCase() == countryParam.toUpperCase())
-            ) ||
-            (regionsParam == null && !country.cc.includes("-"))
-        ) {
-
-            // Remove the first element from the array and store it
-            var firstData = country.data[0];
-
-            // Create a nested table for the users
-            var usersTable = $('<table>');
-            userHead = $('<tr>')
-                .append($('<th>').text("{{ leaderboardRank |safe}}"))
-                .append($('<th>').text("{{ leaderboardUsername|safe}}"))
-                .append($('<th>').text("{{ leaderboardPercent |safe}}"));
-            usersTable.append(userHead);
-
-            // Initialize a counter for the ID column, starting with 2
-            var idCounter = 1;
-
-            country.data.forEach(function(data) {
-                var medalIcon;
-                
-                switch(idCounter) {
-                    case 1:
-                        medalIcon = '<i class="fa fa-trophy" style="color: gold;"></i>'; // gold trophy for first place
-                        break;
-                    case 2:
-                        medalIcon = '<i class="fa fa-medal" style="color: silver;"></i>'; // silver medal for second place
-                        break;
-                    case 3:
-                        medalIcon = '<i class="fa fa-medal" style="color: #cd7f32;"></i>'; // bronze medal for third place
-                        break;
-                    default:
-                        medalIcon = idCounter; // use the number for other positions
-                        break;
-                }
-
-                highlighted = data.usernames.includes('{{ username }}');
-
-                userRow = $('<tr>').addClass( highlighted ? 'highlight' : '' )
-                    .append($('<td>').html(medalIcon))
-                    .append($('<td>').html(data.usernames.map(username => generateLink(username, highlighted)).join(', ')))
-                    .append($('<td>').text(data.percent + "%"));
-                usersTable.append(userRow);
-
-                idCounter++; // Don't forget to increment the counter
-            });
-
-            var { flag, name } = processCountryCode(country.cc, flagPositions);
-
-            highlighted = firstData.usernames.includes('{{ username }}');
-
-            if (countriesWithRegions.has(country.cc.substring(0, 2).toLowerCase()) && !regionsParam) {
-                if (highlighted) {
-                    var regionsLink = `<a class="leaderboardLink link-light" href={{url_for('leaderboard', type="train_countries")}}?regions=true&country=${country.cc.substring(0, 2).toLowerCase()}>⁺</a>`;
-                } else {
-                    var regionsLink = `<a class="leaderboardLink link-dark" href={{url_for('leaderboard', type="train_countries")}}?regions=true&country=${country.cc.substring(0, 2).toLowerCase()}>⁺</a>`;
-                }
-                var countryDisplay = `${flag} ${name} ${regionsLink}`;
-            } else {
-                var countryDisplay = `${flag} ${name}`;
-            }
-
-            var displayUsernames = firstData.usernames.length > 10 ? 'Over 10 people' : firstData.usernames.map(username => generateLink(username, highlighted)).join(', ');
-
-            // Append to the main table
-            table.append($('<tr>').addClass( highlighted ? 'highlight' : '' )
-                .attr("data-subTable", country.data.length == 1 && displayUsernames != 'Over 10 people' ? false : true)
-                .append($('<td>'))
-                .append($('<td>').html(countryDisplay))
-                .append($('<td>').html(displayUsernames))
-                .append($('<td>').text(firstData.percent + "%"))
-                .append($('<td>').append(usersTable))
-            );
-        }
-    });
-
-    const dTable = $('#leaderboard').DataTable({
-        paging: false, // Don't want paging
-        bPaginate: false, // Don't want paging
-        columnDefs: [
-            {
-                className: 'dtr-control',
-                orderable: false,
-                width: '1em',
-                target: 0
-            },
-            {
-                orderable: false,
-                target: 1
-            },
-            {
-                orderable: false,
-                target: 2
-            }
-        ],
-        responsive: {
-            details: {
-                type: 'column',
-                target: 0,
-                renderer: function (api, rowIdx, columns) {
-                    if ($(api.cell(rowIdx, 0).node()).hasClass('dtr-control')) {
-                        return columns[3].data;
-                    } else {
-                        return "";
-                    }
-                }
-            }
-        },
-        order: [[3, 'desc']],  // Order by percent in descending order
-        language: {
-            info: "{{dtInfo}}",
-            paginate: {
-                next: "{{dtNext}}",
-                previous: "{{dtPrevious}}",
-            },
-            emptyTable: "{{dtEmptyTable}}",
-            select: {
-                rows: {
-                    "_": "{{dtMultipleLineSelected}}",
-                    "0": "",
-                    "1": "{{dtOneLineSelected}}"
-                },
-            },
-            lengthMenu: "{{dtLengthMenu}}",
-            search: "{{dtSearch}}"
-        },
-    });
-
-    dTable.rows().every(function() {
-        var row = $(this.node());
-        if (
-            !row.data('subtable')  // row has a subtable with more than 1 user
-            && !row.find('td:eq(2)').hasClass('dtr-hidden') // row has all the leaders displayed
-        ) {
-            row.find('td:first').removeClass('dtr-control'); // Remove the class responsible for the "+"
-        }
-    });
-
-    hideLoading();
-    }).fail(function() {
-        hideLoading();
-        console.error('Failed to load leaderboard data');
-    });
+initCoverageLeaderboard({
+    dataUrl: {{ url_for('getLeaderboardUsers', type=type) | tojson }},
+    mapUrl: {{ static_autoversion('data/countries-simple.json') | tojson }},
+    regionsUrl: {{ url_for('static', filename='data/regions/') | tojson }},
+    railUrl: {{ static_autoversion('data/rail-simple.json') | tojson }},
+    pageUrl: {{ url_for('leaderboard', type=type) | tojson }},
+    publicUrl: {{ url_for('public', username='') | tojson }},
+    me: {{ username | tojson }},
+    labels: {{ {'empty': dtEmptyTable, 'error': error_generic} | tojson }}
+});
 </script>
-
 {% endblock %}

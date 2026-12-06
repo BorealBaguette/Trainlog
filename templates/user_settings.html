@@ -286,6 +286,11 @@
                   {{ (leaderboardText|replace("{leaderboard_url}", url_for('leaderboard')))|safe }}
                 </label>
               </div>
+              {# A public profile shares them already #}
+              <div class="form-check form-switch ms-4" id="leaderboard-squares-row">
+                <input class="form-check-input" type="checkbox" id="leaderboard_squares" name="leaderboard_squares" form="settingsForm" {{ leaderboard_squares_checked }} />
+                <label class="form-check-label" for="leaderboard_squares">{{ leaderboardSquaresText }}</label>
+              </div>
               <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" id="friend_search" name="friend_search" form="settingsForm"
                   {{friend_search_checked}} />
@@ -1146,8 +1151,16 @@
   langCombo('map_lang');
   initStaticCombo('default_landing');
 
+  function showSquaresSetting(shareLevel) {
+    document.getElementById('leaderboard-squares-row').hidden =
+      Number(shareLevel) >= 2 || !document.getElementById('leaderboard').checked;
+  }
+  document.getElementById('leaderboard').addEventListener('change', () =>
+    showSquaresSetting(document.getElementById('share_level').value));
+
   initStaticCombo('share_level', {
     onApply: (item) => {
+      showSquaresSetting(item.dataset.value);
       const details = item.dataset.details
         .replace("{public_link}", "{{ url_for('public', username=username, _external=True, _scheme='https') }}");
       document.getElementById('share-level-details').innerHTML = details;

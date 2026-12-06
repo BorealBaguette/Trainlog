@@ -2,6 +2,7 @@
 {% block content %}
 {% include nav%}
 <script src="{{ static_autoversion('js/wagon_img.js') }}"></script>
+<script src="{{ static_autoversion('js/leaderboard.js') }}"></script>
 {% include "includes/trainset_display.html" %}
 
 <!-- Loading screen -->
@@ -10,19 +11,13 @@
 </div>
 
 <div id="leaderboard-container" class="container mt-3">
-    <h1>
-        {{ leaderboardWagonsTitle }}
-    </h1>
-
-    <br>
-
     {% include "leaderboardNav.html"%}
 
     <br>
 
     <div id="headline" class="artist-card headline mb-4"></div>
 
-    <div id="sortBar" class="d-flex flex-wrap align-items-center gap-2 mb-3"></div>
+    <div class="lb-tools"><div id="sortBar" class="lb-seg" role="group" aria-label="{{ leaderboardWagonsSortBy }}"></div></div>
 
     <div id="artists"></div>
 </div>
@@ -42,21 +37,15 @@
 .artist-stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: .6rem 0; }
 .artist-stat .value { font-size: 1.3rem; font-weight: 600; }
 .artist-stat .label { font-size: .8rem; opacity: .7; }
-.artist-stat.active .value { color: #207cca; }
+.artist-stat.active .value { color: var(--lb-accent); }
 .artist-flags { display: inline-flex; align-items: center; gap: .25rem; margin-left: .25rem; }
 .artist-flags .flagPNG { height: 15px; max-width: 24px; vertical-align: -2px; }
 .artist-sets { display: flex; flex-direction: column; gap: .5rem; }
 .btn.btn-more {
-    align-self: flex-start; border: 1px solid #c9ced6; background: #f8f9fa; color: #1f2937;
+    align-self: flex-start; border: 1px solid var(--bs-border-color); background: var(--bs-tertiary-bg); color: var(--bs-emphasis-color);
     border-radius: 9999px; padding: .2rem .7rem; font-size: .8rem; font-weight: 500;
 }
-.btn.btn-more:hover { background: #eef1f5; }
-.sort-label { font-size: .85rem; opacity: .7; }
-.btn.btn-sort {
-    border: 1px solid #c9ced6; background: #f8f9fa; color: #1f2937;
-    border-radius: 9999px; padding: .3rem .8rem; font-size: .85rem; font-weight: 500;
-}
-.btn.btn-sort.active { background: #207cca; border-color: #207cca; color: #fff; }
+.btn.btn-more:hover { background: var(--bs-secondary-bg); }
 /* The strip is the widest thing in a card — let it scroll inside rather than
    stretch the card on a long train. */
 .artist-card .compo-container { max-width: 100%; }
@@ -70,18 +59,10 @@ var L = {
     trainsets: {{ leaderboardWagonsTrainsets | tojson }},
     trips: {{ leaderboardWagonsUses | tojson }},
     users: {{ leaderboardWagonsUsers | tojson }},
-    sortBy: {{ leaderboardWagonsSortBy | tojson }},
     hallOfFame: {{ leaderboardWagonsHallOfFame | tojson }},
     more: {{ more | tojson }}
 };
 var KEYS = ['drawings', 'trainsets', 'trips', 'users'];
-
-function rankIcon(rank) {
-    if (rank === 1) return '<i class="fa fa-trophy" style="color: gold;"></i>';
-    if (rank === 2) return '<i class="fa fa-medal" style="color: silver;"></i>';
-    if (rank === 3) return '<i class="fa fa-medal" style="color: #cd7f32;"></i>';
-    return rank;
-}
 
 /* Where the trips using this artist's stock actually ran, busiest first. */
 function flagsHTML(countries) {
@@ -148,7 +129,7 @@ function artistCard(artist, rank, sortKey) {
                             '<i class="fa fa-external-link-alt fa-xs"></i></a>';
 
     var card = $('<div class="artist-card"></div>')
-        .append('<div class="artist-head"><span class="artist-rank">' + rankIcon(rank) + '</span>' +
+        .append('<div class="artist-head"><span class="artist-rank">' + lbRank(rank) + '</span>' +
                 name + flagsHTML(artist.countries) + '</div>')
         .append(statsHTML(artist, sortKey));
     card.find('.artist-flags [data-toggle="tooltip"]').tooltip();
@@ -178,14 +159,13 @@ $.get('{{ url_for("wagon_leaderboard.get_wagon_authors") }}', function (data) {
         sorted.forEach(function (artist, index) {
             container.append(artistCard(artist, index + 1, sortKey));
         });
-        $('#sortBar .btn-sort').each(function () {
-            $(this).toggleClass('active', this.dataset.key === sortKey);
+        $('#sortBar button').each(function () {
+            $(this).attr('aria-pressed', this.dataset.key === sortKey);
         });
     }
 
-    $('#sortBar').append('<span class="sort-label">' + L.sortBy + '</span>');
     KEYS.forEach(function (key) {
-        $('<button type="button" class="btn btn-sort"></button>')
+        $('<button type="button"></button>')
             .attr('data-key', key).text(L[key])
             .on('click', function () { sortKey = key; render(); })
             .appendTo('#sortBar');

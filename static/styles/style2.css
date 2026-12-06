@@ -2104,34 +2104,6 @@ html, body {
 
 /* Leaderboard */
 
-#leaderboard tbody td {
-  vertical-align: middle;
-}
-
-#leaderboard tr.highlight > td,
-#leaderboard tr.highlight + tr.child > td:not(:has(table)) { /* we don't want to highlight childs that contain another table */
-  color: white;
-  background-color: #6c757d;
-}
-
-#leaderboard_filter {
-  margin-bottom: 5px;
-}
-
-#leaderboard .child table {
-  width:100%;
-  max-width: 500px;
-  margin:auto;
-  box-sizing: border-box;  /* ensure padding and border are included in the width */
-}
-
-#leaderboard .child td, 
-#leaderboard .child th {
-  padding: 5px;  /* adjust as needed */
-  border: 1px solid light-dark(#ddd, var(--bs-border-color));  /* adjust as needed */
-}
-
-
 .leaderboardLink{
   text-decoration: none;
   transition: filter 0.1s;

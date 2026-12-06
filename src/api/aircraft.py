@@ -143,8 +143,33 @@ def by_manufacturer(families):
     return [s for s in sections.values() if s["families"]]
 
 
+def _favourites(pg, user_ids, column, counted):
+    """{user_id: their most flown model or family}, drawn as what they flew most of it."""
+    rows = pg.execute(
+        TYPES + f"""
+        SELECT DISTINCT ON (user_id) user_id, {column} AS name, count(*) AS flights,
+               COALESCE(mode() WITHIN GROUP (ORDER BY code) FILTER (WHERE NOT generic),
+                        mode() WITHIN GROUP (ORDER BY code)) AS code,
+               mode() WITHIN GROUP (ORDER BY drawing) AS drawing
+        FROM flown JOIN types USING (code)
+        WHERE {counted}
+        GROUP BY user_id, {column} ORDER BY user_id, flights DESC, {column}
+        """,
+        {"user_ids": user_ids},
+    ).fetchall()
+    return {
+        r.user_id: {
+            "name": r.name,
+            "flights": r.flights,
+            "image": airframes.url(r.code, r.drawing),
+            "credit": (airframes.resolve(r.code, r.drawing) or {}).get("credit") or "Norebbo",
+        }
+        for r in rows
+    }
+
+
 def aircraft_leaderboard(users):
-    """[{username, models, families}] of those who have flown on any, most models first."""
+    """[{username, models, families, favourites}] of those who have flown on any, most models first."""
     names = {user.uid: user.username for user in users}
     with pg_session() as pg:
         rows = pg.execute(
@@ -156,7 +181,17 @@ def aircraft_leaderboard(users):
             """,
             {"user_ids": list(names)},
         ).fetchall()
-    return [{"username": names[r.user_id], "models": r.models, "families": r.families} for r in rows]
+        models = _favourites(pg, list(names), "name", "NOT generic AND NOT vague")
+        families = _favourites(pg, list(names), "family", "NOT vague")
+    return [
+        {
+            "username": names[r.user_id],
+            "models": r.models,
+            "families": r.families,
+            "favourites": {"models": models.get(r.user_id), "families": families.get(r.user_id)},
+        }
+        for r in rows
+    ]
 
 
 @aircraft_blueprint.route("/u/<username>/aircraft")

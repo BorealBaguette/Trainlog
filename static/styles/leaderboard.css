@@ -1,0 +1,539 @@
+/* Leaderboard pages (templates/leaderboard*.html, static/js/leaderboard.js) */
+
+#leaderboard-container {
+  max-width: 1100px;
+  /* The map's mode colours, moved apart enough to tell side by side in one bar,
+     and readable on both themes */
+  --lb-train: light-dark(#2f8fe0, #3f97e0);
+  --lb-air: light-dark(#3a9e20, #3fa32a);
+  --lb-bus: light-dark(#9f4bbb, #b065cc);
+  --lb-tram: light-dark(#d9820a, #cc8420);
+  --lb-metro: light-dark(#1f5fb8, #4a78d0);
+  --lb-ferry: light-dark(#0f9a94, #1a9e98);
+  --lb-funicular: light-dark(#5b7fd6, #7f9fe8);
+  --lb-rail: light-dark(#3a7d9c, #5ba3c4);
+  --lb-helicopter: light-dark(#6b8e23, #94b84a);
+  --lb-aerialway: light-dark(#8a9a12, #b3c33c);
+  --lb-walk: light-dark(#d0570f, #e8824a);
+  --lb-cycle: light-dark(#a33a30, #d8746a);
+  --lb-ski: light-dark(#2a9fbf, #62c3dd);
+  --lb-scooter: light-dark(#0d9c66, #35c48d);
+  --lb-car: light-dark(#7c63b0, #a68fcd);
+  --lb-other: light-dark(#8a94a0, #7c8a9a);
+  --lb-accent: light-dark(#207cca, #4a9be0);
+  --lb-tint: color-mix(in srgb, var(--lb-accent) 12%, var(--bs-body-bg));
+}
+#leaderboard-container[data-type="carbon"] { --lb-accent: light-dark(#5b6b7b, #93a5b8); }
+
+#leaderboard-container [hidden] { display: none !important; }
+
+.lb-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .5rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.lb-title i { color: var(--lb-accent); font-size: 1.1rem; }
+
+/* ── Picker: the kinds of board, and under the first one every transport type ── */
+.lb-tabs, .lb-modes {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lb-tabs::-webkit-scrollbar, .lb-modes::-webkit-scrollbar { display: none; }
+.lb-nav :is(a, button) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lb-nav :is(a, button):hover { color: var(--bs-emphasis-color); }
+.lb-tabs { box-shadow: inset 0 -1px var(--bs-border-color); }
+.lb-tabs :is(a, button) { padding: .6rem .8rem; border: 0; border-bottom: 2px solid transparent; background: none; font-size: .9rem; }
+.lb-tabs .lb-chevron { margin: 0; color: inherit; font-size: .75em; }
+.lb-tabs [aria-expanded="true"] .lb-chevron { transform: rotate(180deg); }
+.lb-tabs [aria-current] { border-color: #207cca; color: light-dark(#207cca, #6db1ec); font-weight: 600; }
+.lb-modes { --mode: light-dark(#207cca, #4a9be0); gap: .4rem; padding: .75rem 0 .15rem; }
+.lb-modes a {
+  padding: .25rem .8rem .25rem .25rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 99px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-size: .84rem;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.lb-modes i {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mode) 15%, transparent);
+  color: var(--mode);
+  font-size: .85rem;
+}
+.lb-modes a:hover { border-color: var(--mode); }
+.lb-modes a[aria-current] {
+  border-color: var(--mode);
+  background: color-mix(in srgb, var(--mode) 14%, var(--bs-body-bg));
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+}
+.lb-modes a[aria-current] i { background: var(--mode); color: light-dark(#fff, #0d1b2a); }
+@media (min-width: 768px) {
+  .lb-modes { flex-wrap: wrap; }
+}
+
+/* ── Sort and search ── */
+.lb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin: .75rem 0;
+}
+.lb-seg {
+  display: flex;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--bs-tertiary-bg);
+}
+.lb-seg button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 .7rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-size: .85rem;
+  font-weight: 500;
+}
+.lb-seg button[aria-pressed="true"] {
+  background: light-dark(#fff, var(--bs-secondary-bg));
+  color: var(--bs-emphasis-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .15);
+}
+.lb-search {
+  flex: 1 1 12rem;
+  max-width: 14rem;
+  min-height: 38px;
+  font-size: .9rem;
+  margin-left: auto;
+  border-radius: 12px;
+  /* The flag-only first body font breaks the field's measured width */
+  font-family: Arial, Helvetica, sans-serif;
+}
+.lb-hint { padding: .4rem; border: 0; background: none; color: var(--bs-secondary-color); line-height: 1; }
+.lb-back { display: inline-flex; align-items: center; gap: .5rem; min-height: 38px; padding: 0 .8rem; border: 1px solid var(--bs-border-color); border-radius: 12px; background: none; color: var(--bs-emphasis-color); font-weight: 600; }
+
+/* ── Shared pieces ── */
+.lb-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bs-emphasis-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+a.lb-name:hover { text-decoration: underline; }
+.lb-value {
+  flex: none;
+  margin-left: auto;
+  color: var(--bs-emphasis-color);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lb-rank {
+  display: inline-block;
+  flex: none;
+  min-width: 1.6rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+  font-size: .8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lb-medal {
+  display: inline-grid;
+  place-items: center;
+  width: var(--medal, 1.6rem);
+  height: var(--medal, 1.6rem);
+  border-radius: 50%;
+  font-size: calc(var(--medal, 1.6rem) / 2);
+  color: #2b2100;
+}
+.lb-medal-1 { background: #f2c230; }
+.lb-medal-2 { background: #c3cad3; }
+.lb-medal-3 { background: #d99a63; }
+.lb-line { display: flex; align-items: baseline; gap: .75rem; }
+.lb-bar { height: 6px; margin: .3rem 0; border-radius: 4px; background: var(--bs-secondary-bg); }
+.lb-bar > span { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--lb-accent); }
+.lb-stack { display: flex; gap: 2px; height: 100%; min-width: 3px; border-radius: 4px; overflow: hidden; }
+/* Above the row's link, for the tooltip */
+.lb-stack span { position: relative; z-index: 2; flex: 0 1 0; min-width: 0; }
+.lb-gauge { position: relative; background: linear-gradient(90deg, #2e9e5b, #e3b23c 50%, #d1493f); }
+.lb-gauge > span {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--bs-emphasis-color);
+  border-radius: 50%;
+  background: var(--bs-body-bg);
+  transform: translate(-50%, -50%);
+}
+.lb-legend .lb-gauge { width: 90px; height: 6px; }
+.lb-chip {
+  flex: none;
+  padding: .1rem .5rem;
+  border-radius: 99px;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  font-size: .78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lb-message { grid-column: 1 / -1; padding: 3rem 1rem; text-align: center; color: var(--bs-secondary-color); }
+
+.lb-legend { display: flex; flex-wrap: wrap; gap: .2rem .75rem; font-size: .78rem; }
+.lb-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.lb-legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ── Ranking ── */
+.lb-list { margin: 0; padding: 0; list-style: none; }
+.lb-row {
+  position: relative;
+  display: grid;
+  grid-template: "rank avatar name value" auto
+                 "rank avatar bar bar" auto
+                 "rank avatar more more" auto / auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .6rem;
+  padding: .45rem .5rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  font-size: .9rem;
+}
+.lb-row:hover { background: var(--bs-tertiary-bg); }
+.lb-row > .lb-rank { grid-area: rank; }
+.lb-row > .user-avatar { grid-area: avatar; --avatar-size: 30px; }
+.lb-row > .lb-name { grid-area: name; }
+.lb-row > .lb-value { grid-area: value; text-align: right; }
+.lb-row > .lb-bar { grid-area: bar; }
+.lb-row > .lb-sub, .lb-row > .lb-flags { grid-area: more; }
+.lb-sub { display: flex; flex-wrap: wrap; gap: 0 .9rem; font-size: .78rem; color: var(--bs-secondary-color); }
+.lb-sub > span { position: relative; z-index: 2; white-space: nowrap; }
+.lb-row.lb-mine { border-radius: 10px; background: var(--lb-tint); box-shadow: inset 0 0 0 2px var(--lb-accent); }
+
+/* One line per person */
+@media (min-width: 992px) {
+  .lb-list:not(.lb-top) .lb-row {
+    grid-template: "rank avatar name bar value more" auto / 2.4rem auto 10rem minmax(0, 1fr) 5.5rem auto;
+    padding-block: .3rem;
+  }
+  .lb-list:not(.lb-top) .lb-sub { flex-wrap: nowrap; gap: 0; }
+  .lb-list:not(.lb-top) .lb-sub > span { width: 6rem; padding-left: .5rem; }
+  .lb-list:not(.lb-top) .lb-flags { width: 17rem; }
+  .lb-list:not(.lb-top) .lb-rank { justify-self: center; }
+}
+
+/* The podium: the first three as cards standing on their steps, the winner in the
+   middle. On a phone they are rows like the others. */
+@media (min-width: 768px) {
+  .lb-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: end;
+    gap: .75rem;
+    margin-bottom: .5rem;
+  }
+  .lb-top .lb-row {
+    --step: 44px;
+    --metal: #d99a63;
+    grid-template: "avatar name" auto
+                   "avatar value" auto
+                   "bar bar" auto
+                   "more more" auto / auto minmax(0, 1fr);
+    margin-bottom: var(--step);
+    padding: .75rem .9rem;
+    border: 1px solid var(--bs-border-color);
+    border-bottom: 3px solid var(--metal);
+    border-radius: 14px 14px 0 0;
+  }
+  /* By rank, so that a tie stands on steps of the same height */
+  .lb-top .lb-row:has(.lb-medal-1) { --step: 88px; --metal: #f2c230; }
+  .lb-top .lb-row:has(.lb-medal-2) { --step: 64px; --metal: #c3cad3; }
+  .lb-top .lb-row:nth-child(1) { order: 2; }
+  .lb-top .lb-row:nth-child(2) { order: 1; }
+  .lb-top .lb-row:nth-child(3) { order: 3; }
+  .lb-top .lb-row::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 3px);
+    left: -1px;
+    right: -1px;
+    height: calc(var(--step) - 3px);
+    background: linear-gradient(color-mix(in srgb, var(--metal) 40%, var(--bs-body-bg)), var(--bs-body-bg));
+  }
+  .lb-top .lb-rank {
+    --medal: 2rem;
+    grid-area: auto;
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .lb-top .user-avatar { --avatar-size: 44px; }
+  .lb-top .lb-row:nth-child(1) .user-avatar { --avatar-size: 54px; }
+  .lb-top .lb-value { margin: 0; text-align: left; font-size: 1.15rem; line-height: 1.2; }
+  .lb-top .lb-bar { margin: .6rem 0 .4rem; }
+}
+
+/* ── Maps of the countries or squares visited: a click anywhere on the row but the name opens it ── */
+:is([data-type="countries"], [data-type="world_squares"]) .lb-row {
+  grid-template: "rank avatar name value" auto
+                 "rank avatar bar bar" auto
+                 "rank avatar more more" auto
+                 "map map map map" auto / auto auto minmax(0, 1fr) auto;
+}
+.lb-row:has(.lb-map) { cursor: pointer; }
+.lb-flags { line-height: 1.6; }
+.lb-flags .flag { font-size: 18px; vertical-align: 0; }
+.lb-row.lb-open .lb-flag-set .flag, .lb-panel .flag { font-size: 25px; }
+.lb-panel {
+  grid-column: 1 / -1;
+  order: 4;
+  display: grid;
+  grid-template: "who who" auto "map flags" auto / minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: center;
+  gap: .25rem 1rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--lb-accent);
+  border-radius: 14px;
+}
+.lb-panel .lb-line { grid-area: who; align-items: center; gap: .5rem; }
+.lb-panel .lb-flags { grid-area: flags; }
+.lb-flags .lb-chip { min-height: 26px; margin-left: .25rem; border: 0; }
+.lb-flags .lb-chip i { display: inline-block; transition: transform .15s ease; }
+.lb-open .lb-chip span { display: none; }
+.lb-open .lb-chip i { transform: rotate(180deg); }
+.lb-map { grid-area: map; min-width: 0; }
+.lb-map svg { display: block; width: 100%; height: auto; margin-top: .5rem; fill: light-dark(#d5dbe2, #2c3f55); stroke: var(--bs-body-bg); stroke-width: .5px; }
+#lb-land path { vector-effect: non-scaling-stroke; fill-rule: evenodd; }
+.lb-visited { fill: var(--lb-accent); }
+.lb-visited g:hover { fill: light-dark(#0d4f8b, #9fd0fa); }
+.lb-list:not(.lb-top) .lb-row:not(.lb-open) .lb-map { display: none; }
+@media (min-width: 768px) {
+  /* Opened in the panel below, so the card itself stays as it is */
+  .lb-top .lb-row.lb-open { border-color: var(--lb-accent) var(--lb-accent) var(--metal); }
+  .lb-top .lb-row.lb-open .lb-flag-set .flag { font-size: 18px; }
+  .lb-top .lb-open .lb-chip span { display: inline; }
+  :is([data-type="countries"], [data-type="world_squares"]) .lb-top .lb-row {
+    grid-template: "avatar name" auto
+                   "avatar value" auto
+                   "map map" auto
+                   "bar bar" auto
+                   "more more" auto / auto minmax(0, 1fr);
+  }
+}
+@media (min-width: 992px) {
+  :is([data-type="countries"], [data-type="world_squares"]) .lb-list:not(.lb-top) .lb-row {
+    grid-template: "rank avatar name bar value more" auto / 2.4rem auto 10rem minmax(0, 1fr) 3.5rem 17rem;
+  }
+  :is([data-type="countries"], [data-type="world_squares"]) .lb-list:not(.lb-top) .lb-open {
+    grid-template: "rank avatar name bar value ." auto
+                   "map map map map more more" auto / 2.4rem auto 10rem minmax(0, 1fr) 3.5rem 17rem;
+  }
+  :is([data-type="countries"], [data-type="world_squares"]) .lb-list:not(.lb-top) .lb-open .lb-flags { width: auto; }
+}
+/* Squares have no flags beside the map */
+.lb-panel-map { grid-template: "who" auto "map" auto / minmax(0, 1fr); }
+.lb-panel-map .lb-flags { display: none; }
+.lb-map .lb-squares { stroke: none; shape-rendering: crispEdges; }
+.lb-plus { display: none; margin-left: .4rem; color: light-dark(#2b7a17, #6cc957); font-weight: 600; }
+.lb-with-air .lb-plus { display: inline; }
+.lb-flown { display: none; fill: var(--lb-air); }
+.lb-with-air .lb-flown { display: inline; }
+#lbAir[aria-pressed="true"] i { color: var(--lb-air); }
+#lb-grid path { fill: none; stroke: var(--bs-body-bg); stroke-width: .16; }
+/* Too fine to see on the podium's small maps */
+.lb-top .lb-row .lb-grid { display: none; }
+@media (min-width: 992px) {
+  [data-type="world_squares"] .lb-list:not(.lb-top) .lb-row {
+    grid-template: "rank avatar name bar value more" auto "map map map map map map" auto / 2.4rem auto 10rem minmax(0, 1fr) 8.5rem 3rem;
+  }
+  [data-type="world_squares"] .lb-list:not(.lb-top) .lb-row .lb-flags { width: auto; }
+}
+
+/* ── Aircraft: everyone's most flown one, as a picture on the cards and in the rows ── */
+[data-type="aircraft"] .lb-row {
+  grid-template: "rank avatar name value" auto
+                 "rank avatar bar bar" auto
+                 "rank avatar more craft" auto / auto auto minmax(0, 1fr) auto;
+}
+.lb-craft { grid-area: craft; position: relative; z-index: 2; display: flex; align-items: center; gap: .5rem; min-width: 0; margin: 0; }
+.lb-craft img { flex: none; width: 92px; height: 24px; object-fit: contain; }
+/* White fuselages on a white page */
+html:not([data-bs-theme="dark"]) .lb-craft img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .45)); }
+.lb-craft figcaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bs-secondary-color); font-size: .78rem; }
+@media (max-width: 767px) {
+  .lb-craft img + figcaption { display: none; }
+}
+@media (min-width: 768px) {
+  [data-type="aircraft"] .lb-top .lb-row {
+    grid-template: "avatar name" auto
+                   "avatar value" auto
+                   "craft craft" auto
+                   "bar bar" auto
+                   "more more" auto / auto minmax(0, 1fr);
+  }
+  .lb-top .lb-craft { flex-direction: column; gap: .2rem; margin-top: .6rem; }
+  .lb-top .lb-craft img { width: 100%; height: 72px; }
+  .lb-top .lb-craft figcaption { max-width: 100%; }
+}
+@media (min-width: 992px) {
+  [data-type="aircraft"] .lb-list:not(.lb-top) .lb-row {
+    grid-template: "rank avatar name bar value more craft" auto / 2.4rem auto 10rem minmax(0, 1fr) 3.5rem 5rem 17rem;
+  }
+  .lb-list:not(.lb-top) .lb-craft img { width: 104px; height: 26px; }
+}
+
+.lb-more {
+  display: block;
+  min-height: 40px;
+  margin: .75rem auto;
+  padding: 0 1.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 99px;
+  background: var(--bs-body-bg);
+  color: var(--bs-emphasis-color);
+}
+.lb-more::first-letter { text-transform: uppercase; }
+
+/* The viewer's own place, until their row is on screen */
+.lb-me {
+  position: sticky;
+  bottom: calc(.75rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  max-width: 420px;
+  margin: .75rem auto 0;
+  padding: .4rem .8rem;
+  font-size: .9rem;
+  border: 2px solid var(--lb-accent);
+  border-radius: 14px;
+  background: var(--lb-tint);
+  color: var(--bs-emphasis-color);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+  transition: opacity .15s ease;
+}
+.lb-me-off { opacity: 0; visibility: hidden; }
+
+/* ── Rail coverage: map and list, and the ranking of the selected country beside them ── */
+.lb-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.lb-cover-map { position: relative; height: clamp(260px, 45vh, 420px); overflow: hidden; border: 1px solid var(--bs-border-color); border-radius: 14px; }
+#lbCoverMap { width: 100%; height: 100%; }
+.lb-scale {
+  position: absolute;
+  left: .6rem;
+  bottom: .6rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .2rem .5rem;
+  border-radius: 99px;
+  background: var(--bs-body-bg);
+  font-size: .75rem;
+  pointer-events: none;
+}
+.lb-scale i { width: 80px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ramp, transparent, transparent)); }
+/* MapLibre lets the box catch the mouse, which would then leave the map */
+.lb-popup, .lb-popup .maplibregl-popup-content { pointer-events: none; }
+.lb-popup .maplibregl-popup-content { padding: .4rem .6rem; background: var(--bs-body-bg); color: var(--bs-emphasis-color); }
+.lb-popup .maplibregl-popup-tip { display: none; }
+
+.lb-detail { display: flex; flex-direction: column; max-height: 70vh; overflow: hidden; border: 1px solid var(--bs-border-color); border-radius: 14px; scroll-margin-top: .5rem; }
+.lb-detail-empty i { display: block; margin-bottom: .5rem; font-size: 1.6rem; }
+@media (max-width: 991px) {
+  .lb-detail-empty { display: none; }
+}
+.lb-detail header { position: relative; flex: none; display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1rem; overflow: hidden; border-bottom: 1px solid var(--bs-border-color); }
+/* The flag again, blurred behind the header and faint enough to read on */
+.lb-backdrop { position: absolute; inset: -30px; filter: blur(22px); opacity: .28; pointer-events: none; }
+.lb-backdrop .flagPNG { width: 100%; max-width: none; height: 100%; object-fit: cover; }
+.lb-flag { position: relative; flex: none; display: flex; }
+.lb-flag .flagPNG { width: auto; max-width: 104px; height: 62px; border-radius: 6px; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .3)); }
+.lb-place { position: relative; flex: 1; min-width: 0; }
+.lb-place small { color: var(--bs-body-color); }
+.lb-detail h2 { margin: 0 0 .4rem; color: var(--bs-emphasis-color); font-size: 1.45rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.lb-facts { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; color: var(--bs-emphasis-color); font-size: .88rem; }
+.lb-facts .lb-rank { min-width: 0; color: inherit; }
+.lb-facts .lb-rank:not(.lb-medal)::before { content: "#"; }
+.lb-regions { padding: .25rem .7rem; border-radius: 99px; background: #207cca; color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.lb-regions:hover { background: #1a68aa; color: #fff; }
+.lb-people { margin-left: auto; color: var(--bs-secondary-color); font-size: .82rem; white-space: nowrap; }
+.lb-ranking { margin: 0; padding: .4rem; overflow-y: auto; list-style: none; font-size: .9rem; }
+.lb-ranking li { display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border-radius: 10px; }
+.lb-ranking li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lb-ranking .lb-name { white-space: normal; }
+.lb-ranking .lb-bar { height: 4px; margin-bottom: 0; }
+.lb-ranking .lb-chip { border: 0; }
+/* The viewer's own line stays in sight however far down the ranking it is */
+.lb-ranking .lb-mine { position: sticky; top: 0; bottom: 0; z-index: 1; background: var(--lb-tint); box-shadow: inset 0 0 0 2px var(--lb-accent); }
+
+.lb-countries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); align-content: start; gap: .6rem; }
+.lb-country {
+  min-width: 0;
+  padding: .7rem .85rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-size: .92rem;
+  text-align: left;
+}
+.lb-country:hover { background: var(--bs-tertiary-bg); }
+.lb-country[aria-pressed="true"] { border-color: var(--lb-accent); background: var(--lb-tint); box-shadow: inset 0 0 0 1px var(--lb-accent); }
+.lb-country .lb-line { align-items: center; gap: .5rem; }
+.lb-country .lb-bar { margin: .55rem 0 .45rem; }
+.lb-country-name { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--bs-emphasis-color); font-weight: 600; }
+.lb-country-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-leaders { display: flex; align-items: center; gap: .35rem; min-height: 1.6rem; color: var(--bs-secondary-color); font-size: .82rem; }
+.lb-leader-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-leaders .lb-rank { min-width: 1.6rem; }
+.lb-chevron { transition: transform .15s ease; }
+
+@media (min-width: 992px) {
+  .lb-coverage { grid-template: "map detail" auto "list detail" 1fr / minmax(0, 1fr) 350px; }
+  .lb-cover-map { grid-area: map; }
+  .lb-countries { grid-area: list; }
+  .lb-detail { grid-area: detail; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); }
+}
+
+@media (max-width: 575px) {
+  .lb-search { flex-basis: 100%; max-width: none; font-size: 1rem; }
+  .lb-seg button { min-height: 40px; }
+  .lb-row { padding-inline: .25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-me, .lb-chevron, .lb-flags .lb-chip i { transition: none; }
+}

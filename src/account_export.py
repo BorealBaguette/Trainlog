@@ -220,6 +220,7 @@ def build_account_data_csvs(user: User) -> dict[str, str]:
                 "lang": user.lang,
                 "share_level": user.share_level,
                 "leaderboard": user.leaderboard,
+                "leaderboard_squares": user.leaderboard_squares,
                 "friend_search": user.friend_search,
                 "appear_on_global": user.appear_on_global,
                 "colorblind": user.colorblind,
