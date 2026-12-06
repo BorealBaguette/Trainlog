@@ -1100,34 +1100,19 @@ function manualCopyHandler(){
           // 1. Strip out parentheses and extra whitespace
           var strippedData = pastedData.replace(/[()]/g, '').trim();
           
-          // Existing regex patterns
-          var englishFormat = /^(\-?\d+(\.\d+)?)[,\/\s\u00A0]*(\-?\d+(\.\d+)?)$/;
-          var internationalFormat = /^(\-?\d+(,\d+)?)[;\s\u00A0]*(\-?\d+(,\d+)?)$/;
-          var stupidGoogleFormat = /^(\-?\d+(?:,\d+)?)[,\/\s\u00A0]+(\-?\d+(?:,\d+)?)$/; // at least for NL locale, Google Maps copies coords using a comma as both a delimiter and as decimals
-
-        // 2. Check if it matches your existing formats
-        if (englishFormat.test(strippedData)) {
-            // Split by comma or slash
-            var coordinates = strippedData.split(/[,/]/).map(Number);
+          var formats = [
+            /^(-?\d+(?:\.\d+)?)[,\/\s\u00A0]*(-?\d+(?:\.\d+)?)$/,  // 52.37, 4.89
+            // Google Maps in some locales (nl) uses the comma for both: 52,37, 4,89
+            /^(-?\d+(?:,\d+)?)[,\/\s\u00A0]+(-?\d+(?:,\d+)?)$/,
+            /^(-?\d+(?:,\d+)?)[;\s\u00A0]*(-?\d+(?:,\d+)?)$/,      // 52,37;4,89
+          ];
+          var match = formats.map(function (f) { return strippedData.match(f); }).find(Boolean);
+          if (match) {
             e.preventDefault();
-            document.getElementById(inputId).value = coordinates[0];
-            document.getElementById(inputId.replace('Lat', 'Lng')).value = coordinates[1];
-        } else if (internationalFormat.test(strippedData)) {
-            // Split by semicolon
-            var coordinates = strippedData.split(';').map(function(item) {
-                return Number(item.replace(',', '.'));
-            });
-            e.preventDefault();
-            document.getElementById(inputId).value = coordinates[0];
-            document.getElementById(inputId.replace('Lat', 'Lng')).value = coordinates[1];
-        } else if (stupidGoogleFormat.test(strippedData)) {
-          // Split by comma
-          const match = strippedData.match(stupidGoogleFormat)
-          e.preventDefault();
-          document.getElementById(inputId).value = match[1].replace(',','.');
-          document.getElementById(inputId.replace('Lat', 'Lng')).value = match[2].replace(',','.');
-        }
-        lastValue = document.getElementById(inputId).value;
+            document.getElementById(inputId).value = Number(match[1].replace(',', '.'));
+            document.getElementById(inputId.replace('Lat', 'Lng')).value = Number(match[2].replace(',', '.'));
+          }
+          lastValue = document.getElementById(inputId).value;
       }
     });
   });
