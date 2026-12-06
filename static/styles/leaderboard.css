@@ -157,6 +157,7 @@ a.lb-name:hover { text-decoration: underline; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.lb-value i { color: var(--lb-accent); font-size: .85em; }
 .lb-rank {
   display: inline-block;
   flex: none;

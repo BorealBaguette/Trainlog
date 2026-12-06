@@ -39,8 +39,8 @@ function lbMetrics(type, L) {
         world_squares: [{ key: 'percent', icon: 'bi bi-percent', label: L.percent, format: v => `${v.toFixed(2)}%` }],
         countries: [{ key: 'country_count', icon: 'bi bi-flag', label: L.countries, format: lbNumber }],
         aircraft: [
-            { key: 'models', icon: 'bi bi-collection', label: L.models, format: lbNumber },
-            { key: 'families', icon: 'fa-solid fa-plane', label: L.families, format: lbNumber },
+            { key: 'models', icon: 'fa-solid fa-plane', label: L.models, format: lbNumber },
+            { key: 'families', icon: 'bi bi-collection', label: L.families, format: lbNumber },
         ],
         carbon: [
             { key: 'carbon_per_km', icon: 'bi bi-speedometer2', label: L.carbonPerKm, asc: true, gauge: true, format: v => `${lbNumber(Math.round(v * 1000))} g/km` },
@@ -250,6 +250,12 @@ function initLeaderboard(cfg) {
              + `${image ? `<img src="${sanitize(image)}" alt="" loading="lazy">` : ''}<figcaption>${sanitize(name)}</figcaption></figure>`;
     }
 
+    // A bare number gets its icon, or the only one in sight would be the other measure's
+    function valueHTML(entry) {
+        const icon = metric.format === lbNumber && metrics.length > 1 ? `<i class="${metric.icon}" aria-hidden="true"></i> ` : '';
+        return icon + metric.format(entry[metric.key]);
+    }
+
     function rowHTML({ entry, rank }) {
         const favourite = entry.favourites?.[metric.key];
         const details = metrics.filter(m => m !== metric).map(m => [m.icon, m.label, m.format(entry[m.key])]);
@@ -259,7 +265,7 @@ function initLeaderboard(cfg) {
         return `<li class="lb-row${entry.username === cfg.me ? ' lb-mine' : ''}" data-username="${sanitize(entry.username)}">
             ${lbRank(rank, !metric.noMedals)}${lbAvatar(entry.username)}
             ${lbName(entry.username, data, cfg, hasMap(entry) ? '' : 'stretched-link')}
-            <span class="lb-value">${metric.format(entry[metric.key])}${flownHTML(entry.username)}</span>
+            <span class="lb-value">${valueHTML(entry)}${flownHTML(entry.username)}</span>
             ${bar(entry)}
             ${hasMap(entry) ? mapHTML(entry) : ''}
             ${favourite ? aircraft(favourite) : ''}
@@ -328,7 +334,7 @@ function initLeaderboard(cfg) {
         meBar.classList.remove('lb-me-off');
         if (mine) {
             meBar.innerHTML = `${lbRank(mine.rank, !metric.noMedals)}${lbAvatar(cfg.me)}<span class="lb-name">${sanitize(cfg.me)}</span>
-                <span class="lb-value">${metric.format(mine.entry[metric.key])}</span><i class="bi bi-crosshair" aria-hidden="true"></i>`;
+                <span class="lb-value">${valueHTML(mine.entry)}</span><i class="bi bi-crosshair" aria-hidden="true"></i>`;
             paintUserAvatars(meBar, cfg.avatarsUrl);
         }
 
