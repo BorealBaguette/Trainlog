@@ -100,6 +100,14 @@ def url(code, variant=None, view="up"):
     return f"/{STATIC_DIR}/{AIRFRAMES_DIR}/{v['file']}_{view}.png?v={m.get('version', 0)}"
 
 
+def label(v, strings):
+    """A variant's tags in words, translated where they are ours ('@freighter')."""
+    return " · ".join(
+        strings.get(f"airframeTag_{t[1:]}", t[1:]) if t.startswith("@") else t
+        for t in v.get("tags", [])
+    )
+
+
 def variant_of(trip_type, material_type_advanced):
     """A flight's chosen variant key (None for other types or when not specified)."""
     if trip_type not in AIR_TYPES:

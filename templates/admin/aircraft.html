@@ -147,6 +147,7 @@
         </div>
         <div class="ac-name{% if not r.name %} is-missing{% endif %}">{{ r.name or 'No name' }}</div>
         <div class="ac-chips">
+          {% if r.family %}<span class="ac-chip">{{ r.family }}</span>{% endif %}
           {% if r.drawn_as %}<span class="ac-chip">drawing of {{ r.drawn_as }}</span>{% endif %}
           {% if r.co2_as %}<span class="ac-chip">CO₂ of {{ r.co2_as }}</span>{% endif %}
           {% if not r.name %}<span class="ac-chip is-warn">no name</span>{% endif %}

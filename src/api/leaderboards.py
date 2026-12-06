@@ -1,6 +1,7 @@
 import logging
 import json
 from collections import Counter
+from src.api.aircraft import aircraft_leaderboard
 from src.pg import pg_session
 from src.sql import leaderboards as lb_sql
 logger = logging.getLogger(__name__)
@@ -15,6 +16,12 @@ def _getLeaderboardUsers(type, User):
         user.username for user in leaderboard_users if not user.is_public()
     ]
     
+    if type == "aircraft":
+        return {
+            "leaderboard_data": aircraft_leaderboard(leaderboard_users),
+            "non_public_users": non_public_users,
+        }
+
     if type == "carbon":
         # Create a dictionary of leaderboard users with default values
         user_dict = {user.uid: {

@@ -1,0 +1,323 @@
+{% extends "bootstrap/layout.html" %}
+{% block content %}
+{% include nav %}
+
+{# Every aircraft family, by manufacturer: flown ones show their drawing, the rest are
+   blacked out. A family opens a row underneath with its models, each blacked out or not
+   on its own, in the drawing variants flown. #}
+
+{% macro outline(drawing) -%}
+<div class="ac-sky">
+  {%- if drawing -%}
+  <img src="{{ drawing.up }}" data-down="{{ drawing.down }}" data-credit="{{ drawing.credit }}" alt="" loading="lazy">
+  {%- else -%}
+  <i class="fa-solid fa-plane" aria-hidden="true"></i>
+  {%- endif -%}
+</div>
+{%- endmacro %}
+
+{% macro stats(item) -%}
+{%- if item.flights %}
+<div class="ac-stats">
+  <span title="{{ aircraftFlights }}"><i class="fa-solid fa-plane-departure" aria-hidden="true"></i> {{ item.flights }}</span>
+  <span><span data-km="{{ item.km }}">{{ item.km }}</span> km</span>
+</div>
+{%- if item.first %}
+<div class="ac-dates">
+  <span title="{{ aircraftFirstFlown }}" data-date="{{ item.first }}">{{ item.first }}</span>
+  {%- if item.last != item.first %} – <span title="{{ aircraftLastFlown }}" data-date="{{ item.last }}">{{ item.last }}</span>{% endif %}
+</div>
+{%- endif %}
+{%- else %}
+<div class="ac-dates">{{ aircraftFilterNotFlown }}</div>
+{%- endif %}
+{%- endmacro %}
+
+{# What makes a tile open its aircraft in the viewer #}
+{% macro viewer(model) -%}
+{% if model.gallery %}role="button" tabindex="0" data-name="{{ model.name }}" data-gallery="{{ model.gallery|tojson|forceescape }}"{% endif %}
+{%- endmacro %}
+
+{% macro progress(text, flown, total) -%}
+<div class="ac-progress">
+  <div>{{ text.replace('{flown}', flown|string).replace('{total}', total|string) }}</div>
+  <div class="progress" role="progressbar" aria-valuenow="{{ flown }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+    <div class="progress-bar" style="width: {{ (100 * flown / total) if total else 0 }}%"></div>
+  </div>
+</div>
+{%- endmacro %}
+
+<div class="container mt-4 mb-5" id="aircraftTypes">
+  <h1 class="mb-1">{{ aircraftTypesTitle }}</h1>
+  <p class="text-body-secondary">{{ aircraftTypesIntro }}</p>
+
+  <div class="ac-summary">
+    {{ progress(aircraftTypesSummary, flown_count, families_total) }}
+    {{ progress(aircraftModelsFlown, models_flown, models_total) }}
+  </div>
+  {% set open_all = request.cookies.get('aircraftOpenAll') == 'true' %}
+  <div class="ac-controls">
+    <div class="ac-segments" role="group" id="acFilter">
+      {% for code, icon, label, n in [
+           ('all', 'bi-grid-fill', all, families_total),
+           ('flown', 'bi-airplane-fill', aircraftFilterFlown, flown_count),
+           ('unflown', 'bi-airplane', aircraftFilterNotFlown, families_total - flown_count),
+      ] %}
+      <button type="button" data-filter="{{ code }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+        <i class="bi {{ icon }}" aria-hidden="true"></i> {{ label }} <small>{{ n }}</small>
+      </button>
+      {% endfor %}
+    </div>
+    <button type="button" class="ac-open-all" id="acOpenAll" aria-pressed="{{ 'true' if open_all else 'false' }}">
+      <i class="bi bi-arrows-expand" aria-hidden="true"></i> {{ aircraftOpenAll }}
+    </button>
+  </div>
+
+  {% for section in sections %}
+  {% set s = loop.index %}
+  <details class="ac-section"{% if open_all %} open{% endif %}>
+    <summary>
+    <h2 class="ac-maker">
+      {% if section.logo %}<img src="{{ url_for('static', filename=section.logo) }}" alt="{{ section.name }}">
+      {% else %}{{ section.name }}{% endif %}
+      <span class="ac-count">{{ section.families|selectattr('flights')|list|length }} / {{ section.families|length }}</span>
+    </h2>
+    <span class="ac-preview" aria-hidden="true">
+      {%- for family in section.families if family.drawing %}<img src="{{ family.drawing.up }}"{% if not family.flights %} class="is-unflown"{% endif %} alt="" loading="lazy">{% endfor -%}
+    </span>
+    <i class="bi bi-chevron-down ac-chevron" aria-hidden="true"></i>
+    </summary>
+    <div class="ac-grid">
+      {% for family in section.families %}
+      {% set total = family.models|length %}
+      {% set expandable = total > 1 or family.models[0].drawings|length > 1 %}
+      <div class="ac-tile{% if family.flights %} is-flown{% endif %}{% if expandable %} ac-expandable{% endif %}"
+           {% if expandable %}role="button" tabindex="0" aria-expanded="false" aria-controls="ac-{{ s }}-{{ loop.index }}"{% else %}{{ viewer(family.models[0]) }}{% endif %}>
+        {{ outline(family.drawing) }}
+        <div class="ac-body">
+          <div class="ac-name">{{ family.short }}
+            {%- if total > 1 and family.models_flown == total %} <i class="bi bi-patch-check-fill ac-complete" aria-hidden="true"></i>{% endif %}</div>
+          {{ stats(family) }}
+          <div class="ac-foot">
+            {% if expandable %}
+            <span class="ac-pips" title="{{ aircraftModelsFlown.replace('{flown}', family.models_flown|string).replace('{total}', total|string) }}">
+              {%- for v in family.models %}<i{% if v.flights %} class="on"{% endif %}></i>{% endfor -%}
+            </span>
+            <span>{{ family.models_flown }} / {{ total }}</span>
+            <i class="bi bi-chevron-down ac-chevron" aria-hidden="true"></i>
+            {% else %}
+            <code>{{ family.models[0].codes|join(', ') }}</code>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% if expandable %}
+      <div class="ac-panel{% if family.flights %} is-flown{% endif %}" id="ac-{{ s }}-{{ loop.index }}" hidden>
+        <div class="ac-grid ac-grid-sm">
+          {% for model in family.models %}
+          <div class="ac-tile{% if model.flights %} is-flown{% endif %}" {{ viewer(model) }}>
+            {% for d in model.drawings %}
+            {{ outline(d) }}
+            {% if model.drawings|length > 1 %}<div class="ac-drawing-name">{{ d.label }}{{ ' · ' if d.label }}{{ d.flights }}</div>{% endif %}
+            {% else %}
+            {{ outline(none) }}
+            {% endfor %}
+            <div class="ac-body">
+              <div class="ac-name">{{ model.name.removeprefix(section.name ~ " ") }}</div>
+              {{ stats(model) }}
+              <div class="ac-foot"><code>{{ model.codes|join(', ') }}</code></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+
+  <div class="modal fade" id="acViewer" tabindex="-1" aria-labelledby="acViewerName" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="acViewerName"></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-0"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #aircraftTypes {
+    --ac-sky: linear-gradient(#cfe5f7, #f3f9fd);
+    --ac-line: var(--bs-border-color);
+  }
+  [data-bs-theme="dark"] #aircraftTypes { --ac-sky: linear-gradient(#16283c, #2b4560); }
+
+  .ac-summary { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 2rem; }
+  .ac-progress { flex: 1 1 220px; font-weight: 600; }
+  .ac-progress .progress { height: 8px; margin-top: .35rem; }
+
+  .ac-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin: 1.25rem 0; }
+  .ac-segments { display: inline-flex; max-width: 100%; padding: 4px; border-radius: 999px; background: var(--bs-secondary-bg); }
+  .ac-controls button {
+    display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .95rem; border: 0; border-radius: 999px;
+    background: none; color: var(--bs-secondary-color); font-size: .9rem; font-weight: 600; white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+  }
+  .ac-controls button:hover { color: var(--bs-emphasis-color); }
+  .ac-controls button:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+  .ac-controls small { font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
+  .ac-controls button[aria-pressed="true"] { background: var(--bs-primary); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+  .ac-controls .ac-open-all { padding: calc(.4rem + 4px) 1.1rem; background: var(--bs-secondary-bg); }
+  .ac-section { border-top: 1px solid var(--ac-line); }
+  .ac-section[open] { padding-bottom: 1.5rem; }
+  .ac-section > summary { display: flex; align-items: center; gap: 1rem; min-height: 64px; padding: .5rem; list-style: none; cursor: pointer; }
+  .ac-section > summary::-webkit-details-marker { display: none; }
+  .ac-section > summary:hover { background: var(--bs-tertiary-bg); }
+  .ac-section[open] > summary .ac-chevron { transform: rotate(180deg); }
+  /* What was flown, or what was not with that filter, in one line cut when it does not fit */
+  .ac-preview { flex: 1; min-width: 0; height: 30px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 1rem; overflow: hidden; }
+  .ac-preview img { height: 30px; max-width: min(100px, 100%); object-fit: contain; }
+  .ac-section[open] .ac-preview { visibility: hidden; }
+  #aircraftTypes:not([data-filter="unflown"]) .ac-preview .is-unflown,
+  #aircraftTypes[data-filter="unflown"] .ac-preview :not(.is-unflown) { display: none; }
+  html:not([data-bs-theme="dark"]) .ac-preview img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .45)); }
+  .ac-maker { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: 1.3rem; font-weight: 700; }
+  .ac-maker img { height: 26px; max-width: 150px; object-fit: contain; }
+  .ac-count { font-size: .9rem; font-weight: 500; color: var(--bs-secondary-color); font-model-numeric: tabular-nums; }
+
+  /* Dense, so the tiles after an opened family fill its row and its models sit right under it */
+  .ac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 1rem; grid-auto-flow: dense; }
+  .ac-grid-sm { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .75rem; }
+  .ac-tile {
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    border: 1px solid var(--ac-line); border-radius: .9rem; background: var(--bs-body-bg);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .ac-tile.is-flown { box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
+  .ac-sky { height: 104px; padding: .75rem; display: grid; place-items: center; background: var(--bs-tertiary-bg); }
+  .ac-grid-sm .ac-sky { height: 84px; }
+  .is-flown > .ac-sky { background: var(--ac-sky); }
+  .ac-sky img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+  .ac-sky i { font-size: 2.25rem; }
+  .ac-preview .is-unflown.is-unflown, .ac-tile:not(.is-flown) > .ac-sky > * { filter: brightness(0); opacity: .55; }
+  [data-bs-theme="dark"] :is(.ac-preview .is-unflown.is-unflown, .ac-tile:not(.is-flown) > .ac-sky > *) { filter: brightness(0) invert(1); opacity: .22; }
+  .ac-drawing-name { padding: .25rem .9rem; font-size: .75rem; text-align: center; color: var(--bs-secondary-color); }
+
+  .ac-body { flex: 1; display: flex; flex-direction: column; gap: .1rem; padding: .7rem .9rem .75rem; }
+  .ac-name { font-size: 1.1rem; font-weight: 650; line-height: 1.25; }
+  .ac-grid-sm .ac-name { font-size: .95rem; }
+  .ac-tile:not(.is-flown) .ac-name { color: var(--bs-secondary-color); }
+  .ac-complete { color: #e0a800; font-size: .95rem; }
+  .ac-stats { display: flex; gap: .9rem; font-size: .9rem; font-model-numeric: tabular-nums; }
+  .ac-stats i { color: var(--bs-primary); }
+  .ac-dates { font-size: .8rem; color: var(--bs-secondary-color); }
+  .ac-foot { margin-top: auto; padding-top: .5rem; display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: var(--bs-secondary-color); }
+  .ac-foot code { color: inherit; }
+  .ac-pips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ac-pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--ac-line); }
+  .ac-pips i.on { background: var(--bs-primary); }
+
+  .ac-tile[role="button"] { cursor: pointer; }
+  .ac-tile[role="button"]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .14); }
+  .ac-tile[role="button"]:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+  .ac-expandable[aria-expanded="true"] { border-color: var(--bs-primary); box-shadow: 0 0 0 1px var(--bs-primary); }
+  .ac-chevron { margin-left: auto; transition: transform .15s ease; }
+  [aria-expanded="true"] .ac-chevron { transform: rotate(180deg); }
+  .ac-panel { grid-column: 1 / -1; padding: 1rem; border-radius: .9rem; background: var(--bs-tertiary-bg); }
+  #aircraftTypes [hidden] { display: none; }
+
+  #acViewer figure { margin: 0; padding: 2.5rem 1rem 1rem; text-align: center; background: var(--ac-sky); }
+  #acViewer img { max-width: 100%; height: auto; }
+  #acViewer figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; font-size: .85rem; color: var(--bs-secondary-color); }
+
+  @media (max-width: 575.98px) {
+    .ac-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .ac-sky { height: 76px; padding: .5rem; }
+    .ac-grid-sm .ac-sky { height: 66px; }
+    .ac-body { padding: .55rem .65rem .6rem; }
+    .ac-name { font-size: 1rem; }
+    .ac-panel { padding: .6rem; }
+    .ac-controls button { padding: .4rem .7rem; font-size: .8rem; gap: .3rem; }
+    .ac-segments { width: 100%; }
+    .ac-segments button { flex: 1 1 auto; justify-content: center; }
+    .ac-segments i { display: none; }
+    .ac-stats { flex-wrap: wrap; gap: 0 .6rem; }
+  }
+</style>
+
+<script src="{{ static_autoversion('js/vehicle_display.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const all = (selector, root) => [...(root || document).querySelectorAll(selector)];
+
+  all(".ac-sky img").forEach(img => {
+    attachGearHover(img, img.getAttribute("src"), img.dataset.down, img.dataset.credit);
+  });
+  all("[data-km]").forEach(el => {
+    el.textContent = Number(el.dataset.km).toLocaleString("{{ langId }}");
+  });
+  all("[data-date]").forEach(el => {
+    el.textContent = new Date(el.dataset.date + "T00:00").toLocaleDateString("{{ langId }}", { dateStyle: "medium" });
+  });
+
+  function toggle(tile, open) {
+    tile.setAttribute("aria-expanded", open);
+    document.getElementById(tile.getAttribute("aria-controls")).hidden = !open;
+  }
+
+  const viewer = document.getElementById("acViewer");
+  function view(tile) {
+    document.getElementById("acViewerName").textContent = tile.dataset.name;
+    viewer.querySelector(".modal-body").replaceChildren(...JSON.parse(tile.dataset.gallery).map(d => {
+      const figure = document.createElement("figure"), img = new Image(), caption = document.createElement("figcaption");
+      img.alt = tile.dataset.name;
+      attachGearHover(img, d.up, d.down, d.credit);
+      const flown = d.flights ? "✈ " + d.flights : "";
+      caption.append(...[[d.label, flown].filter(Boolean).join(" · "), "© " + d.credit].map(text => {
+        const span = document.createElement("span");
+        span.textContent = text;
+        return span;
+      }));
+      figure.append(img, caption);
+      return figure;
+    }));
+    bootstrap.Modal.getOrCreateInstance(viewer).show();
+  }
+
+  all(".ac-tile[role=button]").forEach(tile => {
+    const open = () => tile.dataset.gallery ? view(tile) : toggle(tile, tile.getAttribute("aria-expanded") !== "true");
+    tile.addEventListener("click", open);
+    tile.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+  });
+
+  const openAll = document.getElementById("acOpenAll");
+  openAll.addEventListener("click", () => {
+    const open = openAll.getAttribute("aria-pressed") !== "true";
+    openAll.setAttribute("aria-pressed", open);
+    all(".ac-section").forEach(section => { section.open = open; });
+    Cookies.set("aircraftOpenAll", open, { expires: 365 });
+  });
+
+  const buttons = all("#acFilter [data-filter]");
+  buttons.forEach(btn => btn.addEventListener("click", () => {
+    buttons.forEach(b => b.setAttribute("aria-pressed", b === btn));
+    document.getElementById("aircraftTypes").dataset.filter = btn.dataset.filter;
+    all(".ac-expandable").forEach(tile => toggle(tile, false));
+    all(".ac-section").forEach(section => {
+      const tiles = all(":scope > .ac-grid > .ac-tile", section);
+      tiles.forEach(tile => {
+        tile.hidden = btn.dataset.filter !== "all" && (btn.dataset.filter === "flown") !== tile.classList.contains("is-flown");
+      });
+      section.hidden = tiles.every(tile => tile.hidden);
+    });
+  }));
+});
+</script>
+{% endblock %}

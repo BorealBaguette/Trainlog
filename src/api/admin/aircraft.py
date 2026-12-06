@@ -43,13 +43,6 @@ def _carbon_aliases():
         return {}
 
 
-def _variant_label(v, strings):
-    return " · ".join(
-        strings.get(f"airframeTag_{t[1:]}", t[1:]) if t.startswith("@") else t
-        for t in v.get("tags", [])
-    )
-
-
 def _class_default(code):
     c = AIRCRAFT_CLASSES.get(AIRCRAFT_CLASS_OF.get(code))
     return {"label": c["label"], "co2": c["co2"]} if c else None
@@ -57,10 +50,9 @@ def _class_default(code):
 
 def aircraft_rows(strings):
     with pg_session() as pg:
-        names = {
-            r["iata"]: " ".join(p for p in (r["manufacturer"], r["model"]) if p)
-            for r in pg.execute("SELECT iata, manufacturer, model FROM airliners").mappings()
-        }
+        types = pg.execute("SELECT iata, manufacturer, model, family FROM airliners").mappings().all()
+        names = {r["iata"]: " ".join(p for p in (r["manufacturer"], r["model"]) if p) for r in types}
+        families = {r["iata"]: r["family"] for r in types}
         uses = {
             r["code"]: r["n"]
             for r in pg.execute(
@@ -92,7 +84,7 @@ def aircraft_rows(strings):
         variants = [
             {
                 "key": v["key"],
-                "label": _variant_label(v, strings),
+                "label": airframes.label(v, strings),
                 "default": i == 0,
                 "credit": v.get("credit") or "Norebbo",
                 "up": f"/static/images/airframes/{v['file']}_up.png?v={version}",
@@ -104,6 +96,7 @@ def aircraft_rows(strings):
         rows.append({
             "code": code,
             "name": names.get(code),
+            "family": families.get(code),
             "trips": uses.get(code, 0),
             "drawn_as": drawn_as,
             "variants": variants,

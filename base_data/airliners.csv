@@ -1,168 +1,170 @@
-iata,manufacturer,model
-A19N,Airbus,A319neo
-A20N,Airbus,A320neo
-A21N,Airbus,A321neo
-A306,Airbus,A300-600
-A318,Airbus,A318
-A319,Airbus,A319
-A320,Airbus,A320
-A321,Airbus,A321
-A330,Airbus,A330-300
-A332,Airbus,A330-200
-A333,Airbus,A330-300
-A338,Airbus,A330-800neo
-A339,Airbus,A330-900neo
-A340,Airbus,A340
-A342,Airbus,A340-200
-A343,Airbus,A340-300
-A345,Airbus,A340-500
-A346,Airbus,A340-600
-A350,Airbus,A350
-A359,Airbus,A350-900
-A35K,Airbus,A350-1000
-A380,Airbus,A380
-A388,Airbus,A380-800
-AT43,ATR,42-300
-AT44,ATR,42-400
-AT45,ATR,42-500
-AT46,ATR,42-600
-AT75,ATR,72-500
-AT76,ATR,72-600
-B712,Boeing,717-200
-B731,Boeing,737-100
-B732,Boeing,737-200
-B733,Boeing,737-300
-B734,Boeing,737-400
-B735,Boeing,737-500
-B736,Boeing,737-600
-B737,Boeing,737-700
-B738,Boeing,737-800
-B739,Boeing,737-900
-B741,Boeing,747-100
-B742,Boeing,747-200
-B743,Boeing,747-300
-B744,Boeing,747-400
-B748,Boeing,747-8
-B752,Boeing,757-200
-B753,Boeing,757-300
-B762,Boeing,767-200
-B763,Boeing,767-300
-B764,Boeing,767-400
-B772,Boeing,777-200
-B77E,Boeing,777-200ER
-B773,Boeing,777-300
-B77L,Boeing,777-200LR
-B77W,Boeing,777-300ER
-B778,Boeing,777-8
-B779,Boeing,777-9
-B787,Boeing,787-8
-B788,Boeing,787-8
-B789,Boeing,787-9
-B78X,Boeing,787-10
-B3XM,Boeing,737 MAX 10
-B37M,Boeing,737 MAX 7
-B38M,Boeing,737 MAX 8
-B39M,Boeing,737 MAX 9
-BCS1,Airbus,A220-100
-BCS3,Airbus,A220-300
-BN2P,Britten-Norman,BN-2 Islander
-C919,Comac,C919
-CRJ2,Mitsubishi,CRJ200
-CRJ7,Mitsubishi,CRJ700
-CRJ9,Mitsubishi,CRJ900
-CRJX,Mitsubishi,CRJ1000
-DH8A,De Havilland Canada,Dash 8-100
-DH8B,De Havilland Canada,Dash 8-200
-DH8C,De Havilland Canada,Dash 8-300
-DH8D,De Havilland Canada,Dash 8-400
-DHC6,De Havilland Canada,DHC-6 Twin Otter
-E120,Embraer,EMB 120 Brasilia
-E135,Embraer,ERJ 135
-E140,Embraer,ERJ 140
-E145,Embraer,ERJ 145
-E170,Embraer,E170
-E175,Embraer,E175
-E190,Embraer,E190
-E195,Embraer,E195
-E275,Embraer,E175-E2
-E290,Embraer,E190-E2
-E75L,Embraer,E175 (Long Wing)
-E75S,Embraer,E175 (Short Wing)
-F50,Fokker,F50
-F100,Fokker,F100
-MD82,McDonnell Douglas,MD-82
-MD88,McDonnell Douglas,MD-88
-RJ85,Avro,RJ85
-T154,Tupolev,Tu-154
-T204,Tupolev,Tu-204
-SB20,Saab,2000
-SF34,Saab,340
-BCSX,Airbus,A220
-B73X,Boeing,737
-A139,Leonardo,AW139
-B757,Boeing,757
-B767,Boeing,767
-B717,Boeing,717
-B777,Boeing,777
-E295,Embraer,E195-E2
-A310,Airbus,A310
-A358,Airbus,A350-800
-AJ27,Comac,C909 (ARJ21)
-AT72,ATR,72
-AT73,ATR,72-210
-AT7X,ATR,72
-B190,Beechcraft,1900
-B462,BAe,146-200
-B703,Boeing,707-320
-B721,Boeing,727-100
-B722,Boeing,727-200
-B727,Boeing,727
-B747,Boeing,747
-B74R,Boeing,747SR
-B74S,Boeing,747SP
-BE20,Beechcraft,King Air 200
-C17,Boeing,C-17 Globemaster III
-C208,Cessna,208 Caravan
-C750,Cessna,Citation X
-CONC,Aérospatiale/BAC,Concorde
-CRJ1,Mitsubishi,CRJ100
-D328,Dornier,328
-DC10,McDonnell Douglas,DC-10
-DC3,Douglas,DC-3
-DC4,Douglas,DC-4
-DC85,Douglas,DC-8-50
-DC86,Douglas,DC-8-60
-DC87,McDonnell Douglas,DC-8-70
-DC9,McDonnell Douglas,DC-9
-DC93,McDonnell Douglas,DC-9-30
-DC94,McDonnell Douglas,DC-9-40
-DC95,McDonnell Douglas,DC-9-50
-E45X,Embraer,ERJ 145XR
-F70,Fokker,70
-FA50,Dassault,Falcon 50
-GL5T,Bombardier,Global 5000
-GL7T,Bombardier,Global 7500
-GLF5,Gulfstream,G550
-GLF6,Gulfstream,G650
-J328,Dornier,328JET
-JS41,BAe,Jetstream 41
-L101,Lockheed,L-1011 TriStar
-LJ45,Learjet,45
-LJ60,Learjet,60
-MC23,Irkut,MC-21-300
-MD10,Boeing,MD-10
-MD11,McDonnell Douglas,MD-11
-MD80,McDonnell Douglas,MD-80
-MD81,McDonnell Douglas,MD-81
-MD83,McDonnell Douglas,MD-83
-MD87,McDonnell Douglas,MD-87
-MD90,McDonnell Douglas,MD-90
-P210,Cessna,P210 Pressurized Centurion
-SH36,Short,360
-SU95,Sukhoi,Superjet 100
-VISC,Vickers,Viscount
-RJ1H,Avro,RJ100
-B463,BAe,146-300
-L410,Let,L-410 Turbolet
-C172,Cessna,172
-F28,Fokker,F28
+iata,manufacturer,model,family
+A19N,Airbus,A319neo,Airbus A320neo family
+A20N,Airbus,A320neo,Airbus A320neo family
+A21N,Airbus,A321neo,Airbus A320neo family
+A306,Airbus,A300-600,Airbus A300
+A318,Airbus,A318,Airbus A320 family
+A319,Airbus,A319,Airbus A320 family
+A320,Airbus,A320,Airbus A320 family
+A321,Airbus,A321,Airbus A320 family
+A330,Airbus,A330-300,Airbus A330
+A332,Airbus,A330-200,Airbus A330
+A333,Airbus,A330-300,Airbus A330
+A338,Airbus,A330-800neo,Airbus A330neo
+A339,Airbus,A330-900neo,Airbus A330neo
+A340,Airbus,A340,Airbus A340
+A342,Airbus,A340-200,Airbus A340
+A343,Airbus,A340-300,Airbus A340
+A345,Airbus,A340-500,Airbus A340
+A346,Airbus,A340-600,Airbus A340
+A350,Airbus,A350,Airbus A350
+A359,Airbus,A350-900,Airbus A350
+A35K,Airbus,A350-1000,Airbus A350
+A380,Airbus,A380,Airbus A380
+A388,Airbus,A380-800,Airbus A380
+AT43,ATR,42-300,ATR 42
+AT44,ATR,42-400,ATR 42
+AT45,ATR,42-500,ATR 42
+AT46,ATR,42-600,ATR 42
+AT75,ATR,72-500,ATR 72
+AT76,ATR,72-600,ATR 72
+B712,Boeing,717-200,Boeing 717
+B731,Boeing,737-100,Boeing 737 Original
+B732,Boeing,737-200,Boeing 737 Original
+B733,Boeing,737-300,Boeing 737 Classic
+B734,Boeing,737-400,Boeing 737 Classic
+B735,Boeing,737-500,Boeing 737 Classic
+B736,Boeing,737-600,Boeing 737 NG
+B737,Boeing,737-700,Boeing 737 NG
+B738,Boeing,737-800,Boeing 737 NG
+B739,Boeing,737-900,Boeing 737 NG
+B741,Boeing,747-100,Boeing 747
+B742,Boeing,747-200,Boeing 747
+B743,Boeing,747-300,Boeing 747
+B744,Boeing,747-400,Boeing 747
+B748,Boeing,747-8,Boeing 747
+B752,Boeing,757-200,Boeing 757
+B753,Boeing,757-300,Boeing 757
+B762,Boeing,767-200,Boeing 767
+B763,Boeing,767-300,Boeing 767
+B764,Boeing,767-400,Boeing 767
+B772,Boeing,777-200,Boeing 777
+B77E,Boeing,777-200ER,Boeing 777
+B773,Boeing,777-300,Boeing 777
+B77L,Boeing,777-200LR,Boeing 777
+B77W,Boeing,777-300ER,Boeing 777
+B778,Boeing,777-8,Boeing 777X
+B779,Boeing,777-9,Boeing 777X
+B787,Boeing,787-8,Boeing 787
+B788,Boeing,787-8,Boeing 787
+B789,Boeing,787-9,Boeing 787
+B78X,Boeing,787-10,Boeing 787
+B3XM,Boeing,737 MAX 10,Boeing 737 MAX
+B37M,Boeing,737 MAX 7,Boeing 737 MAX
+B38M,Boeing,737 MAX 8,Boeing 737 MAX
+B39M,Boeing,737 MAX 9,Boeing 737 MAX
+BCS1,Airbus,A220-100,Airbus A220
+BCS3,Airbus,A220-300,Airbus A220
+BN2P,Britten-Norman,BN-2 Islander,
+C919,Comac,C919,
+CRJ2,Mitsubishi,CRJ200,Mitsubishi CRJ
+CRJ7,Mitsubishi,CRJ700,Mitsubishi CRJ
+CRJ9,Mitsubishi,CRJ900,Mitsubishi CRJ
+CRJX,Mitsubishi,CRJ1000,Mitsubishi CRJ
+DH8A,De Havilland Canada,Dash 8-100,De Havilland Canada Dash 8
+DH8B,De Havilland Canada,Dash 8-200,De Havilland Canada Dash 8
+DH8C,De Havilland Canada,Dash 8-300,De Havilland Canada Dash 8
+DH8D,De Havilland Canada,Dash 8-400,De Havilland Canada Dash 8
+DHC6,De Havilland Canada,DHC-6 Twin Otter,
+E120,Embraer,EMB 120 Brasilia,
+E135,Embraer,ERJ 135,Embraer ERJ
+E140,Embraer,ERJ 140,Embraer ERJ
+E145,Embraer,ERJ 145,Embraer ERJ
+E170,Embraer,E170,Embraer E-Jet
+E175,Embraer,E175,Embraer E-Jet
+E190,Embraer,E190,Embraer E-Jet
+E195,Embraer,E195,Embraer E-Jet
+E275,Embraer,E175-E2,Embraer E-Jet E2
+E290,Embraer,E190-E2,Embraer E-Jet E2
+E75L,Embraer,E175 (Long Wing),Embraer E-Jet
+E75S,Embraer,E175 (Short Wing),Embraer E-Jet
+F50,Fokker,50,
+F100,Fokker,100,Fokker F28/70/100
+MD82,McDonnell Douglas,MD-82,McDonnell Douglas MD-80
+MD88,McDonnell Douglas,MD-88,McDonnell Douglas MD-80
+RJ85,Avro,RJ85,Avro RJ
+T154,Tupolev,Tu-154,
+T204,Tupolev,Tu-204,
+SB20,Saab,2000,
+SF34,Saab,340,
+BCSX,Airbus,A220,Airbus A220
+B73X,Boeing,737,
+A139,Leonardo,AW139,
+B757,Boeing,757,Boeing 757
+B767,Boeing,767,Boeing 767
+B717,Boeing,717,Boeing 717
+B777,Boeing,777,Boeing 777
+E295,Embraer,E195-E2,Embraer E-Jet E2
+A310,Airbus,A310,
+A358,Airbus,A350-800,Airbus A350
+AJ27,Comac,C909 (ARJ21),
+AT72,ATR,72,ATR 72
+AT73,ATR,72-210,ATR 72
+AT7X,ATR,72,ATR 72
+B190,Beechcraft,1900,
+B462,BAe,146-200,BAe 146
+B703,Boeing,707-320,Boeing 707
+B721,Boeing,727-100,Boeing 727
+B722,Boeing,727-200,Boeing 727
+B727,Boeing,727,Boeing 727
+B747,Boeing,747,Boeing 747
+B74R,Boeing,747SR,Boeing 747
+B74S,Boeing,747SP,Boeing 747
+BE20,Beechcraft,King Air 200,
+C17,Boeing,C-17 Globemaster III,
+C208,Cessna,208 Caravan,
+C750,Cessna,Citation X,
+CONC,Aérospatiale/BAC,Concorde,
+CRJ1,Mitsubishi,CRJ100,Mitsubishi CRJ
+D328,Dornier,328,Dornier 328 / 328JET
+DC10,McDonnell Douglas,DC-10,McDonnell Douglas DC-10 / MD-10
+DC3,Douglas,DC-3,
+DC4,Douglas,DC-4,
+DC85,Douglas,DC-8-50,Douglas DC-8
+DC86,Douglas,DC-8-60,Douglas DC-8
+DC87,McDonnell Douglas,DC-8-70,Douglas DC-8
+DC9,McDonnell Douglas,DC-9,McDonnell Douglas DC-9
+DC93,McDonnell Douglas,DC-9-30,McDonnell Douglas DC-9
+DC94,McDonnell Douglas,DC-9-40,McDonnell Douglas DC-9
+DC95,McDonnell Douglas,DC-9-50,McDonnell Douglas DC-9
+E45X,Embraer,ERJ 145XR,Embraer ERJ
+F70,Fokker,70,Fokker F28/70/100
+FA50,Dassault,Falcon 50,
+GL5T,Bombardier,Global 5000,Bombardier Global
+GL7T,Bombardier,Global 7500,Bombardier Global
+GLF5,Gulfstream,G550,
+GLF6,Gulfstream,G650,
+J328,Dornier,328JET,Dornier 328 / 328JET
+JS41,BAe,Jetstream 41,
+L101,Lockheed,L-1011 TriStar,
+LJ45,Learjet,45,
+LJ60,Learjet,60,
+MC23,Irkut,MC-21-300,Irkut MC-21
+MD10,McDonnell Douglas,MD-10,McDonnell Douglas DC-10 / MD-10
+MD11,McDonnell Douglas,MD-11,
+MD80,McDonnell Douglas,MD-80,McDonnell Douglas MD-80
+MD81,McDonnell Douglas,MD-81,McDonnell Douglas MD-80
+MD83,McDonnell Douglas,MD-83,McDonnell Douglas MD-80
+MD87,McDonnell Douglas,MD-87,McDonnell Douglas MD-80
+MD90,McDonnell Douglas,MD-90,
+P210,Cessna,P210 Pressurized Centurion,
+SH36,Short,360,
+SU95,Sukhoi,Superjet 100,
+VISC,Vickers,Viscount,
+RJ1H,Avro,RJ100,Avro RJ
+B463,BAe,146-300,BAe 146
+L410,Let,L-410 Turbolet,
+C172,Cessna,172,
+F28,Fokker,F28 Fellowship,Fokker F28/70/100
+B461,BAe,146-100,BAe 146
+RJ70,Avro,RJ70,Avro RJ
