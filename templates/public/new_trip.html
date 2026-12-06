@@ -938,8 +938,9 @@ function bulkCopyTrips() {
       // the trips list's "Show upcoming trips" switch is on (its cookie), which lists
       // them there too.
       var tripsShowUpcoming = /(?:^|;\s*)includeFutureSwitch=true(?:;|$)/.test(document.cookie);
-      location.href = "{{ url_for('dynamic_trips', time='TIME', username=username) }}"
-        .replace('TIME', data.list === 'projects' && !tripsShowUpcoming ? 'projects' : 'trips')
+      location.href = data.list === 'projects' && !tripsShowUpcoming
+        ? "{{ url_for('dynamic_trips', time='projects', username=username) }}"
+        : "{{ url_for('dynamic_trips', time='trips', username=username) }}";
     },
     error: function () {
       btn.disabled = false;
