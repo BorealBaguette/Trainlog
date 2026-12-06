@@ -342,6 +342,8 @@
     "shareLevel1Details": "Les voyages sont visibles via leur identifiant, sans les données personnelles de l'utilisateur. Le <a href='{public_link}'>profil public</a> reste inaccessible.",
     "shareLevel2Details": "Votre <a href='{public_link}'>profil public</a> est accessible via votre nom d'utilisateur.",
     "coverage": "Couverture",
+    "coverageTodo": "Pas encore calculé",
+    "coverageCalculate": "Calculer",
     "leaderboard": "Classements",
     "EU": "Europe",
     "AF": "Afrique",

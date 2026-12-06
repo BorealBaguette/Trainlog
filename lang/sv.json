@@ -345,6 +345,8 @@
     "shareLevel1Details": "Enskilda resor kan delas med hjälp av res-ID:er, vilket döljer personuppgifter. Men den <a href='{public_link}'>offentliga profilen</a> förblir otillgänglig.",
     "shareLevel2Details": "Din <a href='{public_link}'>offentliga profil</a> kan nås via ditt användarnamn.",
     "coverage": "Täckning",
+    "coverageTodo": "Inte beräknat än",
+    "coverageCalculate": "Beräkna",
     "leaderboard": "Topplista",
     "EU": "Europa",
     "AF": "Afrika",

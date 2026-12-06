@@ -346,6 +346,8 @@
     "shareLevel1Details": "Indywidualne podróże można udostępniać za pomocą identyfikatorów podróży, ukrywając dane osobowe. Jednak <a href='{public_link}'>profil publiczny</a> pozostaje niedostępny.",
     "shareLevel2Details": "Do Twojego <a href='{public_link}'>publicznego profilu</a> można uzyskać dostęp za pomocą Twojej nazwy użytkownika.",
     "coverage": "Pokrycie",
+    "coverageTodo": "Jeszcze nie obliczono",
+    "coverageCalculate": "Oblicz",
     "leaderboard": "Ranking",
     "EU": "Europa",
     "AF": "Afryka",

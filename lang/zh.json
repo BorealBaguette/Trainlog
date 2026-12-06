@@ -344,6 +344,8 @@
     "shareLevel1Details": "可以使用旅行ID分享个别旅行，隐藏个人数据。但<a href='{public_link}'>公开个人资料</a>仍然无法访问。",
     "shareLevel2Details": "您的<a href='{public_link}'>公开个人资料</a>可以通过您的用户名访问。",
     "coverage": "覆盖范围",
+    "coverageTodo": "尚未计算",
+    "coverageCalculate": "计算",
     "leaderboard": "排行榜",
     "EU": "欧洲",
     "AF": "非洲",

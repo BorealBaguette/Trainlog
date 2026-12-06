@@ -21,8 +21,9 @@
   --lb-car: light-dark(#7c63b0, #a68fcd);
   --lb-other: light-dark(#8a94a0, #7c8a9a);
   --lb-accent: light-dark(#207cca, #4a9be0);
-  /* Same as on the coverage map, in leaderboard.js */
+  /* Both as on the coverage map, in leaderboard.js */
   --lb-done: light-dark(#1f9d6b, #3cc48a);
+  --lb-todo: light-dark(#f2c866, #8a6a24);
   --lb-tint: color-mix(in srgb, var(--lb-accent) 12%, var(--bs-body-bg));
 }
 #leaderboard-container[data-type="carbon"] { --lb-accent: light-dark(#5b6b7b, #93a5b8); }
@@ -469,6 +470,8 @@ html:not([data-bs-theme="dark"]) .lb-craft img { filter: drop-shadow(0 0 1px rgb
 }
 .lb-scale i { width: 80px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ramp, transparent, transparent)); }
 .lb-scale .lb-scale-done { width: 12px; margin-left: .3rem; background: var(--lb-done); }
+.lb-scale .lb-scale-todo { width: 12px; margin-left: .3rem; background: var(--lb-todo); }
+.lb-country.lb-todo { border-color: var(--lb-todo); background: color-mix(in srgb, var(--lb-todo) 18%, var(--bs-body-bg)); }
 .lb-complete > span { background: var(--lb-done); }
 /* MapLibre lets the box catch the mouse, which would then leave the map */
 .lb-popup, .lb-popup .maplibregl-popup-content { pointer-events: none; }
@@ -476,6 +479,12 @@ html:not([data-bs-theme="dark"]) .lb-craft img { filter: drop-shadow(0 0 1px rgb
 .lb-popup .maplibregl-popup-tip { display: none; }
 
 .lb-detail { display: flex; flex-direction: column; max-height: 70vh; overflow: hidden; border: 1px solid var(--bs-border-color); border-radius: 14px; scroll-margin-top: .5rem; }
+.lb-own { display: flex; flex-direction: column; gap: .5rem; padding: 1.1rem 1rem; }
+.lb-own strong { color: var(--bs-emphasis-color); font-size: 2.4rem; line-height: 1; }
+.lb-own .btn { align-self: flex-start; margin-top: .4rem; }
+.lb-summary { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.lb-summary-done i { color: var(--lb-done); }
+.lb-summary-todo i { color: light-dark(#b07d10, #e0b24a); }
 .lb-detail-empty i { display: block; margin-bottom: .5rem; font-size: 1.6rem; }
 @media (max-width: 991px) {
   .lb-detail-empty { display: none; }

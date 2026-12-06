@@ -342,6 +342,8 @@
     "shareLevel1Details": "Individual trips can be shared using trip-IDs, hiding personal data. But the <a href='{public_link}'>public profile</a> remains inaccessible.",
     "shareLevel2Details": "Your <a href='{public_link}'>public profile</a> can be accessed via your username.",
     "coverage": "Coverage",
+    "coverageTodo": "Not calculated yet",
+    "coverageCalculate": "Calculate",
     "leaderboard": "Leaderboards",
     "EU": "Europe",
     "AF": "Africa",

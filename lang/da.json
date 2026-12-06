@@ -345,6 +345,8 @@
     "shareLevel1Details": "Enkelte ture kan deles ved hjælp af tids-ID'er, hvor personlige data skjules. Men <a href='{public_link}'>offentlig profil</a> forbliver utilgængelig.",
     "shareLevel2Details": "Din <a href='{public_link}'>offentlige profil</a> kan tilgås via dit brugernavn.",
     "coverage": "Dækning",
+    "coverageTodo": "Endnu ikke beregnet",
+    "coverageCalculate": "Beregn",
     "leaderboard": "Topliste",
     "EU": "Europa",
     "AF": "Afrika",

@@ -346,6 +346,8 @@
     "shareLevel1Details": "Pojedinačna putovanja mogu se dijeliti koristeći ID putovanja, skrivajući osobne podatke. No, <a href='{public_link}'>javni profil</a> ostaje nedostupan.",
     "shareLevel2Details": "Vaš <a href='{public_link}'>javni profil</a> može se pristupiti putem vašeg korisničkog imena.",
     "coverage": "Pokrivenost",
+    "coverageTodo": "Još nije izračunato",
+    "coverageCalculate": "Izračunaj",
     "leaderboard": "Poretka",
     "EU": "Europa",
     "AF": "Afrika",

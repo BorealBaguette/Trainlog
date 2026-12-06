@@ -345,6 +345,8 @@
     "shareLevel1Details": "Einzelausflüge können unter Verwendung von Reise-IDs geteilt werden, wobei persönliche Daten verborgen bleiben. Aber das <a href='{public_link}'>öffentliche Profil</a> bleibt unzugänglich.",
     "shareLevel2Details": "Auf Ihr <a href='{public_link}'>öffentliches Profil</a> kann über Ihren Benutzernamen zugegriffen werden.",
     "coverage": "Abdeckung",
+    "coverageTodo": "Noch nicht berechnet",
+    "coverageCalculate": "Berechnen",
     "leaderboard": "Bestenliste",
     "EU": "Europa",
     "AF": "Afrika",

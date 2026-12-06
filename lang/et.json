@@ -344,6 +344,8 @@
     "shareLevel1Details": "Üksikuid reise saab jagada reiside ID-de kaudu, varjates isikuandmeid. Kuid <a href='{public_link}'>avalik profiil</a> jääb ligipääsmatuks.",
     "shareLevel2Details": "Teie <a href='{public_link}'>avalikule profiilile</a> pääseb juurde teie kasutajanime kaudu.",
     "coverage": "Kattuvus",
+    "coverageTodo": "Veel arvutamata",
+    "coverageCalculate": "Arvuta",
     "leaderboard": "Edetabel",
     "EU": "Euroopa",
     "AF": "Aafrika",

@@ -1,0 +1,37 @@
+{% extends "bootstrap/layout.html" %}
+{% block content %}
+{% include nav %}
+<link rel="stylesheet" href="{{ static_autoversion('styles/leaderboard.css') }}">
+<link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+
+<div id="leaderboard-container" class="container mt-3 lb">
+    <h1 class="lb-title"><i class="bi bi-percent" aria-hidden="true"></i>{{ leaderboardTrainCountries }}</h1>
+
+    <div class="lb-tools">
+        <button id="lbBack" type="button" class="lb-back" title="{{ back }}" hidden></button>
+        <div class="lb-summary">
+            <span><i class="bi bi-flag" aria-hidden="true"></i> {{ crossedCountries }} <b>{{ started }}</b> / {{ country_total }}</span>
+            <span class="lb-summary-done"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 100% <b>{{ complete }}</b></span>
+            {% if todo %}<span class="lb-summary-todo"><i class="bi bi-calculator-fill" aria-hidden="true"></i> {{ coverageTodo }} <b>{{ todo }}</b></span>{% endif %}
+        </div>
+        {% set searchLabel = dtSearch.strip(' :：') %}
+        <input id="lbSearch" type="search" class="form-control lb-search" placeholder="{{ searchLabel }}" aria-label="{{ searchLabel }}" autocomplete="off">
+    </div>
+
+    {% include "includes/coverage_map.html" %}
+</div>
+
+<script src="{{ static_autoversion('js/leaderboard.js') }}"></script>
+<script>
+initCoverageLeaderboard({
+    personal: {{ places | tojson }},
+    detailUrl: {{ url_for('countries', username=username, cc='') | tojson }},
+    mapUrl: {{ static_autoversion('data/countries-simple.json') | tojson }},
+    regionsUrl: {{ url_for('static', filename='data/regions/') | tojson }},
+    railUrl: {{ static_autoversion('data/rail-simple.json') | tojson }},
+    pageUrl: {{ page_url | tojson }},
+    labels: {{ {'empty': dtEmptyTable, 'error': error_generic, 'details': details, 'todo': coverageTodo, 'calculate': coverageCalculate} | tojson }}
+});
+</script>
+{% endblock %}

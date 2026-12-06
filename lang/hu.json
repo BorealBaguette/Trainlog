@@ -344,6 +344,8 @@
     "shareLevel1Details": "Az egyéni utazásokat utazási ID-k segítségével lehet megosztani, elrejtve a személyes adatokat. De a <a href='{public_link}'>nyilvános profil</a> továbbra is elérhetetlen marad.",
     "shareLevel2Details": "A <a href='{public_link}'>nyilvános profilod</a> elérhető a felhasználóneveden keresztül.",
     "coverage": "Lefedettség",
+    "coverageTodo": "Még nincs kiszámítva",
+    "coverageCalculate": "Kiszámítás",
     "leaderboard": "Rangsor",
     "EU": "Európa",
     "AF": "Afrika",

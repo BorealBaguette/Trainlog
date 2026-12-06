@@ -137,6 +137,7 @@
             <i class="bi bi-percent"></i> {{coverage}}
           </a>
           <ul class="dropdown-menu scrollable-dropdown countries_menu">
+            <a class="dropdown-item" href="{{ url_for('coverage.own_coverage', username=username) }}"><i class="bi bi-map"></i> {{ leaderboardTrainCountries }}</a>
             <input type="text" class="form-control dropdown-search" placeholder="{{searchRegion}}">
             {% set continent_names = {
               "EU": EU,

@@ -344,6 +344,8 @@
     "shareLevel1Details": "trip-ID를 통해 개별 여정을 개인정보 없이 공유할 수 있어요. 하지만 타인이 <a href='{public_link}'>내 프로필</a>에는 접근할 수 없어요.",
     "shareLevel2Details": "<a href='{public_link}'>나의 프로필</a>에 아이디로 접근할 수 있어요.",
     "coverage": "커버리지",
+    "coverageTodo": "아직 계산되지 않음",
+    "coverageCalculate": "계산하기",
     "leaderboard": "순위표",
     "EU": "유럽",
     "AF": "아프리카",

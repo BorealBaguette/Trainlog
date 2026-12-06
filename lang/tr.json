@@ -344,6 +344,8 @@
     "shareLevel1Details": "Bireysel geziler, kişisel verileri gizleyerek gezinti ID'leri kullanılarak paylaşılabilir. Ancak, <a href='{public_link}'>kamu profili</a> erişilemez kalır.",
     "shareLevel2Details": "<a href='{public_link}'>Halka açık profilinize</a> kullanıcı adınız aracılığıyla erişilebilir.",
     "coverage": "Kapsama",
+    "coverageTodo": "Henüz hesaplanmadı",
+    "coverageCalculate": "Hesapla",
     "leaderboard": "Lider tablosu",
     "EU": "Avrupa",
     "AF": "Afrika",

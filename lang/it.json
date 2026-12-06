@@ -345,6 +345,8 @@
     "shareLevel1Details": "I viaggi individuali possono essere condivisi utilizzando ID viaggio, nascondendo i dati personali. Ma il <a href='{public_link}'>profilo pubblico</a> rimane inaccessibile.",
     "shareLevel2Details": "Il tuo <a href='{public_link}'>profilo pubblico</a> può essere accesso tramite il tuo nome utente.",
     "coverage": "Copertura",
+    "coverageTodo": "Non ancora calcolato",
+    "coverageCalculate": "Calcola",
     "leaderboard": "Classifica",
     "EU": "Europa",
     "AF": "Africa",

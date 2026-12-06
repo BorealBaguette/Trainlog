@@ -345,6 +345,8 @@
     "shareLevel1Details": "Individuele reizen kunnen worden gedeeld met behulp van reis-ID's, waardoor persoonlijke gegevens worden verborgen, maar het <a href='{public_link}'>openbare profiel</a> blijft ontoegankelijk.",
     "shareLevel2Details": "Je <a href='{public_link}'>openbare profiel</a> kan worden geopend via je gebruikersnaam.",
     "coverage": "Dekking",
+    "coverageTodo": "Nog niet berekend",
+    "coverageCalculate": "Berekenen",
     "leaderboard": "Ranglijst",
     "EU": "Europa",
     "AF": "Afrika",

@@ -346,6 +346,8 @@
     "shareLevel1Details": "Jednotlivé cesty lze sdílet pomocí ID cest, přičemž se skrývají osobní údaje. <a href='{public_link}'>Veřejný profil</a> ale zůstává nedostupný.",
     "shareLevel2Details": "Váš <a href='{public_link}'>veřejný profil</a> je dostupný přes vaše uživatelské jméno.",
     "coverage": "Pokrytí",
+    "coverageTodo": "Dosud nespočítáno",
+    "coverageCalculate": "Spočítat",
     "leaderboard": "Žebříček",
     "EU": "Evropa",
     "AF": "Afrika",

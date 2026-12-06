@@ -345,6 +345,8 @@
     "shareLevel1Details": "Viagens individuais podem ser partilhadas utilizando trip-IDs, ocultando dados pessoais. O <a href='{public_link}'>perfil público</a> manter-se-á inacessível.",
     "shareLevel2Details": "O teu <a href='{public_link}'>perfil público</a> pode ser acedido no teu utilizador.",
     "coverage": "Cobertura",
+    "coverageTodo": "Ainda não calculado",
+    "coverageCalculate": "Calcular",
     "leaderboard": "Tabela de classificação",
     "EU": "Europa",
     "AF": "África",

@@ -344,6 +344,8 @@
     "shareLevel1Details": "Einzelusflüg könnd unter Verwendig vo Reise-IDs teilt werde, wobii persönliche Date verborge bliibed. Aber s <a href='{public_link}'>öffentliche Profil</a> bliibt unzuegänglich.",
     "shareLevel2Details": "Uf Ihres <a href='{public_link}'>öffentliche Profil</a> kann über Ihre Benutzername zuegriffe werde.",
     "coverage": "Abdeckig",
+    "coverageTodo": "Nonig berächnet",
+    "coverageCalculate": "Berächne",
     "leaderboard": "Besteliste",
     "EU": "Europa",
     "AF": "Afrika",

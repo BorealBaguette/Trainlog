@@ -344,6 +344,8 @@
     "shareLevel1Details": "個別の記録は、個人データを隠した記録IDを使用して共有できます。しかし、<a href='{public_link}'>公開プロフィール</a>はアクセスできません。",
     "shareLevel2Details": "あなたの<a href='{public_link}'>公開プロフィール</a>は、ユーザー名を通じてアクセスできます。",
     "coverage": "カバレッジ",
+    "coverageTodo": "未計算",
+    "coverageCalculate": "計算する",
     "leaderboard": "リーダーボード",
     "EU": "ヨーロッパ",
     "AF": "アフリカ",

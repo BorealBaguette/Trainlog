@@ -345,6 +345,8 @@
     "shareLevel1Details": "Los viajes individuales se pueden compartir utilizando identificaciones de viaje, ocultando datos personales. Pero el <a href='{public_link}'>perfil público</a> sigue siendo inaccesible.",
     "shareLevel2Details": "Tu <a href='{public_link}'>perfil público</a> se puede acceder a través de tu nombre de usuario.",
     "coverage": "Cobertura",
+    "coverageTodo": "Aún sin calcular",
+    "coverageCalculate": "Calcular",
     "leaderboard": "Tabla de clasificación",
     "EU": "Europa",
     "AF": "África",

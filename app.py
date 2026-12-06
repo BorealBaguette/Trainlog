@@ -183,6 +183,7 @@ from src.api.feature_requests import feature_requests_blueprint
 from src.health.views import health_blueprint, record_route
 from src.api.vagonweb import vagonweb_blueprint
 from src.api.leaderboards import _getLeaderboardUsers, leaderboard_modes, leaderboards_blueprint
+from src.api.coverage import coverage_blueprint
 from src.api.news import news_blueprint
 from src.sql import news as news_sql
 from src.api.og import og_blueprint, og_image_url, plan_og_image_url
@@ -422,6 +423,7 @@ app.register_blueprint(live_tracks_blueprint)
 app.register_blueprint(live_map_blueprint)
 app.register_blueprint(wagon_leaderboard_blueprint)
 app.register_blueprint(leaderboards_blueprint)
+app.register_blueprint(coverage_blueprint)
 app.register_blueprint(motis_blueprint)
 
 app.config["CACHE_TYPE"] = "SimpleCache"

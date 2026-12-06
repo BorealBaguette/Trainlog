@@ -345,6 +345,8 @@
     "shareLevel1Details": "Individuelle turer kan deles ved bruk av tur-IDer, skjuler persondata. Men <a href='{public_link}'>offentlig profil</a> forblir utilgjengelig.",
     "shareLevel2Details": "Din <a href='{public_link}'>offentlige profil</a> kan nås via ditt brukernavn.",
     "coverage": "Dekning",
+    "coverageTodo": "Ikke beregnet ennå",
+    "coverageCalculate": "Beregn",
     "leaderboard": "Rangeringsliste",
     "EU": "Europa",
     "AF": "Afrika",

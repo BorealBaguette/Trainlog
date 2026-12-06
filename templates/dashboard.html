@@ -943,7 +943,7 @@
         <div class="completion-card" id="completion-section" style="height:100%;margin:0;">
           <div class="card-header-custom">
             <i class="bi bi-percent"></i>
-            <span>{{coverage}}</span>
+            <a class="dash-card-header-link" href="{{ url_for('coverage.own_coverage', username=username) }}">{{coverage}} <i class="bi bi-map"></i></a>
             <button type="button" class="collapse-toggle" id="completion-toggle"><i class="fa-solid fa-chevron-down"></i></button>
           </div>
           <div id="completion-body">

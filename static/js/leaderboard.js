@@ -399,6 +399,8 @@ function initLeaderboard(cfg) {
     }, () => { list.innerHTML = lbMessage(L.error); });
 }
 
+// With `cfg.personal`, [{cc, percent, rank, todo}], one person's coverage instead of everyone's
+// ranking. `todo`: travelled in, but the percentage was never worked out.
 function initCoverageLeaderboard(cfg) {
     const $id = id => document.getElementById(id);
     const grid = $id('lbCountries'), detail = $id('lbDetail'), search = $id('lbSearch'), views = $id('lbView'), back = $id('lbBack');
@@ -418,30 +420,38 @@ function initCoverageLeaderboard(cfg) {
         .forEach(source => map?.setFeatureState({ source, id: cc }, state));
 
     // Everything shown of a country, worked out once
-    function describe({ cc, data: groups }, regionCount) {
+    function describe({ cc, data: groups, percent, rank, todo }, regionCount) {
         const { flag, name } = processCountryCode(cc, flagPositions);
+        const place = { cc, flag, regionCount, parent: cc.includes('-') ? parentOf(cc) : '', name: name || sanitize(cc) };
+        if (cfg.personal) return { ...place, todo, people: 0, mine: percent || 0, known: percent !== null, myIndex: rank ? rank - 1 : -1 };
         const myIndex = groups.findIndex(group => group.usernames.includes(cfg.me));
         return {
-            cc, flag, groups, myIndex, regionCount,
-            parent: cc.includes('-') ? parentOf(cc) : '',
-            name: name || sanitize(cc),
+            ...place, groups, myIndex,
             people: groups.reduce((sum, group) => sum + group.usernames.length, 0),
             mine: myIndex < 0 ? 0 : Number(groups[myIndex].percent),
             leaders: Number(groups[0].percent),
         };
     }
 
-    function item(c) {
+    const valueText = c => c.todo ? '?' : c[view] || c.known ? `${c[view]}%` : '–';
+
+    const peopleHTML = (c, cls = '') => cfg.personal ? ''
+        : `<span class="${cls}"><i class="bi bi-people" aria-hidden="true"></i> ${lbNumber(c.people)}</span>`;
+
+    function leadersHTML(c) {
         const first = c.groups[0].usernames;
-        const who = view === 'mine' && c.myIndex >= 0
-            ? `${lbRank(c.myIndex + 1)}`
-            : `<span class="lb-leader-names"><i class="bi bi-trophy" aria-hidden="true"></i> ${sanitize(first[0])}</span>${
+        return `<span class="lb-leader-names"><i class="bi bi-trophy" aria-hidden="true"></i> ${sanitize(first[0])}</span>${
                 first.length > 1 ? `<span>+${first.length - 1}</span>` : ''}`;
-        return `<button type="button" class="lb-country" data-cc="${sanitize(c.cc)}" aria-pressed="${c.cc === selected}">
+    }
+
+    function item(c) {
+        const who = view === 'mine' && c.myIndex >= 0 ? lbRank(c.myIndex + 1) : cfg.personal ? '' : leadersHTML(c);
+        const below = (c.todo ? `<i class="bi bi-calculator" aria-hidden="true"></i> ${sanitize(cfg.labels.todo)}` : who) + peopleHTML(c, 'lb-people');
+        return `<button type="button" class="lb-country${c.todo ? ' lb-todo' : ''}" data-cc="${sanitize(c.cc)}" aria-pressed="${c.cc === selected}">
             <span class="lb-line"><span class="lb-country-name" title="${c.name}">${c.flag}<span>${c.name}</span></span>
-                <span class="lb-value">${c[view] ? `${c[view]}%` : '–'}</span></span>
+                <span class="lb-value">${valueText(c)}</span></span>
             ${bar(c[view])}
-            <span class="lb-leaders">${who}<span class="lb-people"><i class="bi bi-people" aria-hidden="true"></i> ${lbNumber(c.people)}</span></span>
+            ${below ? `<span class="lb-leaders">${below}</span>` : ''}
         </button>`;
     }
 
@@ -451,7 +461,7 @@ function initCoverageLeaderboard(cfg) {
         const query = search.value.trim().toLowerCase();
         const shown = inScope()
             .filter(c => c.name.toLowerCase().includes(query))
-            .sort((a, b) => (view === 'mine' ? b.mine - a.mine : 0) || b.people - a.people || a.name.localeCompare(b.name));
+            .sort((a, b) => (b.todo || 0) - (a.todo || 0) || (view === 'mine' ? b.mine - a.mine : 0) || b.people - a.people || a.name.localeCompare(b.name));
         grid.innerHTML = shown.length ? shown.map(item).join('') : lbMessage(cfg.labels.empty);
     }
 
@@ -461,6 +471,13 @@ function initCoverageLeaderboard(cfg) {
         return `${links(usernames.slice(0, NAMES))}<span hidden>, ${links(usernames.slice(NAMES))}</span>
             <button type="button" class="lb-chip">+${usernames.length - NAMES}</button>`;
     }
+
+    const rankingHTML = c => `<ol class="lb-ranking">${c.groups.map((group, i) => `<li class="${i === c.myIndex ? 'lb-mine' : ''}">
+        ${lbRank(i + 1)}<div><div>${names(group.usernames)}</div>${bar(group.percent)}</div>
+        <span class="lb-value">${group.percent}%</span></li>`).join('')}</ol>`;
+
+    const ownHTML = c => `<div class="lb-own"><strong>${valueText(c)}</strong>${c.todo ? sanitize(cfg.labels.todo) : bar(c.mine)}
+        <a class="btn btn-primary" href="${cfg.detailUrl}${encodeURIComponent(c.cc)}">${sanitize(c.known ? cfg.labels.details : cfg.labels.calculate)} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>`;
 
     function deselect() {
         if (selected) setState(selected, { selected: false });
@@ -491,15 +508,13 @@ function initCoverageLeaderboard(cfg) {
                     ${country ? `<small>${country.name}</small>` : ''}
                     <h2>${c.name}</h2>
                     <div class="lb-facts">
-                        <span><i class="bi bi-people" aria-hidden="true"></i> ${lbNumber(c.people)}</span>
-                        ${c.myIndex >= 0 ? `<span>${lbRank(c.myIndex + 1)} <b>${c.mine}%</b></span>` : ''}
+                        ${peopleHTML(c)}
+                        ${c.myIndex >= 0 ? `<span>${lbRank(c.myIndex + 1)}${cfg.personal ? '' : ` <b>${c.mine}%</b>`}</span>` : ''}
                         ${!c.parent && cc !== scope ? `<a class="lb-regions" data-scope="${cc}" href="${scopeUrl(cc)}"><i class="bi bi-map" aria-hidden="true"></i> ${c.regionCount || ''} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>` : ''}
                     </div>
                 </div>
             </header>
-            <ol class="lb-ranking">${c.groups.map((group, i) => `<li class="${i === c.myIndex ? 'lb-mine' : ''}">
-                ${lbRank(i + 1)}<div><div>${names(group.usernames)}</div>${bar(group.percent)}</div>
-                <span class="lb-value">${group.percent}%</span></li>`).join('')}</ol>`;
+            ${cfg.personal ? ownHTML(c) : rankingHTML(c)}`;
         if (scroll && window.matchMedia('(max-width: 991px)').matches) {
             detail.scrollIntoView({ block: 'start', behavior: 'smooth' });
         }
@@ -530,8 +545,8 @@ function initCoverageLeaderboard(cfg) {
 
     function setView(next) {
         view = next;
-        views.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
-        places.forEach(c => setState(c.cc, { percent: c[view] }));
+        views?.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+        places.forEach(c => setState(c.cc, { percent: c[view], todo: Boolean(c.todo) }));
         renderList();
     }
 
@@ -543,7 +558,8 @@ function initCoverageLeaderboard(cfg) {
         const ramp = dark ? ['#29486a', '#3f78ad', '#86c1f3'] : ['#dcebf9', '#8fc1ea', '#2f86cf'];
         // Its own colour, as the last shade of blue looks the same at 99%
         const complete = dark ? '#3cc48a' : '#1f9d6b';
-        const fill = ['case', ['>=', percent, 100], complete, ['>', percent, 0],
+        const todo = dark ? '#8a6a24' : '#f2c866';
+        const fill = ['case', ['boolean', ['feature-state', 'todo'], false], todo, ['>=', percent, 100], complete, ['>', percent, 0],
             ['interpolate', ['linear'], percent, 0, ramp[0], 50, ramp[1], 100, ramp[2]],
             dark ? '#1f3347' : '#e1e5ea'];
         const outline = ['case', ['boolean', ['feature-state', 'selected'], false], '#f08c00', line];
@@ -562,7 +578,7 @@ function initCoverageLeaderboard(cfg) {
         $id('lbCoverMap').parentElement.style.setProperty('--ramp', ramp.join(','));
 
         // Open on the countries the viewer has been to
-        const mine = [...places.values()].filter(c => c.mine && boxes[c.cc]).map(c => boxes[c.cc]);
+        const mine = [...places.values()].filter(c => (c.mine || c.todo) && boxes[c.cc]).map(c => boxes[c.cc]);
         const bounds = mine.length
             ? mine.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])])
             : [-125, -45, 155, 68];
@@ -631,7 +647,7 @@ function initCoverageLeaderboard(cfg) {
             if (c) popup.setLngLat(e.lngLat);
             if (c === hovered) return;
             hovered = c;
-            if (c) popup.setHTML(`${c.flag} <b>${c.name}</b> ${c[view] ? `${c[view]}%` : '–'}`).addTo(gl);
+            if (c) popup.setHTML(`${c.flag} <b>${c.name}</b> ${valueText(c)}`).addTo(gl);
             else popup.remove();
         });
         gl.on('mouseout', () => {
@@ -664,14 +680,14 @@ function initCoverageLeaderboard(cfg) {
         button.previousElementSibling.hidden = false;
         button.remove();
     });
-    views.addEventListener('click', e => {
+    views?.addEventListener('click', e => {
         const button = e.target.closest('button');
         if (button) setView(button.dataset.view);
     });
 
     const noMap = () => document.querySelector('.lb-cover-map')?.remove();
     Promise.all([
-        $.getJSON(cfg.dataUrl),
+        cfg.personal ? { leaderboard_data: cfg.personal } : $.getJSON(cfg.dataUrl),
         Promise.resolve($.getJSON(cfg.mapUrl)).catch(() => null),
     ]).then(([response, shapes]) => {
         data = response;
@@ -683,8 +699,8 @@ function initCoverageLeaderboard(cfg) {
         rows.forEach(row => places.set(row.cc, describe(row, regionCounts[row.cc])));
 
         const ranked = [...places.values()].some(c => c.mine);
-        views.hidden = !ranked;
-        setView(ranked ? 'mine' : 'leaders');
+        if (views) views.hidden = !ranked;
+        setView(ranked || cfg.personal ? 'mine' : 'leaders');
         setScope(scopeInUrl());
         search.addEventListener('input', renderList);
         try {
