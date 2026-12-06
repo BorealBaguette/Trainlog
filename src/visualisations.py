@@ -233,7 +233,7 @@ IATA_CITY_CODES = {
     "OSL": ("Oslo", ["OSL", "TRF", "RYG"]),
     "MOW": ("Moscow", ["SVO", "DME", "VKO", "ZIA"]),
     "BUH": ("Bucharest", ["OTP", "BBU"]),
-    "IST": ("Istanbul", ["IST", "SAW"]),
+    "IST": ("Istanbul", ["IST", "SAW", "ISL"]),
     "REK": ("Reykjavík", ["KEF", "RKV"]),
     "TCI": ("Tenerife", ["TFS", "TFN"]),
     "DXB": ("Dubai", ["DXB", "DWC"]),
@@ -247,6 +247,19 @@ IATA_CITY_CODES = {
     "TPE": ("Taipei", ["TPE", "TSA"]),
     "BKK": ("Bangkok", ["BKK", "DMK"]),
     "JKT": ("Jakarta", ["CGK", "HLP"]),
+    "JOG": ("Yogyakarta", ["JOG", "YIA"]),
+    "THR": ("Tehran", ["THR", "IKA"]),
+    "MEL": ("Melbourne", ["MEL", "AVV"]),
+    "BRU": ("Brussels", ["BRU", "CRL"]),
+    "BFS": ("Belfast", ["BFS", "BHD"]),
+    "ANK": ("Ankara", ["ESB", "ANK"]),
+    "IEV": ("Kyiv", ["KBP", "IEV"]),
+    "YMQ": ("Montreal", ["YUL", "YMX", "YHU"]),
+    "DTT": ("Detroit", ["DTW", "YIP"]),
+    "BHZ": ("Belo Horizonte", ["CNF", "PLU"]),
+    "SLU": ("St Lucia", ["UVF", "SLU"]),
+    "DKR": ("Dakar", ["DSS", "DKR"]),
+    "JNB": ("Johannesburg", ["JNB", "HLA"]),
 }
 _CITY_OF_AIRPORT = {iata: city for city, (_, members) in IATA_CITY_CODES.items() for iata in members}
 
