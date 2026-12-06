@@ -2,26 +2,27 @@
 {% set tabs = lb.leaderboard_types %}
 
 <div class="leaderboard-switcher">
-  <!-- Desktop / tablet -->
-  <nav class="d-none d-md-flex justify-content-center switch-tabs">
+  <!-- Desktop -->
+  <nav class="d-none d-xl-flex switch-tabs">
     {% for code, icon, label in tabs %}
     <a href="{{ url_for('leaderboard', type=code) }}"
        class="switch-tab"
        aria-current="{{ 'page' if type == code else 'false' }}">
-      {{ label }}
+      <i class="{{ icon }}" aria-hidden="true"></i>
+      <span>{{ label }}</span>
     </a>
     {% endfor %}
   </nav>
 
-  <!-- Mobile -->
-  <div class="dropdown d-md-none">
+  <!-- Mobile / tablet -->
+  <div class="dropdown d-xl-none">
     <button class="btn btn-switch w-100 dropdown-toggle" type="button" id="leaderboardDropdown"
             data-bs-toggle="dropdown" aria-expanded="false">
-      {{ leaderboardSelectType }}
+      {% for code, icon, label in tabs if type == code %}<i class="{{ icon }} me-1" aria-hidden="true"></i> {{ label }}{% else %}{{ leaderboardSelectType }}{% endfor %}
     </button>
     <ul class="dropdown-menu shadow-lg rounded-3 w-100" aria-labelledby="leaderboardDropdown">
       {% for code, icon, label in tabs %}
-      <li><a class="dropdown-item {{ 'active' if type == code }}" href="{{ url_for('leaderboard', type=code) }}">{{ label }}</a></li>
+      <li><a class="dropdown-item {{ 'active' if type == code }}" href="{{ url_for('leaderboard', type=code) }}"><i class="{{ icon }} fa-fw me-2" aria-hidden="true"></i>{{ label }}</a></li>
       {% endfor %}
     </ul>
   </div>
@@ -30,36 +31,40 @@
 
 <style>
 .leaderboard-switcher {
-  --switch-bg: #f8f9fa;
-  --switch-border: #c9ced6;
-  --switch-text: #1f2937;
+  --switch-bg: var(--bs-tertiary-bg);
+  --switch-border: var(--bs-border-color);
+  --switch-text: var(--bs-body-color);
   --switch-active-bg: #207cca;
-  --switch-active-text: #fff;
 }
 
-/* Tabs: a thin baseline the whole row sits on, the current one underlined over it */
-.switch-tabs {
-  flex-wrap: wrap;
-  gap: 0 .25rem;
-  border-bottom: 1px solid var(--switch-border);
-}
+/* Tabs: all on one row and as wide as each other, icon over label, long labels on several
+   lines. A thin baseline the whole row sits on, the current one underlined over it */
+.switch-tabs { border-bottom: 1px solid var(--bs-border-color); }
 
 .switch-tab {
-  padding: .45rem .7rem;
-  font-size: .9rem;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  padding: .6rem .15rem .5rem;
+  font-size: .75rem;
   font-weight: 500;
-  color: #5b6472;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--bs-secondary-color);
   text-decoration: none;
-  white-space: nowrap;
   border-bottom: 2px solid transparent;
+  border-radius: .5rem .5rem 0 0;
   margin-bottom: -1px;
-  transition: color .15s ease, border-color .15s ease;
+  transition: color .15s ease, background-color .15s ease;
 }
 
-.switch-tab:hover {
-  color: var(--switch-text);
-  border-bottom-color: var(--switch-border);
-}
+.switch-tab i { font-size: 1.15rem; line-height: 1.3rem; }
+.switch-tab span { max-width: 100%; text-wrap: balance; }
+
+.switch-tab:hover { color: var(--bs-emphasis-color); background: var(--bs-tertiary-bg); }
 
 .switch-tab[aria-current="page"] {
   color: var(--switch-active-bg);
