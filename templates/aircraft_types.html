@@ -80,7 +80,7 @@
     <h2 class="ac-maker">
       {% if section.logo %}<img src="{{ url_for('static', filename=section.logo) }}" alt="{{ section.name }}">
       {% else %}{{ section.name }}{% endif %}
-      <span class="ac-count">{{ section.families|selectattr('flights')|list|length }} / {{ section.families|length }}</span>
+      <span class="ac-count">{{ section.families|selectattr('counted')|selectattr('flights')|list|length }} / {{ section.families|selectattr('counted')|list|length }}</span>
     </h2>
     <span class="ac-preview" aria-hidden="true">
       {%- for family in section.families if family.drawing %}<img src="{{ family.drawing.up }}"{% if not family.flights %} class="is-unflown"{% endif %} alt="" loading="lazy">{% endfor -%}

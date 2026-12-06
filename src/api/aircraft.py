@@ -12,12 +12,21 @@ from src.utils import get_user_id, lang, login_required
 aircraft_blueprint = Blueprint("aircraft", __name__)
 
 # Models go by name, not code: some have two codes (A330 and A333 are both the A330-300).
-# A type named like its family ('Boeing 777') is the code for any of it, and no model.
+# A type named like its family ('Boeing 777') is the code for any of it, and no model. So is
+# one that others are named after ('E175', of which there is a 'Long Wing' and a 'Short Wing').
+# One that several families are named after ('Boeing 737', NG or MAX) does not even say the
+# family: it is shown to those who flew it, and counts for nothing.
 TYPES = """
     WITH types AS (
         SELECT iata AS code, concat_ws(' ', manufacturer, model) AS name,
                COALESCE(family, concat_ws(' ', manufacturer, model)) AS family,
-               family IS NOT DISTINCT FROM concat_ws(' ', manufacturer, model) AS generic
+               family IS NOT DISTINCT FROM concat_ws(' ', manufacturer, model)
+               OR EXISTS (SELECT 1 FROM airliners b WHERE b.manufacturer = airliners.manufacturer
+                          AND starts_with(b.model, airliners.model || ' (')) AS generic,
+               family IS NULL AND EXISTS (
+                   SELECT 1 FROM airliners b
+                   WHERE starts_with(b.family, concat_ws(' ', airliners.manufacturer, airliners.model) || ' ')
+               ) AS vague
         FROM airliners
     ), flown AS (
         SELECT t.user_id, upper(btrim(t.material_type)) AS code, t.trip_length,
@@ -70,10 +79,10 @@ def aircraft_families(user_id, strings):
     with pg_session() as pg:
         rows = pg.execute(
             TYPES + """
-            SELECT family, name, code, generic, drawing, count(flown.code) AS flights,
+            SELECT family, name, code, generic, vague, drawing, count(flown.code) AS flights,
                    COALESCE(sum(trip_length), 0) / 1000 AS km, min(day) AS first, max(day) AS last
             FROM types LEFT JOIN flown USING (code)
-            GROUP BY family, name, code, generic, drawing
+            GROUP BY family, name, code, generic, vague, drawing
             ORDER BY flights DESC, code
             """,
             {"user_ids": [user_id]},
@@ -81,7 +90,7 @@ def aircraft_families(user_id, strings):
 
     families = {}
     for r in rows:
-        family = families.setdefault(r.family, {**_new(r.family), "models": {}})
+        family = families.setdefault(r.family, {**_new(r.family), "models": {}, "counted": not r.vague})
         _add(family, r)
         if r.generic:
             continue
@@ -92,6 +101,7 @@ def aircraft_families(user_id, strings):
         if r.drawing:
             model["flown"][r.drawing] = model["flown"].get(r.drawing, 0) + r.flights
 
+    families = {name: f for name, f in families.items() if f["counted"] or f["flights"]}
     for family in families.values():
         family["models"] = sorted(family["models"].values(), key=_sort_key)
         for model in family["models"]:
@@ -139,8 +149,8 @@ def aircraft_leaderboard(users):
     with pg_session() as pg:
         rows = pg.execute(
             TYPES + """
-            SELECT user_id, count(DISTINCT name) FILTER (WHERE NOT generic) AS models,
-                   count(DISTINCT family) AS families
+            SELECT user_id, count(DISTINCT name) FILTER (WHERE NOT generic AND NOT vague) AS models,
+                   count(DISTINCT family) FILTER (WHERE NOT vague) AS families
             FROM flown JOIN types USING (code)
             GROUP BY user_id ORDER BY models DESC, families DESC, user_id
             """,
@@ -154,15 +164,16 @@ def aircraft_leaderboard(users):
 def aircraft_types(username):
     strings = lang[session["userinfo"]["lang"]]
     families = aircraft_families(get_user_id(username), strings)
+    counted = [f for f in families if f["counted"]]
     return render_template(
         "aircraft_types.html",
         title=strings["aircraftTypesTitle"],
         username=username,
         sections=by_manufacturer(families),
-        families_total=len(families),
-        flown_count=sum(1 for f in families if f["flights"]),
-        models_total=sum(len(f["models"]) for f in families),
-        models_flown=sum(f["models_flown"] for f in families),
+        families_total=len(counted),
+        flown_count=sum(1 for f in counted if f["flights"]),
+        models_total=sum(len(f["models"]) for f in counted),
+        models_flown=sum(f["models_flown"] for f in counted),
         nav="bootstrap/navigation.html",
         **strings,
         **session["userinfo"],

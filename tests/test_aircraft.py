@@ -62,7 +62,26 @@ class AircraftTypes(unittest.TestCase):
         with app.app_context():
             families = {f["name"]: [m["name"] for m in f["models"]] for f in aircraft_families(uid(self.name), {})}
         self.assertEqual(families["Boeing 747"][3:5], ["Boeing 747-400", "Boeing 747-8"])
+        # E175 is a 175 of either wing, not a third one
+        self.assertEqual(families["Embraer E-Jet"], [
+            "Embraer E170", "Embraer E175 (Long Wing)", "Embraer E175 (Short Wing)", "Embraer E190", "Embraer E195"])
         self.assertEqual(families["Boeing 787"], ["Boeing 787-8", "Boeing 787-9", "Boeing 787-10"])
+
+    def test_vague_type(self):
+        # A 737 of some sort: shown to who flew it, counted nowhere
+        name = make_user(leaderboard=True)
+        with app.app_context():
+            self.assertNotIn("Boeing 737", [f["name"] for f in aircraft_families(uid(name), {})])
+        fly(name, "B73X")
+        fly(name, "B738")
+        with app.app_context():
+            families = {f["name"]: f for f in aircraft_families(uid(name), {})}
+        self.assertEqual([n for n, f in families.items() if not f["counted"]], ["Boeing 737"])
+        self.assertEqual(families["Boeing 737"]["flights"], 1)
+        client = login(name)
+        self.assertEqual(client.get(f"/u/{name}/aircraft").status_code, 200)
+        data = client.get("/getLeaderboardUsers/aircraft").get_json()["leaderboard_data"]
+        self.assertIn({"username": name, "models": 1, "families": 1}, data)
 
     def test_manufacturers_by_use(self):
         with app.app_context():
