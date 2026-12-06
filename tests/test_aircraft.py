@@ -81,7 +81,10 @@ class AircraftTypes(unittest.TestCase):
         client = login(name)
         self.assertEqual(client.get(f"/u/{name}/aircraft").status_code, 200)
         data = client.get("/getLeaderboardUsers/aircraft").get_json()["leaderboard_data"]
-        self.assertIn({"username": name, "models": 1, "families": 1}, data)
+        mine = next(u for u in data if u["username"] == name)
+        self.assertEqual((mine["models"], mine["families"]), (1, 1))
+        self.assertEqual({k: f["name"] for k, f in mine["favourites"].items()},
+                         {"models": "Boeing 737-800", "families": "Boeing 737 NG"})
 
     def test_manufacturers_by_use(self):
         with app.app_context():
