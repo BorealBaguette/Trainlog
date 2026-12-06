@@ -11070,13 +11070,14 @@ def _export_trips_csv_text(username, requested_trip_ids=None, *, full_export):
     trips = [adapt_pg_trip_row(row._mapping, username) for row in rows]
 
     tripIds = [trip["uid"] for trip in trips]
-    paths = {}
+    paths, timelines = {}, {}
     if tripIds:
         with pg_session() as pg:
             for path in pg.execute(
                 get_user_lines_query(), {"ids": [int(i) for i in tripIds]}
             ).fetchall():
                 paths[path["trip_id"]] = path["path"]
+            timelines = flight_timeline.export_timelines(pg, tripIds)
 
     gps = {}
     if full_export and tripIds:
@@ -11100,7 +11101,7 @@ def _export_trips_csv_text(username, requested_trip_ids=None, *, full_export):
         else []
     )
     gps_columns = ["altitude", "timestamps", "raw_path"] if full_export else []
-    cw.writerow(columns + ["path"] + gps_columns)
+    cw.writerow(columns + ["path", "flight_timeline"] + gps_columns)
     processedRows = []
     for trip in trips:
         rowP = [
@@ -11113,6 +11114,7 @@ def _export_trips_csv_text(username, requested_trip_ids=None, *, full_export):
             else ""
         )
         rowP.append(encoded)
+        rowP.append(timelines.get(trip["uid"], ""))
         if full_export:
             g = gps.get(trip["uid"])
             rowP += [
@@ -11589,6 +11591,13 @@ def importAll(username):
     if dataDict.get("waypoints") is not None:
         dataDict["waypoints"] = json.loads(dataDict["waypoints"])
 
+    timeline = None
+    if dataDict.get("flight_timeline"):
+        try:
+            timeline = flight_timeline.parse_csv_timeline(dataDict["flight_timeline"])
+        except (ValueError, TypeError) as e:
+            return jsonify({"error": f"flight_timeline: {e}"}), 422
+
     # Legacy export compatibility: operator commas were encoded as "&&".
     if dataDict.get("operator") is not None:
         dataDict["operator"] = dataDict["operator"].replace("&&", ",")
@@ -11684,10 +11693,20 @@ def importAll(username):
         path=path,
         departure_delay=sanitize_param(dataDict.get("departure_delay")),
         arrival_delay=sanitize_param(dataDict.get("arrival_delay")),
+        altitude=dataDict.get("altitude"),
+        timestamps=dataDict.get("timestamps"),
+        raw_path=[
+            {"lat": lat, "lng": lng} for lat, lng in polyline.decode(dataDict["raw_path"])
+        ]
+        if dataDict.get("raw_path")
+        else None,
     )
 
     try:
-        create_trip(trip)
+        with pg_session() as pg:
+            create_trip(trip, pg_session=pg)
+            if timeline:
+                flight_timeline.save_csv_timeline(pg, trip.trip_id, timeline)
     except Exception as e:
         # Return an appropriate error response
         logger.exception(e)

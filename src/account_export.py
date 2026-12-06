@@ -256,6 +256,8 @@ def build_account_data_csvs(user: User) -> dict[str, str]:
                 "discord_avatar": user.discord_avatar,
                 "share_price": user.share_price,
                 "share_carbon": user.share_carbon,
+                "late_departure_minutes": user.late_departure_minutes,
+                "early_arrival_minutes": user.early_arrival_minutes,
                 "has_gps_token": bool(user.gps_token),
                 "has_mcp_token": bool(user.mcp_token),
             }

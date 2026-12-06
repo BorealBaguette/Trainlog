@@ -724,6 +724,57 @@ def timelines(pg, trip_ids):
     return out
 
 
+_CSV_TEXT = {"flight": 12, "dep_terminal": 10, "arr_terminal": 10, "dep_gate": 10,
+             "arr_gate": 10, "fr24_id": 20, "diverted_to": 4}
+_CSV_TIMES = ("actual_out", "actual_off", "actual_on", "actual_in")
+
+
+def export_timelines(pg, trip_ids):
+    """{trip_id: JSON text} of the trips' timelines, for the trips CSV (times naive UTC)."""
+    rows = pg.execute(
+        f"""
+        SELECT trip_id, schedule_source, codeshares, {', '.join(_CSV_TEXT)}, {', '.join(_CSV_TIMES)}
+        FROM flight_timelines WHERE trip_id = ANY(CAST(:ids AS integer[]))
+        """,
+        {"ids": [int(t) for t in trip_ids]},
+    ).fetchall()
+    out = {}
+    for r in rows:
+        d = dict(r._mapping)
+        trip_id = d.pop("trip_id")
+        for k in _CSV_TIMES:
+            d[k] = d[k] and d[k].isoformat(timespec="seconds")
+        out[trip_id] = json.dumps({k: v for k, v in d.items() if v not in (None, [])})
+    return out
+
+
+def parse_csv_timeline(text):
+    """A timeline from the trips CSV (export_timelines), checked, ready for
+    save_csv_timeline. Raises ValueError when it is not one."""
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("flight_timeline is not an object")
+    values = {k: (data.get(k) or None) and str(data[k])[:size] for k, size in _CSV_TEXT.items()}
+    for k in _CSV_TIMES:
+        values[k] = data.get(k) and datetime.fromisoformat(data[k])
+    source = data.get("schedule_source")
+    values["schedule_source"] = source if source in ("oag", "user", "fr24") else "user"
+    values["codeshares"] = json.dumps([str(c)[:12] for c in data.get("codeshares") or []][:30])
+    return values
+
+
+def save_csv_timeline(pg, trip_id, values):
+    pg.execute(
+        f"""
+        INSERT INTO flight_timelines (trip_id, schedule_source, codeshares, {', '.join(_CSV_TEXT)},
+                                      {', '.join(_CSV_TIMES)})
+        VALUES (:trip_id, :schedule_source, CAST(:codeshares AS jsonb),
+                {', '.join(':' + k for k in (*_CSV_TEXT, *_CSV_TIMES))})
+        """,
+        {"trip_id": trip_id, **values},
+    )
+
+
 def _local_to_utc(pg, trip_id, times):
     """The user's local times ('HH:MM', at the departure airport for out/off, the arrival
     airport for on/in) as naive UTC datetimes, on the day nearest the trip's own departure
