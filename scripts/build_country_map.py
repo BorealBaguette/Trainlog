@@ -6,9 +6,10 @@ Their borders run 12 nautical miles out to sea, so they are cut along the coast.
 Source of the coast: Natural Earth's land (public domain):
 
     https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip
+    https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip (for the tiny countries)
 
-Usage:
-    python -m scripts.build_country_map ne_50m_land.zip
+Usage, followed by scripts.build_rail_map:
+    python -m scripts.build_country_map ne_50m_land.zip ne_10m_land.zip
 
 Outputs:
 
@@ -36,6 +37,11 @@ WIDTH = 1000
 SIMPLIFY = 0.35
 MIN_ISLAND = 0.5
 MIN_COUNTRY = 6
+# Drawn to fit the simplified coast and railway around it: on the sea, with the line through it
+HAND_DRAWN = {
+    "MC": [(7.412, 43.7312), (7.43, 43.7365), (7.448, 43.743), (7.439, 43.7545),
+           (7.425, 43.7485), (7.411, 43.7415), (7.407, 43.735)],
+}
 
 
 def polygons(geom):
@@ -54,22 +60,57 @@ def ring_path(ring):
     return out + " ".join(steps) + "z"
 
 
-def rounded(coords):
-    return [[round(x, 2), round(y, 2)] for x, y in coords]
+def rounded(coords, digits):
+    return [[round(x, digits), round(y, digits)] for x, y in coords]
 
 
-def write_geojson(codes, shapes):
+def fit_in(code, shapes, borders, land):
+    """Draw a tiny country with a few straight edges, as simplified for its size as the others are
+    for theirs, and adjust those it borders on land so that they meet exactly."""
+    true = shapely.intersection(borders[code], land)
+    if true.is_empty:
+        return
+    west, south, east, north = true.bounds
+    shape = shapely.make_valid(shapely.simplify(true, max(east - west, north - south) / 14))
+    # At the precision it is saved in, so that the hole it leaves in the others is the same
+    shape = shapely.Polygon(HAND_DRAWN[code]) if code in HAND_DRAWN else shapely.set_precision(shape, 1e-4)
+    # Not of its islets: one may nearly touch a country that is across a strait
+    main = max(p.area for p in polygons(true))
+    beside = shapely.union_all([p for p in polygons(true) if p.area > main / 20]).buffer(0.0005)
+    hosts = [c for c in shapes if c != code and shapes[c].distance(shape) < 0.05
+             and shapely.intersection(borders[c], land).intersects(beside)]
+    if hosts:
+        # What the country leaves around it, and on the coast the land that joins it to the others
+        left = shapely.difference(shapely.intersection(shapes[code], land), shape)
+        around = shapely.union_all([shapes[c] for c in hosts])
+        outside = shapely.difference(shape, shapely.union(around, shapes[code].intersection(land)))
+        if code not in HAND_DRAWN and outside.area > shape.area / 20:
+            joined = shapely.union(shape, around.intersection(shape.buffer(0.03))).convex_hull
+            left = shapely.union(left, shapely.difference(joined, shapely.union(around, shape)))
+        for part in polygons(left):
+            host = min(hosts, key=lambda c: (round(shapes[c].distance(part), 4), -shapes[c].buffer(1e-4).intersection(part).area))
+            shapes[host] = shapely.union(shapes[host], part.buffer(1e-5, join_style="mitre"))
+        for host in hosts:
+            shapes[host] = shapely.difference(shapes[host], shape)
+    shapes[code] = shape
+
+
+def write_geojson(codes, coast, tiny, borders, detailed_land):
+    simplified = shapely.coverage_simplify([shapely.MultiPolygon(polygons(s)) for s in coast], 0.05)
+    shapes = dict(zip(codes, simplified))
+    for code in tiny:
+        fit_in(code, shapes, borders, detailed_land)
     features = []
-    shapes = shapely.coverage_simplify([shapely.MultiPolygon(polygons(s)) for s in shapes], 0.05)
-    for cc, shape in zip(codes, shapes):
+    for cc, shape in shapes.items():
         parts = polygons(shape)
         largest = max(parts, key=lambda p: p.area)
-        # Islands under about 10 km² only weigh the file down, unless they are all there is
-        parts = [p for p in parts if p.area > 0.001] or [largest]
-        rings = [[rounded(ring.coords) for ring in (p.exterior, *p.interiors)] for p in parts]
+        # Islands under about 10 km² only weigh the file down, unless the country is made of them
+        if cc not in tiny:
+            parts = [p for p in parts if p.area > 0.001] or [largest]
+        rings = [[rounded(ring.coords, 4) for ring in (p.exterior, *p.interiors)] for p in parts]
         features.append({
             "type": "Feature",
-            "properties": {"cc": cc, "bbox": [round(v, 2) for v in largest.bounds]},
+            "properties": {"cc": cc, "bbox": [round(v, 3) for v in largest.bounds]},
             "geometry": {"type": "MultiPolygon", "coordinates": rings},
         })
     with open(OUT_GEOJSON, "w", encoding="utf-8") as f:
@@ -94,8 +135,9 @@ def write_squares(land):
         json.dump({"land": "".join(path)}, f)
 
 
-def main(land_file):
+def main(land_file, detailed_land_file):
     countries = gpd.read_file(BORDERS)[["countryCode", "geometry"]].dissolve("countryCode")
+    borders = dict(zip(countries.index, shapely.make_valid(countries.geometry.values)))
     # Enough detail for the map, and far fewer points to project and cut
     countries.geometry = shapely.make_valid(shapely.coverage_simplify(countries.geometry.values, 0.02))
     land = shapely.union_all(shapely.make_valid(gpd.read_file(land_file).to_crs(4326).geometry.values))
@@ -127,7 +169,8 @@ def main(land_file):
                 ring_path(r) for p in parts for r in (p.exterior, *p.interiors) if shapely.Polygon(r).area >= 0.2
             )
 
-    write_geojson(countries.index, coast)
+    detailed_land = shapely.union_all(shapely.make_valid(gpd.read_file(detailed_land_file).geometry.values))
+    write_geojson(countries.index, coast, dots, borders, detailed_land)
     result = {
         "width": WIDTH,
         "height": round(bounds.maxy.max()),
@@ -141,4 +184,4 @@ def main(land_file):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

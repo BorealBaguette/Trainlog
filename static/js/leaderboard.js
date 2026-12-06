@@ -103,7 +103,7 @@ function initLeaderboard(cfg) {
 
     const flags = (codes, open) => codes.slice(0, open ? codes.length : LB_FLAGS).map(cc => getTooltipNew(cc)).join('');
 
-    // The boards whose rows open on a map: countries for everyone, squares for those who share them
+    // The boards whose rows open on a map: countries for everyone, squares for those the viewer may see
     const hasMap = entry => Boolean(entry.countries_visited)
         || (cfg.type === 'world_squares' && Boolean(map) && data.squares_shared.includes(entry.username));
 
@@ -404,13 +404,18 @@ function initCoverageLeaderboard(cfg) {
     const grid = $id('lbCountries'), detail = $id('lbDetail'), search = $id('lbSearch'), views = $id('lbView'), back = $id('lbBack');
     const nothingSelected = detail.innerHTML;
     const parentOf = cc => cc.split('-')[0];
-    const bar = percent => `<div class="lb-bar"><span style="width:${Math.min(100, percent)}%"></span></div>`;
+    const bar = percent => `<div class="lb-bar${percent >= 100 ? ' lb-complete' : ''}"><span style="width:${Math.min(100, percent)}%"></span></div>`;
     const NAMES = 5;
-    // `scope` is the country whose regions are shown, '' for the countries themselves
+    // `scope` is the country shown on its own, with its regions if it has some, '' for the world
     let data, map, view = 'leaders', selected = null, scope = '';
     const places = new Map();
-    const inScope = () => [...places.values()].filter(c => c.parent === scope);
-    const setState = (cc, state) => map?.setFeatureState({ source: cc.includes('-') ? 'regions' : 'countries', id: cc }, state);
+    const inScope = () => {
+        const inside = [...places.values()].filter(c => c.parent === scope);
+        return inside.length || !scope ? inside : [places.get(scope)];
+    };
+    // A country without regions is also the only shape of its own map
+    const setState = (cc, state) => (cc.includes('-') ? ['regions'] : ['countries', 'regions'])
+        .forEach(source => map?.setFeatureState({ source, id: cc }, state));
 
     // Everything shown of a country, worked out once
     function describe({ cc, data: groups }, regionCount) {
@@ -488,7 +493,7 @@ function initCoverageLeaderboard(cfg) {
                     <div class="lb-facts">
                         <span><i class="bi bi-people" aria-hidden="true"></i> ${lbNumber(c.people)}</span>
                         ${c.myIndex >= 0 ? `<span>${lbRank(c.myIndex + 1)} <b>${c.mine}%</b></span>` : ''}
-                        ${c.regionCount ? `<a class="lb-regions" data-scope="${cc}" href="${scopeUrl(cc)}"><i class="bi bi-map" aria-hidden="true"></i> ${c.regionCount} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>` : ''}
+                        ${!c.parent && cc !== scope ? `<a class="lb-regions" data-scope="${cc}" href="${scopeUrl(cc)}"><i class="bi bi-map" aria-hidden="true"></i> ${c.regionCount || ''} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>` : ''}
                     </div>
                 </div>
             </header>
@@ -512,8 +517,10 @@ function initCoverageLeaderboard(cfg) {
             ? `<i class="bi bi-arrow-left" aria-hidden="true"></i>${country ? `${country.flag} ${country.name}` : sanitize(scope)}` : '';
         renderList();
         map?.showScope();
+        const shown = inScope();
+        if (scope && shown.length === 1) select(shown[0].cc);
     }
-    const inUse = cc => [...places.values()].some(c => c.parent && c.parent === cc);
+    const inUse = cc => Boolean(cc) && [...places.values()].some(c => c.parent === cc || (c.cc === cc && !c.parent));
     const scopeInUrl = () => (new URLSearchParams(window.location.search).get('country') || '').toUpperCase();
 
     function goToScope(cc) {
@@ -534,7 +541,9 @@ function initCoverageLeaderboard(cfg) {
         const boxes = Object.fromEntries(shapes.features.map(f => [f.properties.cc, f.properties.bbox]));
         const percent = ['coalesce', ['feature-state', 'percent'], 0];
         const ramp = dark ? ['#29486a', '#3f78ad', '#86c1f3'] : ['#dcebf9', '#8fc1ea', '#2f86cf'];
-        const fill = ['case', ['>', percent, 0],
+        // Its own colour, as the last shade of blue looks the same at 99%
+        const complete = dark ? '#3cc48a' : '#1f9d6b';
+        const fill = ['case', ['>=', percent, 100], complete, ['>', percent, 0],
             ['interpolate', ['linear'], percent, 0, ramp[0], 50, ramp[1], 100, ramp[2]],
             dark ? '#1f3347' : '#e1e5ea'];
         const outline = ['case', ['boolean', ['feature-state', 'selected'], false], '#f08c00', line];
@@ -547,6 +556,8 @@ function initCoverageLeaderboard(cfg) {
             'line-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.2, 4, 0.4, 7, 1],
             'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 2, 0.4, 5, 1, 8, 3, 11, 9],
         };
+        // The closer look has finer lines, and goes as close as a city state needs
+        const ownRail = { ...rail, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 8, 2.5, 12, 3.5] };
         const noShapes = { type: 'FeatureCollection', features: [] };
         $id('lbCoverMap').parentElement.style.setProperty('--ramp', ramp.join(','));
 
@@ -573,23 +584,24 @@ function initCoverageLeaderboard(cfg) {
                     { id: 'fill', type: 'fill', source: 'countries', paint: { 'fill-color': fill } },
                     { id: 'region-fill', type: 'fill', source: 'regions', filter: ['!', ['has', 'rail']], paint: { 'fill-color': fill } },
                     { id: 'rail', type: 'line', source: 'rail', layout: round, paint: rail },
-                    { id: 'region-rail', type: 'line', source: 'regions', filter: ['has', 'rail'], layout: round, paint: rail },
+                    { id: 'region-rail', type: 'line', source: 'regions', filter: ['has', 'rail'], layout: round, paint: ownRail },
                     { id: 'border', type: 'line', source: 'countries', paint: border },
                     { id: 'region-border', type: 'line', source: 'regions', filter: ['!', ['has', 'rail']], paint: border },
                 ],
             },
             bounds, fitBoundsOptions: { padding: 20, maxZoom: 5 },
-            maxZoom: 11, renderWorldCopies: false, dragRotate: false, pitchWithRotate: false,
+            maxZoom: 12, renderWorldCopies: false, dragRotate: false, pitchWithRotate: false,
             attributionControl: { compact: true },
         });
         gl.touchZoomRotate.disableRotation();
         gl.addControl(new maplibregl.NavigationControl({ showCompass: false }));
-        gl.flyToPlace = cc => boxes[cc] && gl.fitBounds(boxes[cc], { padding: 50, maxZoom: 10 });
+        gl.flyToPlace = cc => boxes[cc] && gl.fitBounds(boxes[cc], { padding: 50, maxZoom: scope ? 16 : 11.5 });
 
         // A country's regions are shown on their own, without the rest of the world
         gl.showScope = () => {
             ['fill', 'border', 'rail'].forEach(id => gl.setLayoutProperty(id, 'visibility', scope ? 'none' : 'visible'));
             gl.setPaintProperty('sea', 'background-color', scope ? line : sea);
+            gl.setMaxZoom(scope ? 17 : 12);
             gl.getSource('regions').setData(noShapes);
             if (!scope) {
                 gl.fitBounds(bounds, { padding: 20, maxZoom: 5 });
@@ -601,7 +613,7 @@ function initCoverageLeaderboard(cfg) {
                 if (scope !== asked) return;
                 regions.features.forEach(f => { if (f.properties.cc) boxes[f.properties.cc] = f.properties.bbox; });
                 gl.getSource('regions').setData(regions);
-            });
+            }).fail(() => { if (scope === asked) goToScope(''); });
         };
 
         const at = e => gl.queryRenderedFeatures(e.point, { layers: [scope ? 'region-fill' : 'fill'] })

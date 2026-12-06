@@ -2,9 +2,11 @@
 
 import json
 import unittest
+from datetime import datetime
 
 from src.pg import pg_session
-from tests.harness import login, make_trip, make_user
+from src.users import Friendship, authDb
+from tests.harness import app, login, make_trip, make_user, uid
 
 
 def travel(username, trip_type, countries):
@@ -42,6 +44,20 @@ class Squares(unittest.TestCase):
         for name in hidden:
             self.assertNotIn(name, shared)
             self.assertEqual(client.get(f"/leaderboard/squares/{name}").status_code, 404)
+
+    def test_own_and_friends(self):
+        name, friend, pending = (make_user(leaderboard=True) for _ in range(3))
+        make_trip(name)
+        with app.app_context():
+            authDb.session.add(Friendship(user_id=uid(name), friend_id=uid(friend), accepted=datetime.now()))
+            authDb.session.add(Friendship(user_id=uid(pending), friend_id=uid(name)))
+            authDb.session.commit()
+        for viewer, status in ((name, 200), (friend, 200), (pending, 404), (make_user(), 404)):
+            client = login(viewer)
+            self.assertEqual(client.get(f"/leaderboard/squares/{name}").status_code, status)
+            shared = client.get("/getLeaderboardUsers/world_squares").get_json()["squares_shared"]
+            self.assertEqual(name in shared, status == 200)
+        self.assertEqual(app.test_client().get(f"/leaderboard/squares/{name}").status_code, 404)
 
     def test_only_public_trips_are_shown(self):
         name = make_user(leaderboard=True, share_level=2)

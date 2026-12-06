@@ -4,12 +4,16 @@ its percentages are computed on (country_percent/countries/processed):
 
 static/data/rail-simple.json: all the networks, very simplified.
 
-static/data/regions/<country>.json, for each country split into regions: the regions, with
-their `cc` and the `bbox` of their largest part, and the country's network in more detail, with
-`rail`. The networks have no borders, so the regions are put together from Natural Earth's
+static/data/regions/<country>.json, for a closer look at each: its regions, or itself if it isn't
+split into some, with their `cc` and the `bbox` of their largest part, and its network in more
+detail, with `rail`. The networks have no borders, so the regions are put together from Natural Earth's
 provinces (public domain), each going to the region with the most track in it:
 
     https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_1_states_provinces.zip
+
+The countries without regions are cut along its coast:
+
+    https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip
 
 Those it draws wrong come from OpenStreetMap instead (ODbL), as the answer of
 https://overpass-api.de/api/interpreter to:
@@ -23,7 +27,7 @@ static/data/countries-simple.json, from scripts.build_country_map, to run first:
 the tracks that its simplified coasts leave in the sea.
 
 Usage, with country codes at the end to only redo their own files:
-    python -m scripts.build_rail_map ne_10m_admin_1_states_provinces.zip overpass.json [FR ...]
+    python -m scripts.build_rail_map ne_10m_admin_1_states_provinces.zip ne_10m_land.zip overpass.json [FR ...]
 """
 import json
 import sys
@@ -39,6 +43,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 NETWORKS = "country_percent/countries/processed/"
+BORDERS = "static/data/countries-filtered.geojson"
 COUNTRIES = "static/data/countries-simple.json"
 OUT_RAIL = "static/data/rail-simple.json"
 OUT_REGIONS = "static/data/regions"
@@ -50,6 +55,8 @@ MIN_LOOP = 80
 MIN_SPUR = 12
 # Isolated bits of network shorter than this, in degrees of latitude, are left out
 MIN_NETWORK = 0.3
+# Countries with less track than this, in degrees, show none in the overview
+MIN_TRACK = 0.04
 # How far from land, in degrees, a track may run and still have land put under it
 COAST = 0.03
 # Their regions are the railway's and cover the whole country, provinces without track included
@@ -168,7 +175,8 @@ def track(outlines):
     side touches, and thinned back to the middle. Returns the lines and the size of a pixel."""
     points = np.concatenate([ring for rings in outlines.values() for ring in rings])
     (west, south), (east, north) = points.min(axis=0), points.max(axis=0)
-    size = min(max((east - west) / 3000, (north - south) / 3000, 0.0015), 0.01)
+    extent = max(east - west, north - south)
+    size = min(max(extent / 3000, min(0.0015, extent / 60)), 0.01)
     scale = np.array([np.cos(np.radians((south + north) / 2)), -1]) / size
     margin = 4 * FATTEN
     origin = np.array([west, north])
@@ -181,7 +189,11 @@ def track(outlines):
     draw = ImageDraw.Draw(picture)
     for rings in outlines.values():
         for ring in rings:
-            draw.line([tuple(p) for p in to_pixels(ring)], fill=1)
+            corners = [tuple(p) for p in to_pixels(ring)]
+            draw.line(corners, fill=1)
+            if extent < 0.1:
+                # The pixels are finer than the ribbon, whose two sides would make a loop
+                draw.polygon(corners, fill=1)
     reach = np.hypot(*np.mgrid[-FATTEN:FATTEN + 1, -FATTEN:FATTEN + 1]) <= FATTEN + 0.3
     fat = ndimage.binary_dilation(np.array(picture), reach)
     holes, _ = ndimage.label(~fat)
@@ -235,7 +247,7 @@ def fit(lines, shapes, others, size):
 
 
 def rail_features(lines):
-    coordinates = [rounded(line.coords) for line in lines]
+    coordinates = [rounded(line.coords, 4) for line in lines]
     return [{"type": "Feature", "properties": {"rail": True},
              "geometry": {"type": "MultiLineString", "coordinates": coordinates[i:i + 500]}}
             for i in range(0, len(coordinates), 500)]
@@ -309,22 +321,22 @@ def simplified(shapes, tolerance):
     return list(shapely.coverage_simplify([shapely.MultiPolygon(polygons(s)) for s in shapes], tolerance))
 
 
-def place_feature(code, shape, smallest):
+def place_feature(code, shape, smallest, digits):
     parts = polygons(shape)
     largest = max(parts, key=lambda p: p.area)
     return {
         "type": "Feature",
-        "properties": {"cc": code, "bbox": [round(v, 2) for v in largest.bounds]},
+        "properties": {"cc": code, "bbox": [round(v, 3) for v in largest.bounds]},
         "geometry": {"type": "MultiPolygon", "coordinates": [
-            [rounded(ring.coords) for ring in (p.exterior, *p.interiors)]
+            [rounded(ring.coords, digits) for ring in (p.exterior, *p.interiors)]
             for p in parts if p.area > smallest or p is largest]},
     }
 
 
 # ── Files ────────────────────────────────────────────────────────────────────
 
-def rounded(coords):
-    return [[round(x, 3), round(y, 3)] for x, y in coords]
+def rounded(coords, digits):
+    return [[round(x, digits), round(y, digits)] for x, y in coords]
 
 
 def write(path, features):
@@ -334,27 +346,32 @@ def write(path, features):
 
 
 def build_country(job):
-    """(country, lines and shape for the overview), and the country's own file if it has regions."""
-    country, codes, shape, neighbours, provinces, known = job
+    """(country, lines and shape for the overview). Writes the country's own file."""
+    country, codes, shape, neighbours, provinces, known, true_shape = job
     outlines = {code: read_outlines(code) for code in codes}
     lines, size = track(outlines)
     if not lines:
         return country, [], shape
-    if provinces is not None:
+    if provinces is None:
+        regions = {country: true_shape}
+    else:
         stations = {code: np.concatenate(rings)[::20] for code, rings in outlines.items()}
         if "KR-29" in stations:
             # Too small in Natural Earth, and not in OpenStreetMap: the outline of its tracks
             known["KR-29"] = shapely.MultiPoint(stations["KR-29"]).convex_hull.buffer(0.015)
         regions = regions_of(country, provinces, stations, known)
-        own, shapes = fit(lines, simplified(regions.values(), size), shapely.Polygon(), size)
-        write(f"{OUT_REGIONS}/{country}.json",
-              [place_feature(code, s, 30 * size ** 2) for code, s in zip(regions, shapes)] + rail_features(own))
-    coarse = [shapely.simplify(line, 0.005) for line in lines]
-    coarse, (shape,) = fit(coarse, [shape], neighbours, max(size, 0.004))
+    own, shapes = fit(lines, simplified(regions.values(), size), shapely.Polygon(), size)
+    write(f"{OUT_REGIONS}/{country}.json",
+          [place_feature(code, s, 30 * size ** 2, 4) for code, s in zip(regions, shapes)] + rail_features(own))
+    tolerance = min(0.005, size * 3)
+    coarse = [shapely.simplify(line, tolerance) for line in lines]
+    if sum(line.length for line in coarse) < MIN_TRACK:
+        return country, [], shape
+    coarse, (shape,) = fit(coarse, [shape], neighbours, max(size, tolerance))
     return country, coarse, shape
 
 
-def main(provinces_file, osm_file, *only):
+def main(provinces_file, land_file, osm_file, *only):
     provinces = gpd.read_file(provinces_file)[["iso_a2", "iso_3166_2", "region", "geometry"]]
     provinces.geometry = shapely.make_valid(provinces.geometry.values)
     countries = gpd.read_file(COUNTRIES).set_index("cc").geometry
@@ -362,6 +379,9 @@ def main(provinces_file, osm_file, *only):
     countries[:] = shapely.make_valid(countries.values)
     known = osm_borders(osm_file)
     known["CN-HK"] = shapely.union_all(provinces.geometry[provinces.iso_a2 == "HK"].values)
+
+    borders = gpd.read_file(BORDERS).dissolve("countryCode").geometry
+    land = shapely.union_all(shapely.make_valid(gpd.read_file(land_file).geometry.values))
 
     networks = defaultdict(list)
     for path in sorted(glob(NETWORKS + "*.geojson")):
@@ -372,11 +392,13 @@ def main(provinces_file, osm_file, *only):
             continue
         shape = countries[country]
         near = countries[countries.intersects(shapely.box(*shape.bounds).buffer(0.1)) & (countries.index != country)]
-        own = None
-        if any("-" in code for code in codes):
+        own = true_shape = None
+        if codes == [country]:
+            true_shape = shapely.intersection(shapely.make_valid(borders[country]), land)
+        else:
             own = provinces[provinces.iso_a2.isin([country, "HK"] if country == "CN" else [country])]
         jobs.append((country, codes, shape, shapely.union_all(near.values), own,
-                     {code: border for code, border in known.items() if code in codes}))
+                     {code: border for code, border in known.items() if code in codes}, true_shape))
 
     Path(OUT_REGIONS).mkdir(exist_ok=True)
     # The longest first
@@ -388,7 +410,7 @@ def main(provinces_file, osm_file, *only):
             countries[country] = shape
     if not only:
         write(OUT_RAIL, rail_features(lines))
-        write(COUNTRIES, [place_feature(code, shape, 0) for code, shape in countries.items()])
+        write(COUNTRIES, [place_feature(code, shape, 0, 4) for code, shape in countries.items()])
 
 
 if __name__ == "__main__":

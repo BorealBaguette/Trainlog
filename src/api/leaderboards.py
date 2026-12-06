@@ -7,7 +7,8 @@ from src.api.aircraft import aircraft_leaderboard
 from src.pg import pg_session
 from src.sql import leaderboards as lb_sql
 from src.trip_types import TRIP_TYPES
-from src.users import User
+from src.users import Friendship, User
+from src.utils import get_user_id, getUser
 from src.visited_squares import flown_percents, stored_squares
 
 logger = logging.getLogger(__name__)
@@ -18,15 +19,29 @@ leaderboards_blueprint = Blueprint("leaderboards", __name__)
 
 @leaderboards_blueprint.route("/leaderboard/squares/<username>")
 def leaderboard_squares(username):
-    """Where someone on the world squares leaderboard has been, if they share it."""
-    user = User.query.filter_by(username=username).first()
-    if user is None or not user.shares_squares():
+    """Where someone on the world squares leaderboard has been, if the viewer may see it."""
+    user = User.query.filter_by(username=username, leaderboard=True).first()
+    if user is None or not _squares_visible([user]):
         abort(404)
     return jsonify(stored_squares(user.uid, user.username))
 
 
+def _squares_visible(users):
+    """Those whose squares the viewer may see: their own, their friends', who see these trips
+    anyway, and those of whoever shares them."""
+    viewer = get_user_id(getUser())
+    close = {viewer}
+    if viewer is not None:
+        for f in Friendship.query.filter(
+            (Friendship.user_id == viewer) | (Friendship.friend_id == viewer),
+            Friendship.accepted.isnot(None),
+        ):
+            close |= {f.user_id, f.friend_id}
+    return [user for user in users if user.uid in close or user.shares_squares()]
+
+
 def _shared_squares(users):
-    sharing = [user for user in users if user.shares_squares()]
+    sharing = _squares_visible(users)
     return {"squares_shared": [user.username for user in sharing], "flown": flown_percents(sharing)}
 
 
