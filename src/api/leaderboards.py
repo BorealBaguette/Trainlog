@@ -1,6 +1,5 @@
 import logging
 import json
-from collections import Counter
 from src.api.aircraft import aircraft_leaderboard
 from src.pg import pg_session
 from src.sql import leaderboards as lb_sql
@@ -109,6 +108,10 @@ def _getLeaderboardUsers(type, User):
             "country_count": 0,
             "countries_visited": {}
         } for user in leaderboard_users}
+        # Per user, per country: [km on the ground, km flown]. Flights split their
+        # distance between the departure and arrival countries, so they are kept
+        # apart and only used to break ties.
+        country_km = {uid: {} for uid in user_dict}
         
         # Update the users with data from the trips table
         with pg_session() as pg:
@@ -121,30 +124,25 @@ def _getLeaderboardUsers(type, User):
                 user_id = row[0]
                 countries = row[1]
                
-                if user_id in user_dict:
+                if user_id in user_dict and countries:
                     trip_countries = json.loads(countries) if isinstance(countries, str) else countries
+                    slot = 1 if row[2] in ("air", "helicopter") else 0
                     
                     # Process countries data - handle both formats
-                    normalized_countries = {}
                     for country_code, value in trip_countries.items():
-                        if isinstance(value, dict):
-                            total_trips = sum(value.values())
-                            normalized_countries[country_code] = total_trips
-                        else:
-                            normalized_countries[country_code] = value
-                    
-                    user_dict[user_id]["countries_visited"] = dict(
-                        Counter(user_dict[user_id]["countries_visited"])
-                        + Counter(normalized_countries)
-                    )
-                    user_dict[user_id]["countries_visited"].pop("UN", None)
+                        if country_code == "UN":
+                            continue
+                        km = sum(value.values()) if isinstance(value, dict) else value
+                        totals = country_km[user_id].setdefault(country_code, [0, 0])
+                        totals[slot] += km or 0
         
-        for user in user_dict.values():
+        for user_id, user in user_dict.items():
             user["countries_visited"] = [
                 country
-                for country, trips in sorted(
-                    user["countries_visited"].items(), key=lambda x: x[1], reverse=True
+                for country, km in sorted(
+                    country_km[user_id].items(), key=lambda x: x[1], reverse=True
                 )
+                if sum(km) > 0
             ]
             user["country_count"] = len(user["countries_visited"])
         
