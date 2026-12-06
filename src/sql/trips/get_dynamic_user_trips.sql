@@ -188,6 +188,8 @@ FilteredTrips AS (
     LEFT JOIN airliners ON sub.material_type = airliners.iata
     LEFT JOIN trip_tags ON sub.uid = trip_tags.trip_id
     LEFT JOIN flight_timelines ftl ON ftl.trip_id = sub.uid AND ftl.actual_on > ftl.actual_off
+    {%- if not all_trips %}
+    -- all_trips (the MCP list) reads past and future in one listing.
     WHERE
         (CASE
             WHEN NOT sub.is_project
@@ -201,4 +203,5 @@ FilteredTrips AS (
             AND sub.utc_filtered_start_datetime IS NOT NULL
             AND NOW() <= sub.utc_filtered_start_datetime
         )
+    {%- endif %}
 )
