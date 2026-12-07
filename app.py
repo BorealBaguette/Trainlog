@@ -357,7 +357,7 @@ from src.trip_announcer import (
     retract_announcement,
     start_trip_announcer,
 )
-from src.photon import photonInstances, photonRequest, photonRequestSingle
+from src.photon import country_at, photonInstances, photonRequest, photonRequestSingle
 from src.quai import QUAI_MODES, search_stations, stations_at, stops_by_direction
 from src.routing import forward_routing_core, router_health
 from src.gpx_import import (
@@ -8204,9 +8204,9 @@ def placeAutocomplete():
 
         # Only proceed if we have a city
         if city:
-            country_code = address.get("country_code")
-            if country_code:
-                country_code = country_code.upper()
+            country_code = country_at(
+                float(lat), float(lon), (address.get("country_code") or "").upper()
+            )
 
             # Build a short name: "123 Some Street, City"
             parts = []
@@ -8229,7 +8229,7 @@ def placeAutocomplete():
             feature = {
                 "type": "Feature",
                 "geometry": {"type": "Point", "coordinates": [float(lon), float(lat)]},
-                "properties": {"name": name, "countrycode": country_code or ""},
+                "properties": {"name": name, "countrycode": country_code},
             }
             features.append(feature)
 
@@ -8332,12 +8332,6 @@ def station_autocomplete(params):
     homonymy_filter = {}
     for index, result in enumerate(responseJson["features"]):
         props = result["properties"]
-        # Special country handling
-        special_countries = ["CN", "FI", "ES"]
-        if props.get("countrycode") in special_countries:
-            lon, lat = result["geometry"]["coordinates"]
-            manual_country = getCountryFromCoordinates(lat, lon)
-            props["countrycode"] = manual_country["countryCode"]
         country_code = props.get("countrycode", "unknown")
         # Add city name if not similar to name
         city = props.get("city")
