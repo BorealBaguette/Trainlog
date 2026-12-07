@@ -143,8 +143,10 @@ def main(land_file, detailed_land_file):
     land = shapely.union_all(shapely.make_valid(gpd.read_file(land_file).to_crs(4326).geometry.values))
     write_squares(land)
     coast = shapely.intersection(countries.geometry.values, land)
-    missing = shapely.is_empty(coast)
-    coast[missing] = countries.geometry.values[missing]
+    detailed_land = shapely.union_all(shapely.make_valid(gpd.read_file(detailed_land_file).geometry.values))
+    for finer in (shapely.intersection(countries.geometry.values, detailed_land), countries.geometry.values):
+        missing = shapely.is_empty(coast)
+        coast[missing] = finer[missing]
 
     shapes = gpd.GeoSeries(coast, index=countries.index, crs=4326).to_crs(EQUAL_EARTH)
     left, _, right, top = shapes.total_bounds
@@ -169,7 +171,6 @@ def main(land_file, detailed_land_file):
                 ring_path(r) for p in parts for r in (p.exterior, *p.interiors) if shapely.Polygon(r).area >= 0.2
             )
 
-    detailed_land = shapely.union_all(shapely.make_valid(gpd.read_file(detailed_land_file).geometry.values))
     write_geojson(countries.index, coast, dots, borders, detailed_land)
     result = {
         "width": WIDTH,
