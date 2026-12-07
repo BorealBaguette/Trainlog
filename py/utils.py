@@ -85,7 +85,7 @@ def get_all_countries():
         for country in pycountry.countries
     }
     # In use, but not assigned by ISO
-    for code in ("XK", "CQ", "AC", "TA", "DG"):
+    for code in ("XK", "CQ", "AC", "TA", "DG", "IC", "EA", "CP"):
         country_dict[code] = get_flag_emoji(code)
     return country_dict
 

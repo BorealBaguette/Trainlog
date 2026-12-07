@@ -741,9 +741,11 @@ function getCountriesCodeList(lang = 'en') {
   return countries
 }
 
-// Function to update country names in the dropdown options
+// Name the countries of a dropdown in the user's language, and sort them by that name
 function updateCountryNames(selectElement, formatFlagEmoji = false) {
   const options = selectElement.options;
+  const selected = [...selectElement.selectedOptions];
+  const countries = [];
   for (let i = 0; i < options.length; i++) {
       const code = options[i].getAttribute('data-code');
       // A select may carry a placeholder option with no country at all. Intl's
@@ -753,7 +755,12 @@ function updateCountryNames(selectElement, formatFlagEmoji = false) {
       if (!code) continue;
       const countryName = regionNames.of(code); // Get the country name from Intl.DisplayNames
       options[i].textContent = (formatFlagEmoji ? getFlagEmoji(options[i].value) : options[i].value) + '\xa0\xa0' + countryName; // Update option text
+      countries.push({ name: countryName, option: options[i] });
   }
+  countries.sort((a, b) => a.name.localeCompare(b.name, langId));
+  selectElement.append(...countries.map(c => c.option));
+  // Moving the selected option of a single select deselects it
+  selected.forEach(option => { option.selected = true; });
 }
 
 function levenshteinDistance(a, b) {
