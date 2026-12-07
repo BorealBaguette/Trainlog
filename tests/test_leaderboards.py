@@ -48,9 +48,11 @@ class Squares(unittest.TestCase):
     def test_own_and_friends(self):
         name, friend, pending = (make_user(leaderboard=True) for _ in range(3))
         make_trip(name)
+        # Before the session is used: uid() ends with it, dropping what isn't committed
+        name_id, friend_id, pending_id = uid(name), uid(friend), uid(pending)
         with app.app_context():
-            authDb.session.add(Friendship(user_id=uid(name), friend_id=uid(friend), accepted=datetime.now()))
-            authDb.session.add(Friendship(user_id=uid(pending), friend_id=uid(name)))
+            authDb.session.add(Friendship(user_id=name_id, friend_id=friend_id, accepted=datetime.now()))
+            authDb.session.add(Friendship(user_id=pending_id, friend_id=name_id))
             authDb.session.commit()
         for viewer, status in ((name, 200), (friend, 200), (pending, 404), (make_user(), 404)):
             client = login(viewer)
