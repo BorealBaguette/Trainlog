@@ -260,13 +260,13 @@ document.addEventListener("DOMContentLoaded", function () {
     attachGearHover(img, img.getAttribute("src"), img.dataset.down, img.dataset.credit);
   });
   // Logos get the same area rather than the same height, or the square ones are tiny next to
-  // the wide ones. Those also get the name in full, as theirs is too small to read.
+  // the wide ones. Square ones also get the name in full, as theirs is too small to read.
   all(".ac-maker img").forEach(img => {
     const fit = () => {
       const ratio = img.naturalWidth / img.naturalHeight;
       if (!ratio || !isFinite(ratio)) return;
       img.style.height = Math.min(48, Math.sqrt(3600 / ratio)) + "px";
-      if (ratio < 2.2) {
+      if (ratio < 1.3) {
         img.nextElementSibling.hidden = false;
         img.alt = "";
       }
