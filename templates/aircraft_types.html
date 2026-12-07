@@ -78,7 +78,7 @@
   <details class="ac-section"{% if open_all %} open{% endif %}>
     <summary>
     <h2 class="ac-maker">
-      {% if section.logo %}<img src="{{ url_for('static', filename=section.logo) }}" alt="{{ section.name }}">
+      {% if section.logo %}<img src="{{ url_for('static', filename=section.logo) }}" alt="{{ section.name }}"><span class="ac-maker-name" hidden>{{ section.name }}</span>
       {% else %}{{ section.name }}{% endif %}
       <span class="ac-count">{{ section.families|selectattr('counted')|selectattr('flights')|list|length }} / {{ section.families|selectattr('counted')|list|length }}</span>
     </h2>
@@ -188,6 +188,7 @@
   html:not([data-bs-theme="dark"]) .ac-preview img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .45)); }
   .ac-maker { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: 1.3rem; font-weight: 700; }
   .ac-maker img { height: 26px; max-width: 150px; object-fit: contain; }
+  .ac-maker-name { font-size: 1.1rem; }
   .ac-count { font-size: .9rem; font-weight: 500; color: var(--bs-secondary-color); font-model-numeric: tabular-nums; }
 
   /* Dense, so the tiles after an opened family fill its row and its models sit right under it */
@@ -257,6 +258,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
   all(".ac-sky img").forEach(img => {
     attachGearHover(img, img.getAttribute("src"), img.dataset.down, img.dataset.credit);
+  });
+  // Logos get the same area rather than the same height, or the square ones are tiny next to
+  // the wide ones. Those also get the name in full, as theirs is too small to read.
+  all(".ac-maker img").forEach(img => {
+    const fit = () => {
+      const ratio = img.naturalWidth / img.naturalHeight;
+      if (!ratio || !isFinite(ratio)) return;
+      img.style.height = Math.min(48, Math.sqrt(3600 / ratio)) + "px";
+      if (ratio < 2.2) {
+        img.nextElementSibling.hidden = false;
+        img.alt = "";
+      }
+    };
+    if (img.complete) fit();
+    else img.addEventListener("load", fit);
   });
   all("[data-km]").forEach(el => {
     el.textContent = Number(el.dataset.km).toLocaleString("{{ langId }}");

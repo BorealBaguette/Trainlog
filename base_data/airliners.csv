@@ -126,7 +126,7 @@ C208,Cessna,208 Caravan,
 C750,Cessna,Citation X,
 CONC,Aérospatiale/BAC,Concorde,
 CRJ1,Mitsubishi,CRJ100,Mitsubishi CRJ
-D328,Dornier,328,Dornier 328 / 328JET
+D328,Fairchild Dornier,328,Fairchild Dornier 328 / 328JET
 DC10,McDonnell Douglas,DC-10,McDonnell Douglas DC-10 / MD-10
 DC3,Douglas,DC-3,
 DC4,Douglas,DC-4,
@@ -144,12 +144,12 @@ GL5T,Bombardier,Global 5000,Bombardier Global
 GL7T,Bombardier,Global 7500,Bombardier Global
 GLF5,Gulfstream,G550,
 GLF6,Gulfstream,G650,
-J328,Dornier,328JET,Dornier 328 / 328JET
+J328,Fairchild Dornier,328JET,Fairchild Dornier 328 / 328JET
 JS41,BAe,Jetstream 41,
 L101,Lockheed,L-1011 TriStar,
-LJ45,Learjet,45,
-LJ60,Learjet,60,
-MC23,Irkut,MC-21-300,Irkut MC-21
+LJ45,Bombardier,Learjet 45,
+LJ60,Bombardier,Learjet 60,
+MC23,Yakovlev,MC-21-300,Yakovlev MC-21
 MD10,McDonnell Douglas,MD-10,McDonnell Douglas DC-10 / MD-10
 MD11,McDonnell Douglas,MD-11,
 MD80,McDonnell Douglas,MD-80,McDonnell Douglas MD-80
