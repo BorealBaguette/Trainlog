@@ -167,7 +167,7 @@
     "confirmDelete": "Är du säker på att du vill radera denna resa?",
     "confirmMultiDelete": "Du är på väg att radera ${tripNumber} resor, är du säker?",
     "confirmConfirm": "Är du VERKLIGEN säker?",
-    "trainChange": "Tågbyte",
+    "trainChange": "Byte",
     "stationChange": "Stationsskifte",
     "copyLink": "Länk kopierad",
     "lineName": "Linjens namn",
