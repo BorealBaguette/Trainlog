@@ -811,7 +811,10 @@ var planCal = {{ plan_calendar|tojson }};
 function planCalRender() {
   var LOC = "{{ langId }}" || 'en';
   var info = {};
-  try { var l = new Intl.Locale(LOC); info = (l.getWeekInfo ? l.getWeekInfo() : l.weekInfo) || {}; } catch (e) {}
+  // The week layout follows the browser's region, like native date pickers;
+  // the bare app language would read "en" as en-US.
+  var weekLoc = (navigator.languages || []).find(function (b) { return b.split('-')[0] === LOC.split('-')[0]; }) || LOC;
+  try { var l = new Intl.Locale(weekLoc); info = (l.getWeekInfo ? l.getWeekInfo() : l.weekInfo) || {}; } catch (e) {}
   var firstDay = info.firstDay || 1;            // 1 = Monday … 7 = Sunday
   var weekend = info.weekend || [6, 7];
   var iso = function (d) { return d.toISOString().slice(0, 10); };
