@@ -1,6 +1,7 @@
 import logging
 
 from flask import (
+    abort,
     Blueprint,
     jsonify,
     redirect,
@@ -135,7 +136,7 @@ def single_feature_request(request_id):
             ).fetchone()
 
         if not result:
-            return render_template("404.html"), 404
+            abort(404)
 
         # Convert to dictionary
         if result[3] == owner:
