@@ -13,6 +13,8 @@
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
   <link rel="stylesheet" href="{{ static_autoversion(filename='styles/style.css') }}">
+  {# A flag select painted before this font arrives keeps showing the country's name instead of its flag #}
+  <link rel="preload" href="{{ url_for('static', filename='styles/fonts/TwemojiFlags.woff2') }}?ts=20261207" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ static_autoversion(filename='styles/style2.css') }}">
   <link rel="stylesheet" href="{{ static_autoversion('styles/lib/jquery-ui.css') }}">
   <link rel="stylesheet" href="{{ static_autoversion('styles/lib/Control.Geocoder.css') }}">

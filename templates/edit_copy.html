@@ -3904,13 +3904,18 @@
     // that happened to have a file under that old naming convention.
     $(".operatorLogo").attr("src", "{{ static_autoversion('images/icons/trip_logos/{}.png'.format(tripType))}}");
 
-    $.get('{{url_for("getManAndOps", username=username, station_type=tripType)}}', function (manAndOps, status) {
+    function buildOperatorPills(manAndOps) {
         operatorPills = operatorPillsInput(
             $("#operator"), $("#operatorSearch"), $("#operatorPills"), manAndOps,
             "{{ url_for('static',filename='')}}", "{{tripType}}",
             { plainToggle: true,
               plainLabel: "{{ operatorPlainText|default('Edit as plain text') }}",
               pillsLabel: "{{ operatorPillsMode|default('Back to operator list') }}" });
+    }
+    // The saved operator shows at once, without logos: the suggestions can be slow to come, or never.
+    buildOperatorPills({ operators: {}, materialTypes: {} });
+    $.get('{{url_for("getManAndOps", username=username, station_type=tripType)}}', function (manAndOps, status) {
+        buildOperatorPills(manAndOps);
         if (tripType != 'air') {
             materialTypeAutocomplete( $("#material_type"), manAndOps);
         }

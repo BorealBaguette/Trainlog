@@ -10920,13 +10920,11 @@ def edit_copy_trip(username, tripId, edit_copy_type):
     else:
         precision = "precise"
 
+    tripHours = tripMinutes = ""
     if trip["manual_trip_duration"] is not None:
         div = divmod(trip["manual_trip_duration"], 3600)
         tripHours = div[0]
         tripMinutes = divmod(div[1], 60)[0]
-    else:
-        tripHours = lang[session["userinfo"]["lang"]]["hours"]
-        tripMinutes = lang[session["userinfo"]["lang"]]["minutes"]
 
     if edit_copy_type == "copy":
         tripDepartureDelay = ""

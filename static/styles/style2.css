@@ -125,7 +125,7 @@
   --future : rgb(255, 255, 255);
 }
 
-/* Browsers keep the font for a year: change its ts, everywhere below, when the file changes */
+/* Browsers keep the font for a year: change its ts, everywhere below and in the layouts' preload, when the file changes */
 @font-face {
   font-family: Twemoji;
   src: url(fonts/TwemojiFlags.woff2?ts=20261207) format("woff2");
