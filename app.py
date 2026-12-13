@@ -259,6 +259,7 @@ from src.error_gifs import (
 )
 from src.utils import (
     getNameFromPath,
+    flag_stations,
     posted_trip_data,
     processDates,
     getUser,
@@ -7602,6 +7603,7 @@ def apply_trip_patch(trip_id, payload, copy=False):
     stored = get_trip_pg(trip_id)
 
     patched = _read_patch_payload(payload)
+    flag_stations(trip_id, patched)
     # Anything that names neither a column (under either spelling) nor the route
     # is a key nothing downstream reads. It is reported rather than refused, so a
     # client sending a field this version predates is told, not broken.

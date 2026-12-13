@@ -20,7 +20,7 @@ from timezonefinder import TimezoneFinder
 # thread-safe for read-only lookups, so build it once and reuse it everywhere.
 _timezone_finder = TimezoneFinder()
 
-from py.utils import load_config
+from py.utils import getCountryFromCoordinates, get_flag_emoji, load_config
 from src.consts import DbNames, Env
 from src.pg import pg_session
 from src.sql.trips import get_current_trip_query
@@ -703,3 +703,30 @@ def parse_date(date: str):
     except Exception:
         logger.error(f"Date format not recognized: {date} ({type(date)})")
         raise
+
+def flag_stations(trip_id, patched):
+    """Give a patched station name without a flag its country's, from where the trip
+    starts or ends: pages split the flag off a name's first two characters."""
+    missing = [
+        column for column in ("origin_station", "destination_station")
+        if patched.get(column) and not re.match(r"[\U0001F1E6-\U0001F1FF]{2}", str(patched[column]))
+    ]
+    if not missing:
+        return
+    if patched.get("path"):
+        path = json.loads(patched["path"])
+        ends = [(path[0]["lat"], path[0]["lng"]), (path[-1]["lat"], path[-1]["lng"])]
+    else:
+        with pg_session() as pg:
+            row = pg.execute(
+                """SELECT ST_Y(s) AS s_lat, ST_X(s) AS s_lng, ST_Y(e) AS e_lat, ST_X(e) AS e_lng
+                   FROM paths, LATERAL (SELECT ST_StartPoint(ST_GeometryN(geom, 1)) AS s,
+                       ST_EndPoint(ST_GeometryN(geom, ST_NumGeometries(geom))) AS e) ends
+                   WHERE trip_id = :trip_id""",
+                {"trip_id": trip_id},
+            ).fetchone()
+        ends = [(row["s_lat"], row["s_lng"]), (row["e_lat"], row["e_lng"])]
+    for column in missing:
+        lat, lng = ends[0 if column == "origin_station" else 1]
+        code = getCountryFromCoordinates(lat, lng)["countryCode"]
+        patched[column] = f"{get_flag_emoji(code)} {str(patched[column]).strip()}"
