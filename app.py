@@ -205,6 +205,7 @@ from src.discord_webhooks import (
     list_webhooks,
 )
 from src.discord_bot import discord_user_profile, sync_discord_areas, sync_discord_tier
+from src.api.ics import _ensure_ics_token, ics_blueprint
 from src.api.carbon import carbon_blueprint
 from src.api.wrapped import wrapped_blueprint, DISTANCE_COMPARISONS, DURATION_COMPARISONS
 from src.api.stats import (
@@ -380,6 +381,7 @@ from src.csrf import init_csrf
 from src.error_reporter import report_error
 from src.static_cache import init_static_caching, register_static_autoversion
 
+
 app = Flask(__name__)
 start_email_listener(app)
 start_trip_announcer(app)
@@ -408,6 +410,7 @@ app.register_blueprint(discord_oauth_blueprint)
 app.register_blueprint(manual_stations_blueprint)
 app.register_blueprint(tickets_blueprint)
 app.register_blueprint(discord_webhooks_blueprint)
+app.register_blueprint(ics_blueprint)
 app.register_blueprint(news_blueprint)
 app.register_blueprint(og_blueprint)
 app.register_blueprint(tag_share_blueprint)
@@ -10468,6 +10471,20 @@ def user_settings(username):
     share_price_checked = "checked" if user.share_price else ""
     share_carbon_checked = "checked" if user.share_carbon else ""
 
+    # Calendar feed (Integrations tab): mint the token lazily (like gps_token) but
+    # ONLY once the feature is enabled — the private feed broadcasts all trips, so
+    # the credential must not exist before the user opts in. The Integrations tab
+    # hides the token URL while the feature is off.
+    if user.ics_feed_enabled:
+        ics_token = user.ics_token
+        if not ics_token:
+            ics_token = _ensure_ics_token(user)
+        ics_feed_url = external_url("ics.feed", username=username, token=ics_token)
+    else:
+        ics_token = None
+        ics_feed_url = ""
+    ics_public_feed_url = external_url("ics.feed", username=username)
+
     return render_template(
         "user_settings.html",
         currencyOptions=get_available_currencies(username),
@@ -10507,6 +10524,10 @@ def user_settings(username):
         discord_webhook_status=request.args.get("dw"),
         user_email=user.email,
         pending_email=user.pending_email,
+        ics_feed_url=ics_feed_url,
+        ics_public_feed_url=ics_public_feed_url,
+        ics_public_feed=user.ics_public_feed,
+        ics_feed_enabled=user.ics_feed_enabled,
         **lang[session["userinfo"]["lang"]],
         **session["userinfo"],
     )
@@ -15229,6 +15250,25 @@ def ensure_auth_db_columns():
     if "mcp_token" not in existing:
         authDb.session.execute(
             sqlalchemy.text("ALTER TABLE user ADD COLUMN mcp_token VARCHAR(100) DEFAULT ''")
+        )
+        authDb.session.commit()
+    if "ics_token" not in existing:
+        authDb.session.execute(
+            sqlalchemy.text("ALTER TABLE user ADD COLUMN ics_token VARCHAR(100) DEFAULT ''")
+        )
+        authDb.session.commit()
+    if "ics_public_feed" not in existing:
+        authDb.session.execute(
+            sqlalchemy.text(
+                "ALTER TABLE user ADD COLUMN ics_public_feed BOOLEAN NOT NULL DEFAULT 0"
+            )
+        )
+        authDb.session.commit()
+    if "ics_feed_enabled" not in existing:
+        authDb.session.execute(
+            sqlalchemy.text(
+                "ALTER TABLE user ADD COLUMN ics_feed_enabled BOOLEAN NOT NULL DEFAULT 0"
+            )
         )
         authDb.session.commit()
     if "live_tracking" not in existing:

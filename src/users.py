@@ -45,6 +45,17 @@ class User(authDb.Model):
     # Per-user secret token for the MCP server (/mcp?api_key=<token>), letting an
     # external AI manage this user's trips. Regenerable; revokes on regenerate.
     mcp_token = authDb.Column(authDb.String(100), default="")
+    # Per-user secret token for the calendar feed (/u/<username>/trips.ics), letting
+    # access to that user's trip feed. Scoped to ICS export only; regenerable.
+    ics_token = authDb.Column(authDb.String(100), default="")
+    # Opt-in for the public ICS calendar feed (/u/<username>/trips.ics). Off by
+    # default: the token feed is the main feature, and the public feed broadcasts
+    # the user's public trips, so it must be switched on explicitly.
+    ics_public_feed = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    # Master switch for the whole calendar feature. Off by default: the private
+    # feed broadcasts all of a user's private/friends trips, so it must not be on
+    # without explicit opt-in. Users enable it on the Integrations tab.
+    ics_feed_enabled = authDb.Column(authDb.Boolean, nullable=False, default=False)
     default_landing = authDb.Column(authDb.String(20), nullable=False, default="map")
     appear_on_global = authDb.Column(authDb.Boolean, nullable=False, default=False)
     tileserver = authDb.Column(authDb.String(50), nullable=False, default="default")
@@ -153,6 +164,9 @@ class User(authDb.Model):
             "reset_token": self.reset_token,
             "gps_token": self.gps_token,
             "mcp_token": self.mcp_token,
+            "ics_token": self.ics_token,
+            "ics_public_feed": self.ics_public_feed,
+            "ics_feed_enabled": self.ics_feed_enabled,
             "share_level": self.share_level,
             "user_currency": self.user_currency,
             "colorblind": self.colorblind,
@@ -182,13 +196,13 @@ class User(authDb.Model):
         }
 
     def is_public(self):
-        return True if self.share_level >= 2 else False
+        return self.share_level >= 2
 
     def shares_squares(self):
         return bool(self.leaderboard and (self.is_public() or self.leaderboard_squares))
 
     def is_public_trips(self):
-        return True if self.share_level >= 1 else False
+        return self.share_level >= 1
 
 
 class PendingBmcEvent(authDb.Model):
@@ -251,7 +265,9 @@ def station_names_context():
 
     station_names, station_script = station_name_settings()
     return {
-        "station_name_langs": [{"code": code, "name": lang[code][code]} for code in sorted(lang)],
+        "station_name_langs": [
+            {"code": code, "name": lang[code][code]} for code in sorted(lang)
+        ],
         "station_names_setting": station_names,
         "station_script_setting": station_script,
     }
@@ -259,30 +275,42 @@ def station_names_context():
 
 def ensure_station_name_columns(db_session):
     """The station search settings' columns, on an auth.db made before them."""
-    existing = {row[1] for row in db_session.execute(sqlalchemy.text("PRAGMA table_info(user)"))}
-    for column, definition in (("station_names", "VARCHAR(10) NOT NULL DEFAULT 'int'"),
-                               ("station_script", "BOOLEAN NOT NULL DEFAULT 0"),
-                               ("all_rail_stations", "BOOLEAN NOT NULL DEFAULT 0"),
-                               ("new_station_search", "BOOLEAN NOT NULL DEFAULT 0"),
-                               ("exact_tracks", "BOOLEAN NOT NULL DEFAULT 0"),
-                               ("late_departure_minutes", "INTEGER DEFAULT 15"),
-                               ("early_arrival_minutes", "INTEGER")):
+    existing = {
+        row[1] for row in db_session.execute(sqlalchemy.text("PRAGMA table_info(user)"))
+    }
+    for column, definition in (
+        ("station_names", "VARCHAR(10) NOT NULL DEFAULT 'int'"),
+        ("station_script", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("all_rail_stations", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("new_station_search", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("exact_tracks", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("late_departure_minutes", "INTEGER DEFAULT 15"),
+        ("early_arrival_minutes", "INTEGER"),
+    ):
         if column not in existing:
-            db_session.execute(sqlalchemy.text(f"ALTER TABLE user ADD COLUMN {column} {definition}"))
+            db_session.execute(
+                sqlalchemy.text(f"ALTER TABLE user ADD COLUMN {column} {definition}")
+            )
             db_session.commit()
 
 
 def new_station_search():
     """Whether the logged-in user searches stations with quai (in beta) rather than Photon."""
-    user = User.query.filter_by(username=session.get("logged_in")).first() \
-        if session.get("logged_in") else None
+    user = (
+        User.query.filter_by(username=session.get("logged_in")).first()
+        if session.get("logged_in")
+        else None
+    )
     return bool(user and user.new_station_search)
 
 
 def all_rail_stations():
     """Whether the logged-in user's rail station searches look in every rail mode."""
-    user = User.query.filter_by(username=session.get("logged_in")).first() \
-        if session.get("logged_in") else None
+    user = (
+        User.query.filter_by(username=session.get("logged_in")).first()
+        if session.get("logged_in")
+        else None
+    )
     return bool(user and user.all_rail_stations)
 
 
@@ -290,9 +318,14 @@ def station_name_settings():
     """The logged-in user's (station_names, station_script), read once per request; ("int",
     False) for a visitor."""
     if "station_name_settings" not in g:
-        user = User.query.filter_by(username=session.get("logged_in")).first() \
-            if session.get("logged_in") else None
-        g.station_name_settings = (user.station_names, user.station_script) if user else ("int", False)
+        user = (
+            User.query.filter_by(username=session.get("logged_in")).first()
+            if session.get("logged_in")
+            else None
+        )
+        g.station_name_settings = (
+            (user.station_names, user.station_script) if user else ("int", False)
+        )
     return g.station_name_settings
 
 
@@ -300,8 +333,10 @@ def exact_waypoints_context():
     """Template variables: whether the logged-in user starts routing with every point exact,
     and whether stops put on their track are passed exactly."""
     user = User.query.filter_by(username=session.get("logged_in")).first()
-    return {"exact_waypoints_default": bool(user and user.exact_waypoints),
-            "exact_tracks": bool(user and user.exact_tracks)}
+    return {
+        "exact_waypoints_default": bool(user and user.exact_waypoints),
+        "exact_tracks": bool(user and user.exact_tracks),
+    }
 
 
 def map_lang_context():
