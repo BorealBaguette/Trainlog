@@ -426,6 +426,9 @@
     var WAGON_ASPECT = 218 / 41;      // measured median of the wagon artwork
     var PLACEHOLDER_ASPECT = 176 / 44;  // the outline SVGs' own viewBox
 
+    var TRIP_LOGO_ASPECT = 1;
+    var TRIP_LOGO_BASE = "{{ static_autoversion('images/icons/trip_logos') }}";
+
     var WAGON_BASE = "{{ static_autoversion('images/wagons') }}";
 
     // The lead vehicle stands in for the consist on the axis until the front
@@ -468,40 +471,70 @@
 
     var DARK_THEME = document.documentElement.getAttribute('data-bs-theme') === 'dark';
 
-    // Operator logos are drawn for a white page, and many are dark wordmarks that
-    // vanish on a dark one. In the dark theme each logo is redrawn on a canvas,
-    // through the same axisArtwork path the consist strips take, with its dark ink
-    // lifted as everywhere else on the site (static/js/dark_logos.js).
-    var darkLogoCache = {};
-    var darkLogoPending = {};
+    // Every axis picture is redrawn on a canvas at its box's size times the
+    // screen's density, downsampled once with high-quality filtering. Given
+    // the file itself, ECharts shrinks it at paint time with plain bilinear
+    // filtering, which turns a 600px drawing shown at 80px into jagged pixels.
+    // Fitted by the drawn part (the files carry transparent margins), keeping
+    // its own shape, right-aligned against the axis.
+    //
+    // Operator logos are drawn for a white page, and many are dark wordmarks
+    // that vanish on a dark one: in the dark theme their dark ink is lifted as
+    // everywhere else on the site (static/js/dark_logos.js).
+    var ART_DENSITY = Math.max(2, Math.ceil(window.devicePixelRatio || 1));
+    var fittedArtCache = {};
+    var fittedArtPending = {};
 
-    function darkLogoReady(url) {
-        return url ? darkLogoCache[url] : null;
+    // The trip type's logo, as the trips list shows it. Only in combined mode:
+    // within one type every row would carry the same logo, and "others" is a mix
+    function materialTypeLogo(item) {
+        if (!isCombinedMode || item.material === "{{others}}") return null;
+        const type = rowTripType(item);
+        return type ? `${TRIP_LOGO_BASE}/${type}.png` : null;
     }
 
-    function buildDarkLogo(url) {
-        if (!url || url in darkLogoCache) return Promise.resolve();
-        if (darkLogoPending[url]) return darkLogoPending[url];
-        const dark = darkVersion(url);
-        darkLogoPending[url] = loadImage(dark || url).then(img => {
-            delete darkLogoPending[url];
-            if (!img) { darkLogoCache[url] = null; return; }
-            const box = axisImageBox(LOGO_ASPECT);
-            const scale = 2;
+    // A combined row is merged from several types: the one with the most trips
+    function rowTripType(item) {
+        if (!isCombinedMode) return tripType;
+        const types = (item && item.tripTypes) || {};
+        let best = null, bestTotal = -1;
+        Object.keys(types).forEach(type => {
+            const total = (types[type].past || 0) + (types[type].plannedFuture || 0);
+            if (total > bestTotal) { best = type; bestTotal = total; }
+        });
+        return best;
+    }
+
+    function fittedArtKey(url, aspect, lighten) {
+        return url + '|' + aspect + '|' + (lighten ? 1 : 0);
+    }
+
+    function fittedArtReady(url, aspect, lighten) {
+        return url ? fittedArtCache[fittedArtKey(url, aspect, lighten)] : null;
+    }
+
+    function buildFittedArt(url, aspect, lighten) {
+        const key = fittedArtKey(url, aspect, lighten);
+        if (!url || key in fittedArtCache) return Promise.resolve();
+        if (fittedArtPending[key]) return fittedArtPending[key];
+        const dark = lighten && darkVersion(url);
+        fittedArtPending[key] = loadImage(dark || url).then(img => {
+            delete fittedArtPending[key];
+            if (!img || !img.naturalWidth) { fittedArtCache[key] = null; return; }
+            const box = axisImageBox(aspect);
             const canvas = document.createElement('canvas');
-            canvas.width = box.width * scale;
-            canvas.height = box.height * scale;
-            // The logo files carry transparent margins: fitted by the drawn part,
-            // right-aligned against the axis like the pictures in the light theme
+            canvas.width = box.width * ART_DENSITY;
+            canvas.height = box.height * ART_DENSITY;
             const ink = opaqueBounds(img);
             const fit = Math.min(canvas.width / ink.w, canvas.height / ink.h);
             const w = ink.w * fit, h = ink.h * fit;
             const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, ink.x, ink.y, ink.w, ink.h, canvas.width - w, (canvas.height - h) / 2, w, h);
-            if (!dark) lightenDarkInk(ctx, canvas.width, canvas.height);
-            darkLogoCache[url] = { canvas, width: box.width, height: box.height };
+            if (lighten && !dark) lightenDarkInk(ctx, canvas.width, canvas.height);
+            fittedArtCache[key] = { canvas, width: box.width, height: box.height };
         });
-        return darkLogoPending[url];
+        return fittedArtPending[key];
     }
 
     // The lightening the trips list and ticket pages use too (static/js/dark_logos.js)
@@ -535,16 +568,17 @@
         return x1 < 0 ? full : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
     }
 
-    // `markOf` names the full-size logo the tooltip shows, warmed alongside the
-    // axis one so it is ready by the first hover
-    function darkLogoArtwork(urlOf, markOf) {
-        if (!DARK_THEME) return {};
+    // Logos are lightened in the dark theme; `markOf` names the full-size logo
+    // the tooltip shows, warmed alongside the axis one so it is ready by the
+    // first hover
+    function fittedArtwork(urlOf, aspect, isLogo, markOf) {
+        const lighten = isLogo && DARK_THEME;
         return {
-            axisArtwork: item => darkLogoReady(urlOf(item)),
+            axisArtwork: item => fittedArtReady(urlOf(item), aspect, lighten),
             loadAxisArtwork: item => {
-                const mark = markOf && markOf(item);
+                const mark = lighten && markOf && markOf(item);
                 if (mark) darkMark(mark);
-                return buildDarkLogo(urlOf(item));
+                return buildFittedArt(urlOf(item), aspect, lighten);
             }
         };
     }
@@ -593,6 +627,11 @@
             (totals[b.image_code] - totals[a.image_code])
             || String(a.image_code).localeCompare(String(b.image_code))
             || (itemTotal(b) - itemTotal(a)));
+    }
+
+    function airframeVariantUrl(item) {
+        const v = airframeVariantOf(item);
+        return v ? `/static/images/airframes/${v.file}_up.png?v=${airframes.version || 0}` : null;
     }
 
     // The readable text of a variant row's variant ("CFM56 · Sharklets"), '' if unknown.
@@ -768,7 +807,7 @@
             tooltipImage: item => operatorLogoFullUrl(item.operator),
             axisImage: true,
             imageAspect: LOGO_ASPECT,
-            ...darkLogoArtwork(item => operatorLogoUrl(item.operator))
+            ...fittedArtwork(item => operatorLogoUrl(item.operator), LOGO_ASPECT, true)
         },
         {
             key: 'timeseries',
@@ -784,12 +823,13 @@
             dataset: 'material',
             idKey: 'material',
             title: "{{material_type}}",
-            // For flights the axis carries the airframe silhouette while the
-            // readable name stays on the bar. Other types have no artwork, so
-            // the chart falls back to the plain inline label.
-            image: item => airlinerImageUrl(item.image_code),
+            // A type name, not a vehicle: the drawings belong to the trainset
+            // and airframe variant charts, where one was actually chosen.
+            image: materialTypeLogo,
+            tooltipImage: () => null,
             axisImage: true,
-            imageAspect: AIRFRAME_ASPECT,
+            imageAspect: TRIP_LOGO_ASPECT,
+            ...fittedArtwork(materialTypeLogo, TRIP_LOGO_ASPECT, false),
             inlineLabel: value => value,
             // The variants chosen on this type's flights, under its name. Their drawings
             // stand in for the big picture, which would show the default variant only
@@ -839,12 +879,10 @@
                 const label = v ? airframeVariantLabel(v, window.AIRFRAME_TAGS) : '';
                 return [item.airframe_name || item.image_code, label].filter(Boolean).join(' · ');
             },
-            image: item => {
-                const v = airframeVariantOf(item);
-                return v ? `/static/images/airframes/${v.file}_up.png?v=${airframes.version || 0}` : null;
-            },
+            image: airframeVariantUrl,
             axisImage: true,
             imageAspect: AIRFRAME_ASPECT,
+            ...fittedArtwork(airframeVariantUrl, AIRFRAME_ASPECT, false),
             inlineLabel: value => value
         },
         {
@@ -882,8 +920,8 @@
             tooltipImage: () => null,
             axisImage: true,
             imageAspect: LOGO_ASPECT,
-            ...darkLogoArtwork(item => operatorLogoUrl(item.operator),
-                               item => operatorLogoFullUrl(item.operator)),
+            ...fittedArtwork(item => operatorLogoUrl(item.operator), LOGO_ASPECT, true,
+                             item => operatorLogoFullUrl(item.operator)),
             inlineLabel: value => value,
             // The bare line name, not the category: the operator is already in
             // the header as its logo, and repeating it in the headline made the
@@ -1451,12 +1489,13 @@
             const total = cars.reduce((sum, car) => sum + car.width, 0);
             const width = Math.min(windowWidth, total);
 
-            // At natural resolution, which is about twice the box: sharp on
-            // high-density screens.
+            const scale = box.height * ART_DENSITY / height;
             const canvas = document.createElement('canvas');
-            canvas.width = Math.ceil(width);
-            canvas.height = Math.ceil(height);
+            canvas.width = Math.ceil(width * scale);
+            canvas.height = box.height * ART_DENSITY;
             const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
+            ctx.scale(scale, scale);
             let x = 0;
             for (const car of cars) {
                 if (x >= width) break;
