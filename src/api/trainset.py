@@ -10,9 +10,9 @@ trainset_blueprint = Blueprint('trainset', __name__)
 
 
 def _session_user():
-    """Return (username, is_admin) from the current session."""
+    """Return (username, may edit public sets) from the current session."""
     username = session.get("logged_in")
-    is_admin = bool(session.get("userinfo", {}).get("is_admin", False))
+    is_admin = bool(session.get("userinfo", {}).get("is_vehicles_admin", False))
     return username, is_admin
 
 

@@ -1,12 +1,14 @@
 import json
 import logging
 import re
+from datetime import date
 
 from flask import Blueprint, jsonify, render_template, request, session
 
 from py.utils import get_all_countries, get_flag_emoji
-from src.pg import pg_session
+from src import app_logs
 from src.api.station_explorer import explorer_page
+from src.pg import pg_session
 from src.quai import forget_station_merges, quai_station, station_merges
 from src.suspicious_activity import list_denied_logins, list_suspicious_activity
 from src.utils import admin_required, getUser, has_current_trip, lang, owner_required
@@ -37,6 +39,31 @@ def denied_logins():
         nav="bootstrap/navigation.html",
         username=getUser(),
         denied_logins=denied_logins,
+        isCurrent=has_current_trip(),
+        **lang[session["userinfo"]["lang"]],
+        **session["userinfo"],
+    )
+
+
+@admin_blueprint.route("/logs")
+@owner_required
+def logs():
+    filters = {k: request.args.get(k, "").strip() or None for k in ("level", "logger", "username", "q", "since", "until")}
+    for key in ("since", "until"):
+        try:
+            date.fromisoformat(filters[key] or "")
+        except ValueError:
+            filters[key] = None
+    before_id = request.args.get("before_id", type=int)
+    rows = app_logs.search(**filters, before_id=before_id)
+    return render_template(
+        "admin/logs.html",
+        title="Logs",
+        nav="bootstrap/navigation.html",
+        username=getUser(),
+        rows=rows,
+        filters=filters,
+        logger_names=app_logs.HISTORY,
         isCurrent=has_current_trip(),
         **lang[session["userinfo"]["lang"]],
         **session["userinfo"],
@@ -77,7 +104,7 @@ def suspicious_activity():
 
 
 @admin_blueprint.route("/wagons")
-@admin_required
+@admin_required("vehicles_admin")
 def wagons_admin():
     return render_template(
         "admin/wagons.html",
@@ -92,14 +119,14 @@ def wagons_admin():
 
 
 @admin_blueprint.route("/aircraft")
-@admin_required
+@admin_required("vehicles_admin")
 def aircraft_admin():
     """Read-only list of aircraft types: names, drawings, CO2 figures, use."""
     return aircraft_page()
 
 
 @admin_blueprint.route("/trainsets")
-@admin_required
+@admin_required("vehicles_admin")
 def trainsets_admin():
     return render_template(
         "admin/trainsets.html",
@@ -131,13 +158,13 @@ def country_shapes_lookup():
 
 
 @admin_blueprint.route("/station_explorer")
-@admin_required
+@admin_required("stations_admin")
 def station_explorer():
     return explorer_page(editable=True)
 
 
 @admin_blueprint.route("/station_explorer/merge/<mode>/<key>", methods=["POST"])
-@admin_required
+@admin_required("stations_admin")
 def station_explorer_merge(mode, key):
     """Merges a quai station into another of its mode ({into: station_key}), which Trainlog
     then takes it as everywhere (src/quai.py, apply_overrides); {into: null} undoes it."""
@@ -177,7 +204,7 @@ def station_explorer_merge(mode, key):
 
 
 @admin_blueprint.route("/station_explorer/override/<mode>/<key>", methods=["POST"])
-@admin_required
+@admin_required("stations_admin")
 def station_explorer_override(mode, key):
     """Sets the name, position, tracks and names in given languages Trainlog uses for a quai
     station ({name, lat, lng, tracks, names}, any of them empty; tracks as merge_tracks takes

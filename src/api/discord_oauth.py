@@ -12,9 +12,9 @@ import requests
 from flask import Blueprint, redirect, request, session, url_for
 
 from py.utils import load_config
-from src.discord_bot import sync_discord_tier
+from src.discord_bot import sync_discord_areas, sync_discord_tier
 from src.users import User, authDb
-from src.utils import external_url
+from src.utils import ADMIN_SCOPES, external_url
 
 # Dedicated "bmc" logger (see logging.conf): writes to logs/bmc.log instead of
 # the general console/app log, consistent with src/api/bmc.py and discord_bot.py.
@@ -109,7 +109,10 @@ def callback():
 
     user.discord_id = discord_id
     user.discord_username = discord_username
+    user.discord_avatar_url = None
+    user.discord_avatar_checked = None
     authDb.session.commit()
+    sync_discord_areas(user, [scope for scope in ADMIN_SCOPES if getattr(user, scope)])
 
     # Only actively sync roles here if a real BMC webhook has already pinned
     # bmc_supporter_id — that's our one signal that premium_tier is trustworthy.
@@ -139,6 +142,7 @@ def unlink():
 
     if user.discord_id:
         sync_discord_tier(user, None)
+        sync_discord_areas(user, [scope for scope in ADMIN_SCOPES if getattr(user, scope)], unlinking=True)
         user.discord_id = None
         user.discord_username = None
         # The Trainlog channel's auto-posting needs the id to post under, so
@@ -147,6 +151,8 @@ def unlink():
         user.discord_autopost = False
         # Likewise the picture: relinking should not bring it back unasked.
         user.discord_avatar = False
+        user.discord_avatar_url = None
+        user.discord_avatar_checked = None
         authDb.session.commit()
 
     return redirect(url_for("user_settings", username=user.username))

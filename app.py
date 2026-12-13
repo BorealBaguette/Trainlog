@@ -78,6 +78,11 @@ os.chdir(appPath)
 os.makedirs("logs", exist_ok=True)  # logging.conf's bmcFileHandler writes here
 logging.config.fileConfig("logging.conf", disable_existing_loggers=False)
 logger = logging.getLogger(__name__)
+translations_logger = logging.getLogger("translations")
+roles_logger = logging.getLogger("roles")
+from src import app_logs  # noqa: E402
+
+app_logs.install()
 
 
 # Local Application/Library Specific Imports
@@ -199,7 +204,7 @@ from src.discord_webhooks import (
     enabled_webhooks,
     list_webhooks,
 )
-from src.discord_bot import discord_user_profile, sync_discord_tier
+from src.discord_bot import discord_user_profile, sync_discord_areas, sync_discord_tier
 from src.api.carbon import carbon_blueprint
 from src.api.wrapped import wrapped_blueprint, DISTANCE_COMPARISONS, DURATION_COMPARISONS
 from src.api.stats import (
@@ -275,6 +280,7 @@ from src.utils import (
     getLocalDatetime,
     getUtcDatetime,
     login_required,
+    ADMIN_SCOPES,
     admin_required,
     public_required,
     translator_required,
@@ -828,7 +834,13 @@ def changeLang(langToSet, session=False):
     session["userinfo"]["user_id"] = user.uid if user and user.uid else False
     session["userinfo"]["is_alpha"] = True if user and user.alpha else False
     session["userinfo"]["is_premium"] = True if user and user.premium else False
-    session["userinfo"]["is_admin"] = True if user and user.admin else False
+    for scope in ADMIN_SCOPES:
+        session["userinfo"][f"is_{scope}"] = bool(
+            session["userinfo"]["is_owner"] or (user and getattr(user, scope))
+        )
+    session["userinfo"]["is_admin"] = any(
+        session["userinfo"][f"is_{scope}"] for scope in ADMIN_SCOPES
+    )
     session["userinfo"]["is_translator"] = True if user and user.translator else False
     session["userinfo"]["is_feature_admin"] = True if user and user.feature_admin else False
     theme_module.fill_session(session["userinfo"], user)
@@ -947,6 +959,7 @@ def platform_text(context, trip_type, which="label"):
 
 
 app.jinja_env.globals.update(platform_text=platform_text)
+app.jinja_env.globals.update(ADMIN_SCOPES=ADMIN_SCOPES)
 
 
 @app.route("/api/localtime", methods=["GET"])
@@ -3758,7 +3771,7 @@ def getCountryGeoJSON(username, cc):
 
 
 @app.route("/admin/editCountries/<cc>")
-@admin_required
+@admin_required("countries_admin")
 def editCountries(cc):
     """ """
     if not has_coverage_file(cc, immediate_only=True):
@@ -3777,7 +3790,7 @@ def editCountries(cc):
 
 
 @app.route("/admin/editCountriesList")
-@admin_required
+@admin_required("countries_admin")
 def editCountriesList():
     """ """
     return render_template(
@@ -3797,7 +3810,7 @@ def get_full_geojson(cc):
 
 
 @app.route("/processQueue/<cc>", methods=["POST"])
-@admin_required
+@admin_required("countries_admin")
 def process_queue(cc):
     try:
         operations = request.json
@@ -3983,15 +3996,11 @@ def about():
 def edit_translations(langid):
     file_path = os.path.join("lang", f"{langid}.json")
     en_file_path = os.path.join("lang", "en.json")
-    log_file_path = os.path.join("logs/translations", f"{langid}.log")
 
     # Ensure the language file exists
     if not os.path.exists(file_path):
         flash(f"Language file {langid}.json not found.", "danger")
         return redirect(url_for("dashboard"))
-
-    # Ensure logs directory exists
-    os.makedirs("logs/translations", exist_ok=True)
 
     # Load English translations as a reference
     with open(en_file_path, "r", encoding="utf-8") as en_file:
@@ -4038,13 +4047,7 @@ def edit_translations(langid):
                     translations[key] = value
                     saved_keys.append(key)
 
-                    # Log the change
-                    log_entry = (
-                        f"[{datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S')}] "
-                        f'User: {getUser()}, Key: {key}, "{old_value}" -> "{value}"\n'
-                    )
-                    with open(log_file_path, "a", encoding="utf-8") as log_file:
-                        log_file.write(log_entry)
+                    translations_logger.info(f'{langid} {key}: "{old_value}" -> "{value}"')
 
             # Save the updated translations back to the JSON file
             with open(file_path, "w", encoding="utf-8") as file:
@@ -4072,11 +4075,7 @@ def edit_translations(langid):
             if old_value != new_value:
                 saved_keys.append(key)
 
-                # Log the change
-                username = session["userinfo"].get("username", "unknown_user")
-                log_entry = f"[{datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S')}] User: {username}, Key: {key}, Old: {old_value}, New: {new_value}\n"
-                with open(log_file_path, "a", encoding="utf-8") as log_file:
-                    log_file.write(log_entry)
+                translations_logger.info(f'{langid} {key}: "{old_value}" -> "{new_value}"')
 
         with open(file_path, "w", encoding="utf-8") as file:
             json.dump(updated_translations, file, ensure_ascii=False, indent=4)
@@ -8566,8 +8565,12 @@ def _admin_search_haystack(user):
 
     if user.get("discord_id"):
         parts += ["discord", user.get("discord_username") or "", str(user["discord_id"])]
+    if any(user.get(scope) for scope in ADMIN_SCOPES):
+        parts.append("admin")
+    for scope, area in ADMIN_SCOPES.items():
+        if user.get(scope):
+            parts.append(area["label"].lower().replace(" ", ""))
     for role, label in (
-        ("admin", "admin"),
         ("alpha", "alpha"),
         ("translator", "translator"),
         ("feature_admin", "feature_admin featureadmin"),
@@ -10348,7 +10351,7 @@ def admin_currency_test_convert():
 @owner_required
 def toggle_role(uid, role, action):
     # Define a set of allowed roles to prevent arbitrary field manipulation
-    allowed_roles = {"admin", "alpha", "translator", "premium", "feature_admin"}
+    allowed_roles = {"alpha", "translator", "premium", "feature_admin", *ADMIN_SCOPES}
 
     # Validate the role and action
     if role not in allowed_roles:
@@ -10377,6 +10380,7 @@ def toggle_role(uid, role, action):
 
     authDb.session.commit()
     invalidate_admin_users_cache()
+    roles_logger.info(f"{'Gave' if action == 'make' else 'Took'} {role} {'to' if action == 'make' else 'from'} {user.username}")
 
     if role == "premium" and action == "remove":
         # Asymmetric on purpose: a manual grant doesn't touch Discord (no
@@ -10385,6 +10389,8 @@ def toggle_role(uid, role, action):
         # it in place would mean Trainlog says "not premium" while Discord
         # still shows a paid tier.
         sync_discord_tier(user, None)
+    if role in ADMIN_SCOPES:
+        sync_discord_areas(user, [role])
 
     return jsonify(success=True)
 
@@ -11900,7 +11906,7 @@ def _register_rows(pg, vessel_id=None):
 
 
 @app.route("/admin/ships", methods=["GET", "POST"])
-@admin_required
+@admin_required("ships_admin")
 def ships():
     """
     The vessel register, one row per HULL.
@@ -12072,7 +12078,7 @@ def ships():
 
 
 @app.route("/admin/ships/backfill", methods=["GET", "POST"])
-@admin_required
+@admin_required("ships_admin")
 def backfill_ships():
     """
     Fill the register's gaps from Wikidata, on demand.
@@ -12124,7 +12130,7 @@ def backfill_ships():
 
 
 @app.route("/admin/ships/delete", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def delete_ship():
     vessel_id = request.form.get("vessel_id")
 
@@ -12140,7 +12146,7 @@ def delete_ship():
 
 
 @app.route("/admin/ships/<int:vessel_id>/row")
-@admin_required
+@admin_required("ships_admin")
 def ship_row(vessel_id):
     """
     One hull's row of the register, as the HTML the table holds.
@@ -12160,7 +12166,7 @@ def ship_row(vessel_id):
 
 
 @app.route("/admin/ships/lookup")
-@admin_required
+@admin_required("ships_admin")
 def ship_lookup():
     """
     Hulls matching a few typed characters, for picking one to merge into.
@@ -12221,7 +12227,7 @@ def ship_lookup():
 
 
 @app.route("/admin/ships/merge", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def merge_ships():
     """
     Fold one hull into another: the trips move, and the hull merged away is deleted.
@@ -12304,7 +12310,7 @@ def merge_ships():
 
 
 @app.route("/admin/ships/prune", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def prune_ships():
     """
     Drop every hull no trip resolves to.
@@ -12342,7 +12348,7 @@ def prune_ships():
 
 
 @app.route("/admin/ships/wikidata_search")
-@admin_required
+@admin_required("ships_admin")
 def ship_wikidata_search():
     """
     Ships on Wikidata matching a name, with their numbers and their photo.
@@ -12388,7 +12394,7 @@ def _unresolved_trips(pg, reg):
 
 
 @app.route("/admin/ships/adopt", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def adopt_ship():
     """
     Turn a name people have been logging into a hull of its own.
@@ -12556,7 +12562,7 @@ def adopt_ship():
 
 
 @app.route("/admin/ships/commons_search")
-@admin_required
+@admin_required("ships_admin")
 def ship_commons_search():
     """
     Candidate photos from Wikimedia Commons for a free-text query.
@@ -12575,7 +12581,7 @@ def ship_commons_search():
 
 
 @app.route("/admin/ships/registrations/commons_photo", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def use_commons_search_photo():
     """Store one chosen Commons file against one registration, with its attribution."""
     registration_id = request.form.get("registration_id")
@@ -12613,7 +12619,7 @@ def _photo_credit_fields():
 
 
 @app.route("/admin/ships/<int:vessel_id>/registrations")
-@admin_required
+@admin_required("ships_admin")
 def ship_registrations(vessel_id):
     """
     The identities one hull has carried, newest first.
@@ -12700,7 +12706,7 @@ def ship_registrations(vessel_id):
 
 
 @app.route("/admin/ships/registrations", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def save_ship_registration():
     """
     Add or edit one registration of a hull.
@@ -12821,7 +12827,7 @@ def save_ship_registration():
 
 
 @app.route("/admin/ships/backfill/photo", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def use_commons_photo():
     """
     Replace one registration's photo with the freely-licensed one from Wikimedia Commons.
@@ -12857,7 +12863,7 @@ def use_commons_photo():
 
 
 @app.route("/admin/ships/backfill/confirm", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def confirm_backfill_suggestion():
     """
     Accept one name-match suggestion from the backfill preview.
@@ -12960,7 +12966,7 @@ def confirm_backfill_suggestion():
 
 
 @app.route("/admin/ships/registrations/upload_photo", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def upload_ship_registration_photo():
     """
     Attach a photo to one registration, straight from the row.
@@ -13013,7 +13019,7 @@ def upload_ship_registration_photo():
 
 
 @app.route("/admin/ships/registrations/photo_credit", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def edit_ship_photo_credit():
     """
     Correct the provenance of a photo already on file.
@@ -13046,7 +13052,7 @@ def edit_ship_photo_credit():
 
 
 @app.route("/admin/ships/registrations/fetch_photo", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def fetch_ship_registration_photo():
     """
     Look a photo up for one registration, on demand.
@@ -13074,7 +13080,7 @@ def fetch_ship_registration_photo():
 
 
 @app.route("/admin/ships/registrations/delete", methods=["POST"])
-@admin_required
+@admin_required("ships_admin")
 def delete_ship_registration():
     """
     Drop one registration. The hull stays, along with any other periods it has.
@@ -14080,24 +14086,28 @@ def user_avatars(username):
                 {"username": username},
             ).fetchall()
         }
-    discord_ids = {
-        u.username: u.discord_id
-        for u in User.query.filter(
-            User.username.in_(wanted),
-            User.username.in_(allowed) | User.friend_search.is_(True),
-            User.discord_avatar.is_(True),
-            User.discord_id.isnot(None),
-        )
-    }
+    users = User.query.filter(
+        User.username.in_(wanted),
+        User.username.in_(allowed) | User.friend_search.is_(True),
+        User.discord_avatar.is_(True),
+        User.discord_id.isnot(None),
+    ).all()
+    day_ago = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=1)
+    stale = [u for u in users if not u.discord_avatar_checked or u.discord_avatar_checked < day_ago]
     with ThreadPoolExecutor(max_workers=8) as pool:
-        profiles = dict(
-            zip(discord_ids, pool.map(discord_user_profile, discord_ids.values()))
-        )
+        profiles = list(pool.map(discord_user_profile, [u.discord_id for u in stale]))
+    for user, (display, avatar) in zip(stale, profiles):
+        # No name means the lookup failed: keep what was there and ask again next time.
+        if display:
+            user.discord_avatar_url = avatar
+            user.discord_avatar_checked = datetime.now(UTC).replace(tzinfo=None)
+    if stale:
+        authDb.session.commit()
     return jsonify(
         {
-            name: f"{avatar}?size=128"
-            for name, (_display, avatar) in profiles.items()
-            if avatar
+            u.username: f"{u.discord_avatar_url}?size=128"
+            for u in users
+            if u.discord_avatar_url
         }
     )
 
@@ -14378,7 +14388,7 @@ def visited_squares_data(username):
 
 
 @app.route("/admin/active_users")
-@admin_required
+@owner_required
 def active_users():
     with pg_session() as pg:
         rows = pg.execute("""
@@ -14522,7 +14532,7 @@ os.makedirs(LOGO_UPLOAD_FOLDER, exist_ok=True)
 
 
 @app.route("/admin/operators", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def show_operators():
     return render_template(
         "admin/operators.html",
@@ -15280,6 +15290,10 @@ def ensure_auth_db_columns():
             )
         )
         authDb.session.commit()
+    if "discord_avatar_url" not in existing:
+        authDb.session.execute(sqlalchemy.text("ALTER TABLE user ADD COLUMN discord_avatar_url VARCHAR(200)"))
+        authDb.session.execute(sqlalchemy.text("ALTER TABLE user ADD COLUMN discord_avatar_checked DATETIME"))
+        authDb.session.commit()
     if "pending_email" not in existing:
         authDb.session.execute(
             sqlalchemy.text("ALTER TABLE user ADD COLUMN pending_email VARCHAR(100)")
@@ -15305,6 +15319,14 @@ def ensure_auth_db_columns():
             sqlalchemy.text("ALTER TABLE user ADD COLUMN premium_cancel_at DATETIME")
         )
         authDb.session.commit()
+    for scope in ADMIN_SCOPES:
+        if scope not in existing:
+            authDb.session.execute(
+                sqlalchemy.text(f"ALTER TABLE user ADD COLUMN {scope} BOOLEAN NOT NULL DEFAULT 0")
+            )
+    if "admin" in existing:
+        authDb.session.execute(sqlalchemy.text("ALTER TABLE user DROP COLUMN admin"))
+    authDb.session.commit()
     for column in ("share_price", "share_carbon", "leaderboard_squares"):
         if column not in existing:
             authDb.session.execute(

@@ -20,7 +20,7 @@ from src.operators import (
 from src.pg import pg_session
 from src.utils import admin_required, getUser, parse_date
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("operators")
 
 LOGO_UPLOAD_FOLDER = "static/images/operator_logos/new"
 os.makedirs(LOGO_UPLOAD_FOLDER, exist_ok=True)
@@ -31,14 +31,14 @@ operators_api_blueprint = Blueprint("admin_operators", __name__)
 
 
 @operators_api_blueprint.route("", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def get_operators():
     operators = OperatorsRepository.get_operators()
     return jsonify({"operators": operators}), 200
 
 
 @operators_api_blueprint.route("", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def add_operator():
     short_name = request.form.get("short_name")
     long_name = request.form.get("long_name")
@@ -98,21 +98,11 @@ def add_operator():
                 operator_id, f"images/operator_logos/new/{filename}", None
             )
 
-        # Log the successful addition to the save log
-        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open("logs/operator_logo_log.txt", "a", encoding="utf-8") as log:
-            log.write(
-                f"{current_time} - From: {getUser()} - Operator added: {short_name} (ID: {operator_id})\n"
-            )
+        logger.info(f"Operator added: {short_name} (ID: {operator_id})")
 
         return jsonify({"operator": operator}), 201
     except Exception as e:
-        # Log the error
-        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open("logs/operator_logo_save_errors.txt", "a", encoding="utf-8") as log:
-            log.write(
-                f"{current_time} - From: {getUser()} - Error: {e} - Operator: {short_name}\n"
-            )
+        logger.warning(f"Error: {e} - Operator: {short_name}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
@@ -120,7 +110,7 @@ def add_operator():
     "<int:operator_id>/<any(short_name, long_name, operator_type, note):field>",
     methods=["PUT"],
 )
-@admin_required
+@admin_required("operators_admin")
 def update_operator_field(
     operator_id: int, field: Literal["short_name", "long_name", "operator_type", "note"]
 ):
@@ -145,21 +135,21 @@ def update_operator_field(
 
 
 @operators_api_blueprint.route("<int:operator_id>", methods=["DELETE"])
-@admin_required
+@admin_required("operators_admin")
 def delete_operator(operator_id: int):
     OperatorsRepository.delete(operator_id)
     return "", 204
 
 
 @operators_api_blueprint.route("<int:operator_id>/logos", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def get_operator_logos(operator_id: int):
     operator_logos = OperatorsRepository.get_operator_logos(operator_id)
     return jsonify({"logos": operator_logos})
 
 
 @operators_api_blueprint.route("<int:operator_id>/logos", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def add_operator_logo(operator_id: int):
     if not OperatorsRepository.operator_exists(operator_id):
         abort(404, description="operator not found")
@@ -185,33 +175,23 @@ def add_operator_logo(operator_id: int):
             operator_id, f"images/operator_logos/new/{filename}", effective_date
         )
 
-        # Log the successful addition to the save log
-        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open("logs/operator_logo_log.txt", "a", encoding="utf-8") as log:
-            log.write(
-                f"{current_time} - From: {getUser()} - Logo Added for Operator ID: {operator_logo} - Filename: {filename}\n"
-            )
+        logger.info(f"Logo Added for Operator ID: {operator_logo} - Filename: {filename}")
 
         return jsonify({"logo": operator_logo}), 201
     except Exception as e:
-        # Log the error
-        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open("logs/operator_logo_save_errors.txt", "a", encoding="utf-8") as log:
-            log.write(
-                f"{current_time} - From: {getUser()} - Error: {e} - Operator ID: {operator_id}\n"
-            )
+        logger.warning(f"Error: {e} - Operator ID: {operator_id}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
 @operators_api_blueprint.route("logos/<int:logo_id>", methods=["DELETE"])
-@admin_required
+@admin_required("operators_admin")
 def delete_operator_logo(logo_id: int):
     OperatorsRepository.delete_operator_logo(logo_id)
     return "", 204
 
 
 @operators_api_blueprint.route("logos/<int:logo_id>/dark", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def add_dark_logo(logo_id: int):
     logo = request.files.get("logo")
     if not logo:
@@ -228,22 +208,19 @@ def add_dark_logo(logo_id: int):
         os.remove(os.path.join(DARK_LOGO_UPLOAD_FOLDER, filename))
         abort(404, description="logo not found")
 
-    with open("logs/operator_logo_log.txt", "a", encoding="utf-8") as log:
-        log.write(
-            f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - From: {getUser()} - Dark logo added for logo ID: {logo_id} - Filename: {filename}\n"
-        )
+    logger.info(f"Dark logo added for logo ID: {logo_id} - Filename: {filename}")
     return "", 204
 
 
 @operators_api_blueprint.route("logos/<int:logo_id>/dark", methods=["DELETE"])
-@admin_required
+@admin_required("operators_admin")
 def delete_dark_logo(logo_id: int):
     OperatorsRepository.set_dark_logo(logo_id, None)
     return "", 204
 
 
 @operators_api_blueprint.route("missing-operators", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def get_missing_operators():
     """Spellings used on trips that resolve to no operator, by occurrence.
 
@@ -345,7 +322,7 @@ def get_missing_operators():
 
 
 @operators_api_blueprint.route("missing-operators/dismissed", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def get_dismissed_spellings():
     """Spellings taken out of the queue, with how many trips still use them.
 
@@ -382,7 +359,7 @@ def get_dismissed_spellings():
 
 
 @operators_api_blueprint.route("missing-operators/dismissed", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def dismiss_spelling():
     payload = request.get_json(silent=True) or request.form
     spelling = (payload.get("spelling") or "").strip()
@@ -423,7 +400,7 @@ def dismiss_spelling():
 @operators_api_blueprint.route(
     "missing-operators/dismissed/<int:dismissed_id>", methods=["DELETE"]
 )
-@admin_required
+@admin_required("operators_admin")
 def restore_spelling(dismissed_id: int):
     with pg_session() as pg:
         row = pg.execute(
@@ -438,7 +415,7 @@ def restore_spelling(dismissed_id: int):
 
 
 @operators_api_blueprint.route("suggest", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def suggest_operators():
     """Operators whose names look like `name`, to pre-fill the alias picker.
 
@@ -484,7 +461,7 @@ def suggest_operators():
 
 
 @operators_api_blueprint.route("<int:operator_id>/aliases", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def get_operator_aliases(operator_id: int):
     if not OperatorsRepository.operator_exists(operator_id):
         abort(404, description="operator not found")
@@ -492,7 +469,7 @@ def get_operator_aliases(operator_id: int):
 
 
 @operators_api_blueprint.route("<int:operator_id>/aliases", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def add_operator_alias(operator_id: int):
     if not OperatorsRepository.operator_exists(operator_id):
         abort(404, description="operator not found")
@@ -529,7 +506,7 @@ def add_operator_alias(operator_id: int):
 
 
 @operators_api_blueprint.route("aliases/<int:alias_id>", methods=["DELETE"])
-@admin_required
+@admin_required("operators_admin")
 def delete_operator_alias(alias_id: int):
     result = OperatorsRepository.delete_alias(alias_id)
     if result is None:
@@ -538,7 +515,7 @@ def delete_operator_alias(alias_id: int):
 
 
 @operators_api_blueprint.route("<int:operator_id>/group", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def get_operator_group(operator_id: int):
     if not OperatorsRepository.operator_exists(operator_id):
         abort(404, description="operator not found")
@@ -546,7 +523,7 @@ def get_operator_group(operator_id: int):
 
 
 @operators_api_blueprint.route("<int:operator_id>/group", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def link_operator_group(operator_id: int):
     """Count another operator as the same company, without either absorbing the other.
 
@@ -573,7 +550,7 @@ def link_operator_group(operator_id: int):
 
 
 @operators_api_blueprint.route("<int:operator_id>/group", methods=["DELETE"])
-@admin_required
+@admin_required("operators_admin")
 def unlink_operator_group(operator_id: int):
     if not OperatorsRepository.operator_exists(operator_id):
         abort(404, description="operator not found")
@@ -581,7 +558,7 @@ def unlink_operator_group(operator_id: int):
 
 
 @operators_api_blueprint.route("<int:source_id>/merge", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def merge_operators(source_id: int):
     # A JSON body is a plain dict and a form body a MultiDict; indexing works on
     # both, unlike MultiDict's type= coercion.
@@ -604,7 +581,7 @@ def merge_operators(source_id: int):
 
 
 @operators_api_blueprint.route("export.csv", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def export_operators_csv():
     """Operators and their aliases as reviewable CSV.
 
@@ -639,7 +616,7 @@ def export_operators_csv():
 
 
 @operators_api_blueprint.route("import.csv", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def import_operators_csv():
     """Apply an edited operators CSV: rename operators and add aliases by slug.
 
@@ -753,14 +730,14 @@ def import_operators_csv():
 
 
 @operators_api_blueprint.route("trip-operators/check", methods=["GET"])
-@admin_required
+@admin_required("operators_admin")
 def check_trip_operators():
     """Is the derived trip_operators table still in step with trips.operator?"""
     return jsonify(check_trip_operators_consistency())
 
 
 @operators_api_blueprint.route("trip-operators/rebuild", methods=["POST"])
-@admin_required
+@admin_required("operators_admin")
 def rebuild_trip_operators_endpoint():
     """Rebuild the derived table from scratch — the cure for any drift."""
     rows = rebuild_trip_operators()

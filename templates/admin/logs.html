@@ -1,0 +1,86 @@
+{% extends "bootstrap/layout.html" %}
+{% block content %}
+
+{% include nav %}
+<style>
+    .logs-table { font-size: .85rem; }
+    .logs-table td { vertical-align: top; }
+    .logs-table .msg { white-space: pre-wrap; word-break: break-word; }
+    .logs-table pre { font-size: .75rem; margin: .4rem 0 0; max-height: 30rem; overflow: auto; }
+    .lvl { font-weight: 600; }
+    .lvl-WARNING { color: #d39e00; }
+    .lvl-ERROR, .lvl-CRITICAL { color: #dc3545; }
+    .logs-table a.filter { color: inherit; }
+</style>
+<div class="container-fluid px-4">
+    <h1 class="mt-3">Logs</h1>
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-md-3">
+            <label class="form-label small mb-0">Search</label>
+            <input type="search" name="q" class="form-control form-control-sm" value="{{ filters.q or '' }}" placeholder="message, traceback or path">
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small mb-0">Level</label>
+            <select name="level" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for l in ["INFO", "WARNING", "ERROR", "CRITICAL"] %}
+                <option {% if filters.level == l %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-0">Source</label>
+            <select name="logger" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for name in logger_names %}
+                <option {% if filters.logger == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-0">User</label>
+            <input name="username" class="form-control form-control-sm" value="{{ filters.username or '' }}">
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small mb-0">From</label>
+            <input type="date" name="since" class="form-control form-control-sm" value="{{ filters.since or '' }}">
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small mb-0">To</label>
+            <input type="date" name="until" class="form-control form-control-sm" value="{{ filters.until or '' }}">
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-sm btn-primary">Filter</button>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.logs') }}">Clear</a>
+        </div>
+    </form>
+
+    <table class="table table-sm table-striped logs-table">
+        <thead>
+            <tr><th>Time (UTC)</th><th>Level</th><th>Source</th><th>User</th><th>Path</th><th>Message</th></tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td class="text-nowrap">{{ r.ts.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+                <td><a class="filter lvl lvl-{{ r.level }}" href="{{ url_for('admin.logs', **dict(filters, level=r.level)) }}">{{ r.level }}</a></td>
+                <td><a class="filter" href="{{ url_for('admin.logs', **dict(filters, logger=r.logger)) }}">{{ r.logger }}</a></td>
+                <td>{% if r.username %}<a class="filter" href="{{ url_for('admin.logs', **dict(filters, username=r.username)) }}">{{ r.username }}</a>{% endif %}</td>
+                <td class="text-break">{{ r.path or '' }}</td>
+                <td>
+                    <div class="msg">{{ r.message }}</div>
+                    {% if r.exc %}
+                    <details><summary class="small text-danger">Traceback</summary><pre>{{ r.exc }}</pre></details>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-muted">No logs match.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if rows|length == 200 %}
+    <a class="btn btn-sm btn-outline-secondary mb-4" href="{{ url_for('admin.logs', **dict(filters, before_id=rows[-1].id)) }}">Older</a>
+    {% endif %}
+</div>
+{% endblock %}

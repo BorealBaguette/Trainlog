@@ -145,38 +145,40 @@
         border-left: 1px solid #dee2e6;
     }
 
-    /* ── Compact role toggle buttons ───────────────────────────────── */
-    .role-buttons {
+    /* ── Role editor: labelled on/off pills, admin areas apart ───── */
+    .role-group {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         gap: 5px;
+        margin-bottom: 6px;
     }
-
-    .role-icon-btn {
-        position: relative;
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 8px;
+    .role-group-label {
+        width: 7.5rem;
+        font-size: .75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #6c757d;
     }
+    .role-pill {
+        border: 1px solid #ced4da;
+        background: transparent;
+        color: #6c757d;
+        border-radius: 1rem;
+        padding: 1px 10px;
+        font-size: .8rem;
+    }
+    .role-pill:hover { border-color: #6c757d; }
+    .role-pill .fa-solid { color: var(--role); }
+    .role-pill.is-on { background: var(--role); border-color: var(--role); color: #fff; }
+    .role-pill.is-on .fa-solid { color: #fff; }
+    .role-pill:disabled { opacity: .5; }
 
-    .role-icon-btn .role-icon-btn-badge {
-        position: absolute;
-        bottom: -4px;
-        right: -4px;
-        font-size: 0.55rem;
-        width: 14px;
-        height: 14px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: #fff;
-        color: #212529 !important;
-        border-radius: 50%;
-        box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+    .area-count {
+        font-size: .6rem;
+        font-weight: 700;
+        color: #E74C3C;
+        margin-left: -1px;
     }
 
     .premium-badge {
@@ -357,7 +359,7 @@
     <div class="search-help">
         Search matches <strong>everything in the table</strong>: username, email, uid, language
         (code or name), active/inactive, private/link&nbsp;shared/public, discord (or a discord
-        handle), admin/alpha/translator/premium/feature_admin, premium&nbsp;tier
+        handle), admin (or one area: operators, vehicles, ships, stations, coverage)/alpha/translator/premium/feature_admin, premium&nbsp;tier
         (manual, trainlogger, 1st&nbsp;class, rail&nbsp;baron, bmc supporter&nbsp;id),
         cancelled/expired, trip count, km and dates (<code>2026-07</code>).
         Several terms are ANDed (<code>premium manual</code>), and <code>-term</code> excludes
@@ -443,37 +445,40 @@
         return `<span class="status-icon${isOn ? '' : ' is-off'}" ${titleAttr}><i class="${iconClass}" style="${style}"></i></span>`;
     }
 
-    function createRoleActionButton(user, role) {
-        const isRoleActive = user[role];
-        const action = isRoleActive ? 'remove' : 'make';
-        const buttonClass = isRoleActive ? 'btn-warning' : 'btn-success';
-        const actionIcon = isRoleActive ? 'fa-minus' : 'fa-plus';
+    const ADMIN_AREAS = {{ ADMIN_SCOPES | tojson }};
+    const ADMIN_SCOPES = Object.keys(ADMIN_AREAS);
+    const ROLES = Object.assign({}, ADMIN_AREAS, {
+        premium: {label: 'Premium', icon: 'fa-gem', color: '#00CED1'},
+        translator: {label: 'Translator', icon: 'fa-language', color: '#3498DB'},
+        feature_admin: {label: 'Feature admin', icon: 'fa-shield-halved', color: '#2ECC71'},
+        alpha: {label: 'Alpha', icon: 'fa-flask', color: '#9B59B6'}
+    });
 
-        const roleIcons = {
-            admin: 'fa-chess-rook',
-            alpha: 'fa-flask',
-            translator: 'fa-language',
-            premium: 'fa-gem',
-            feature_admin: 'fa-shield-halved'
-        };
+    function adminAreas(user) {
+        return ADMIN_SCOPES.filter(scope => user[scope]).map(scope => ADMIN_AREAS[scope].label);
+    }
 
-        const roleLabels = {
-            admin: 'Admin',
-            alpha: 'Alpha',
-            translator: 'Translator',
-            premium: 'Premium',
-            feature_admin: 'Feature Admin'
-        };
+    function rookIcon(user, isYou) {
+        const areas = adminAreas(user);
+        const on = areas.length > 0 && !isYou;
+        const title = areas.length ? `data-toggle="tooltip" title="Admin: ${areas.join(', ')}"` : '';
+        return `<span class="status-icon${on ? '' : ' is-off'}" ${title}><i class="fa-solid fa-chess-rook" style="${on ? 'color:#E74C3C;' : ''}"></i>${on ? `<sub class="area-count">${areas.length}</sub>` : ''}</span>`;
+    }
 
-        return `<button class="btn ${buttonClass} role-icon-btn roleButton"
-                data-uid="${user.uid}"
-                data-role="${role}"
-                data-action="${action}"
-                data-toggle="tooltip"
-                title="${action === 'make' ? 'Make' : 'Remove'} ${roleLabels[role] || role}">
-                <i class="fa-solid ${roleIcons[role]}"></i>
-                <i class="fa-solid ${actionIcon} role-icon-btn-badge"></i>
-                </button>`;
+    function roleToggle(user, role) {
+        const on = !!user[role];
+        const r = ROLES[role];
+        return `<button type="button" class="role-pill roleButton${on ? ' is-on' : ''}" style="--role: ${r.color}"
+                data-role="${role}" data-action="${on ? 'remove' : 'make'}"
+                title="${on ? 'Remove' : 'Give'} ${r.label}">
+                <i class="fa-solid ${r.icon}"></i> ${r.label}</button>`;
+    }
+
+    function roleEditor(user) {
+        const group = (label, roles, cls) =>
+            `<div class="role-group ${cls}"><span class="role-group-label">${label}</span>${roles.map(r => roleToggle(user, r)).join('')}</div>`;
+        return group('Admin areas', ADMIN_SCOPES, 'role-group-admin')
+            + group('Other roles', ['premium', 'translator', 'feature_admin', 'alpha'], 'role-group-other');
     }
 
     // Initialize DataTable with server-side processing
@@ -529,7 +534,7 @@
 
                         const badgeIcons = [
                             statusIcon('fa-solid fa-crown', isYou, '#F39C12', isYou ? 'You' : ''),
-                            statusIcon('fa-solid fa-chess-rook', !!row.admin && !isYou, '#E74C3C', row.admin ? 'Admin' : ''),
+                            rookIcon(row, isYou),
                             statusIcon('fa-solid fa-shield-halved', !!row.feature_admin, '#2ECC71', row.feature_admin ? 'Feature Admin' : ''),
                             statusIcon('fa-solid fa-gem', !!row.premium, '#00CED1', row.premium ? 'Premium' : ''),
                             statusIcon('fa-solid fa-language', !!row.translator, '#3498DB', row.translator ? 'Translator' : ''),
@@ -658,12 +663,7 @@
                 searchable: false,
                 orderable: false,
                 render: function(data, type, row) {
-                    const adminBtn = createRoleActionButton(row, 'admin');
-                    const alphaBtn = createRoleActionButton(row, 'alpha');
-                    const translatorBtn = createRoleActionButton(row, 'translator');
-                    const premiumBtn = createRoleActionButton(row, 'premium');
-                    const featureAdminBtn = createRoleActionButton(row, 'feature_admin');
-                    return `<div class="role-buttons">${adminBtn}${alphaBtn}${translatorBtn}${premiumBtn}${featureAdminBtn}</div>`;
+                    return roleEditor(row);
                 }
             },
             {
@@ -820,24 +820,39 @@
             }
         });
 
+        // Changes the row in place: reloading the table would close the open details.
         $('#admin tbody').on('click', '.roleButton', function() {
-            const uid = $(this).data('uid');
-            const role = $(this).data('role');
-            const action = $(this).data('action');
-
-            const actionVerb = action === 'make' ? 'make' : 'remove';
-            const message = `Are you sure you want to ${actionVerb} this user a(n) ${role}?`;
-
-            if (confirm(message)) {
-                const url = "{{ url_for('toggle_role', uid=0, role='role_id', action='action') }}"
-                            .replace(0, uid)
-                            .replace('role_id', role)
-                            .replace('action', action);
-
-                $.post(url, function() {
-                    dataTable.ajax.reload(null, false);
-                });
+            const button = $(this);
+            const parent = button.closest('tr.child').prev();
+            const row = dataTable.row(parent);
+            const user = row.data();
+            const role = button.data('role');
+            const action = button.data('action');
+            if (role === 'premium' && action === 'remove'
+                && !confirm(`Take Premium away from ${user.username}? Their Discord tier role goes too.`)) {
+                return;
             }
+            const url = "{{ url_for('toggle_role', uid=0, role='role_id', action='action') }}"
+                        .replace(0, user.uid)
+                        .replace('role_id', role)
+                        .replace('action', action);
+            button.prop('disabled', true);
+            $.post(url)
+                .done(function() {
+                    user[role] = action === 'make';
+                    if (role === 'premium') {
+                        user.premium_tier = null;
+                        user.premium_cancel_at = null;
+                        user.premium_stale = false;
+                    }
+                    button.replaceWith(roleToggle(user, role));
+                    row.invalidate();
+                    initTooltips(parent);
+                })
+                .fail(function(xhr) {
+                    button.prop('disabled', false);
+                    alert((xhr.responseJSON && xhr.responseJSON.error) || 'Could not change the role');
+                });
         });
 
         initTooltips($('#admin_wrapper'));

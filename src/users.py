@@ -24,7 +24,11 @@ class User(authDb.Model):
     last_login = authDb.Column(
         authDb.DateTime, nullable=False, default=lambda: datetime.now(UTC)
     )
-    admin = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    operators_admin = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    vehicles_admin = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    ships_admin = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    stations_admin = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    countries_admin = authDb.Column(authDb.Boolean, nullable=False, default=False)
     alpha = authDb.Column(authDb.Boolean, nullable=False, default=False)
     translator = authDb.Column(authDb.Boolean, nullable=False, default=False)
     user_currency = authDb.Column(authDb.String(3), nullable=False, default="EUR")
@@ -114,6 +118,10 @@ class User(authDb.Model):
     # user appears to others (friends, shared tags, friend search — see
     # user_avatars in app.py). Off by default: nothing is shown unless asked.
     discord_avatar = authDb.Column(authDb.Boolean, nullable=False, default=False)
+    # The Discord picture's address and when it was last asked for: every worker
+    # reads it here instead of asking Discord, which rate-limits those lookups.
+    discord_avatar_url = authDb.Column(authDb.String(200), nullable=True)
+    discord_avatar_checked = authDb.Column(authDb.DateTime, nullable=True)
     # Email change requested but not yet confirmed. `email` itself only updates
     # once the user clicks the link sent to `pending_email` (see
     # /u/<username>/change_email), so a user can't take over an inbox they don't
@@ -133,7 +141,11 @@ class User(authDb.Model):
             "lang": self.lang,
             "leaderboard": self.leaderboard,
             "leaderboard_squares": self.leaderboard_squares,
-            "admin": self.admin,
+            "operators_admin": self.operators_admin,
+            "vehicles_admin": self.vehicles_admin,
+            "ships_admin": self.ships_admin,
+            "stations_admin": self.stations_admin,
+            "countries_admin": self.countries_admin,
             "alpha": self.alpha,
             "translator": self.translator,
             "creation_date": self.creation_date,

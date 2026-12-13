@@ -586,7 +586,7 @@ body {
 <div class="ts-header">
   <h1>{{ tsBuilderTitle }}</h1>
   <span class="ts-header-sub">mlgtraffic.net · wagon collection</span>
-  {% if is_admin %}
+  {% if is_vehicles_admin %}
   <div class="spacer"></div>
   {% if view_as %}
   <span class="ts-viewas-badge" title="Read-only admin debug view">👁 Viewing as <strong>{{ view_as }}</strong></span>
@@ -676,7 +676,7 @@ body {
   <div class="ts-dialog">
     <h2 id="modalTitle">{{ tsModalNewTitle }}</h2>
     <input type="text" id="modalTsName" placeholder="{{ tsTrainsetNamePlaceholder }}" maxlength="80">
-    {% if is_admin %}
+    {% if is_vehicles_admin %}
     <div class="ts-admin-toggle" id="adminToggle">
       <label>
         <input type="checkbox" id="modalIsAdmin">
@@ -698,7 +698,7 @@ const READONLY = !!VIEW_AS;               // view-as is a read-only mirror
 // In view-as mode, render the panel from the target user's perspective:
 // scope "my trainsets" / edit affordances to them, not to the admin.
 const tplUsername = VIEW_AS || {{ username | tojson }};
-const tplIsAdmin  = READONLY ? false : {{ is_admin | tojson }};
+const tplIsAdmin  = READONLY ? false : {{ is_vehicles_admin | tojson }};
 
 // Append the admin ?as=<user> scope to trainset API calls when debugging.
 function withAs(url) {

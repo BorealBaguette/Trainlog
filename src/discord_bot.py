@@ -7,15 +7,20 @@ the Discord REST API supports directly via bot-token auth.
 
 import json
 import logging
+import os
 import time
 
 import requests
 
 from py.utils import load_config
+from src.consts import Env
+from src.utils import ADMIN_SCOPES
 
-# Shares the dedicated "bmc" logger (see logging.conf / src/api/bmc.py) since
-# Discord role sync is always triggered by a BMC event or the manual toggle.
+# Role changes share the "bmc" logger (see logging.conf / src/api/bmc.py), part of
+# the history at /admin/logs. Lookups and webhook posts are routine: their own
+# logger, console only.
 logger = logging.getLogger("bmc")
+discord_logger = logging.getLogger("discord")
 
 DISCORD_API = "https://discord.com/api/v10"
 
@@ -27,11 +32,20 @@ TIER_ROLE_KEYS = {
 }
 
 
-def _set_role(discord_id: str, role_id: str, grant: bool) -> bool:
+def _role_sync_config():
+    """Bot token and guild id, or (None, None) outside production: dev and local
+    instances share the real Discord server, so they change its roles only when
+    their config says discord.sync_roles: true."""
     config = load_config().get("discord", {})
-    bot_token, guild_id = config.get("bot_token"), config.get("guild_id")
+    if os.environ.get("ENVIRONMENT") != Env.PROD.value and not config.get("sync_roles"):
+        return None, None
+    return config.get("bot_token"), config.get("guild_id")
+
+
+def _set_role(discord_id: str, role_id: str, grant: bool) -> bool:
+    bot_token, guild_id = _role_sync_config()
     if not (bot_token and guild_id):
-        logger.warning("Discord bot not configured; skipping role sync for %s", discord_id)
+        logger.info("Discord role sync off here; skipping %s", discord_id)
         return False
 
     url = f"{DISCORD_API}/guilds/{guild_id}/members/{discord_id}/roles/{role_id}"
@@ -86,12 +100,76 @@ def sync_discord_tier(user, tier: str | None) -> None:
         _set_role(user.discord_id, role_id, grant=(key == target_key))
 
 
+# Area role name -> Discord role id, per process.
+_AREA_ROLES = {}
+
+
+def _area_role_id(area):
+    """The id of the Discord role named after `area`, created if the server has none
+    yet: no permissions, no colour, mentionable."""
+    name = f"{area['label']} admin"
+    if name in _AREA_ROLES:
+        return _AREA_ROLES[name]
+    bot_token, guild_id = _role_sync_config()
+    if not (bot_token and guild_id):
+        return None
+    url = f"{DISCORD_API}/guilds/{guild_id}/roles"
+    headers = {"Authorization": f"Bot {bot_token}"}
+    try:
+        roles = requests.get(url, headers=headers, timeout=10)
+        roles.raise_for_status()
+        role = next((r for r in roles.json() if r["name"] == name), None)
+        if role is None:
+            role = requests.post(url, headers=headers, timeout=10, json={
+                "name": name,
+                "permissions": "0",
+                "mentionable": True,
+            })
+            role.raise_for_status()
+            role = role.json()
+            logger.info("Discord role created: %s (%s)", name, role["id"])
+    except requests.RequestException as e:
+        logger.warning("Discord role lookup failed for %s: %s", name, e)
+        return None
+    _AREA_ROLES[name] = role["id"]
+    return role["id"]
+
+
+def sync_discord_areas(user, scopes, unlinking=False) -> None:
+    """Make the Discord role of each admin area in `scopes` match the user's flag,
+    so an area's admins can be @mentioned. Never raises, like sync_discord_tier."""
+    if not user.discord_id:
+        return
+    for scope in scopes:
+        area = ADMIN_SCOPES[scope]
+        role_id = _area_role_id(area)
+        if role_id and not _set_role(user.discord_id, role_id, grant=getattr(user, scope) and not unlinking):
+            # The role may have been deleted in Discord: look it up again next time.
+            _AREA_ROLES.pop(f"{area['label']} admin", None)
+
+
 # Guild display names, cached so a tick that posts several trips does not ask
 # Discord for the same member again. Keyed by discord_id -> (expires, name,
 # avatar_url). Per-process, so every gunicorn worker keeps its own; the point is
 # to avoid a burst of identical calls, not to be a shared cache.
 _MEMBER_CACHE = {}
 _MEMBER_TTL = 3600
+# A failed lookup is remembered this long, so pages do not ask again on every load.
+_FAILED_TTL = 300
+
+
+def _lookup(url, bot_token):
+    """GET a Discord API url; when rate limited, wait as long as Discord says, once."""
+    headers = {"Authorization": f"Bot {bot_token}"}
+    response = requests.get(url, headers=headers, timeout=10)
+    if response.status_code == 429:
+        try:
+            wait = float(response.json().get("retry_after", 1))
+        except ValueError:
+            wait = 1
+        time.sleep(min(wait, 5))
+        response = requests.get(url, headers=headers, timeout=10)
+    return response
 
 
 def guild_display_name(discord_id: str):
@@ -116,20 +194,18 @@ def guild_display_name(discord_id: str):
         return None, None
 
     try:
-        response = requests.get(
-            f"{DISCORD_API}/guilds/{guild_id}/members/{discord_id}",
-            headers={"Authorization": f"Bot {bot_token}"},
-            timeout=10,
-        )
+        response = _lookup(f"{DISCORD_API}/guilds/{guild_id}/members/{discord_id}", bot_token)
         if response.status_code != 200:
-            logger.info(
+            discord_logger.info(
                 "Discord member lookup for %s: %s %s",
                 discord_id, response.status_code, response.text,
             )
+            _MEMBER_CACHE[discord_id] = (time.time() + _FAILED_TTL, None, None)
             return None, None
         member = response.json()
     except (requests.RequestException, ValueError) as e:
-        logger.warning("Discord API error while looking up member %s: %s", discord_id, e)
+        discord_logger.warning("Discord API error while looking up member %s: %s", discord_id, e)
+        _MEMBER_CACHE[discord_id] = (time.time() + _FAILED_TTL, None, None)
         return None, None
 
     user = member.get("user") or {}
@@ -172,20 +248,18 @@ def discord_user_profile(discord_id: str):
         return None, None
 
     try:
-        response = requests.get(
-            f"{DISCORD_API}/users/{discord_id}",
-            headers={"Authorization": f"Bot {bot_token}"},
-            timeout=10,
-        )
+        response = _lookup(f"{DISCORD_API}/users/{discord_id}", bot_token)
         if response.status_code != 200:
-            logger.info(
+            discord_logger.info(
                 "Discord user lookup for %s: %s %s",
                 discord_id, response.status_code, response.text,
             )
+            _USER_CACHE[discord_id] = (time.time() + _FAILED_TTL, None, None)
             return None, None
         user = response.json()
     except (requests.RequestException, ValueError) as e:
-        logger.warning("Discord API error while looking up user %s: %s", discord_id, e)
+        discord_logger.warning("Discord API error while looking up user %s: %s", discord_id, e)
+        _USER_CACHE[discord_id] = (time.time() + _FAILED_TTL, None, None)
         return None, None
 
     name = user.get("global_name") or user.get("username")
@@ -219,7 +293,7 @@ def post_webhook_message(
     post (the trip announcer polls in a loop and tries again next tick).
     """
     if not webhook_url:
-        logger.warning("No trips webhook configured; skipping message")
+        discord_logger.warning("No trips webhook configured; skipping message")
         return False
 
     # flags 1<<2 is SUPPRESS_EMBEDS: the trip link would otherwise unfurl into
@@ -252,13 +326,13 @@ def post_webhook_message(
         )
         if response.status_code in (200, 201):
             return response.json().get("id")
-        logger.warning(
+        discord_logger.warning(
             "Discord webhook message failed: %s %s",
             response.status_code, response.text,
         )
         return False
     except requests.RequestException as e:
-        logger.warning("Discord API error while posting via webhook: %s", e)
+        discord_logger.warning("Discord API error while posting via webhook: %s", e)
     return None
 
 
@@ -274,7 +348,7 @@ def delete_webhook_message(webhook_url: str, message_id: str) -> bool:
     caller can keep its record of it and let the user try again.
     """
     if not webhook_url:
-        logger.warning(
+        discord_logger.warning(
             "No trips webhook configured; cannot delete message %s", message_id
         )
         return False
@@ -289,10 +363,10 @@ def delete_webhook_message(webhook_url: str, message_id: str) -> bool:
         )
         if response.status_code in (204, 404):
             return True
-        logger.warning(
+        discord_logger.warning(
             "Discord webhook message delete failed: %s %s",
             response.status_code, response.text,
         )
     except requests.RequestException as e:
-        logger.warning("Discord API error while deleting webhook message: %s", e)
+        discord_logger.warning("Discord API error while deleting webhook message: %s", e)
     return False

@@ -455,15 +455,28 @@ def login_required(f):
     return decorated_function
 
 
-def admin_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        user = User.query.filter_by(username=session.get("logged_in")).first()
-        if not ((user and user.admin) or session.get(owner)):
-            abort(401)
-        return f(*args, **kwargs)
+# Each admin area is its own flag on User; nobody holds them all but the owner.
+ADMIN_SCOPES = {
+    "operators_admin": {"label": "Operators", "icon": "fa-building", "color": "#B8860B"},
+    "vehicles_admin": {"label": "Vehicles", "icon": "fa-train", "color": "#D35400"},
+    "ships_admin": {"label": "Ships", "icon": "fa-ship", "color": "#1F5FA8"},
+    "stations_admin": {"label": "Stations", "icon": "fa-location-dot", "color": "#C2185B"},
+    "countries_admin": {"label": "Coverage", "icon": "fa-flag", "color": "#5D8A1F"},
+}
 
-    return decorated_function
+
+def admin_required(scope):
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            user = User.query.filter_by(username=session.get("logged_in")).first()
+            if not ((user and getattr(user, scope)) or session.get(owner)):
+                abort(401)
+            return f(*args, **kwargs)
+
+        return decorated_function
+
+    return decorator
 
 
 def translator_required(f):
@@ -703,6 +716,7 @@ def parse_date(date: str):
     except Exception:
         logger.error(f"Date format not recognized: {date} ({type(date)})")
         raise
+
 
 def flag_stations(trip_id, patched):
     """Give a patched station name without a flag its country's, from where the trip

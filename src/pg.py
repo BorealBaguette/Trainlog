@@ -158,7 +158,7 @@ def setup_db():
         logger.info("Database was detected to be empty")
         # check the current environment; in production, raise an error
         env = os.environ["ENVIRONMENT"]
-        if env == Env.PROD:
+        if env == Env.PROD.value:
             logger.error(
                 "Database was detected empty in production. "
                 "Not attempting to create it to prevent any potential damage"

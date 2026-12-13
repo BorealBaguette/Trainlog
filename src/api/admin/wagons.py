@@ -217,7 +217,7 @@ def _save_image(f, rel_path_noext: str) -> str:
 
 
 @wagons_admin_blueprint.route("", methods=["GET"])
-@admin_required
+@admin_required("vehicles_admin")
 def list_wagons():
     draw   = request.args.get("draw",   1,   type=int)
     start  = request.args.get("start",  0,   type=int)
@@ -342,7 +342,7 @@ def apply_updates(wname: str, updates: dict) -> bool:
 
 
 @wagons_admin_blueprint.route("<string:wname>", methods=["PUT"])
-@admin_required
+@admin_required("vehicles_admin")
 def update_wagon(wname: str):
     """Bulk-update any editable fields from a JSON body."""
     try:
@@ -355,7 +355,7 @@ def update_wagon(wname: str):
 
 
 @wagons_admin_blueprint.route("<string:wname>/<field>", methods=["PUT"])
-@admin_required
+@admin_required("vehicles_admin")
 def update_wagon_field(wname: str, field: str):
     if field not in _EDITABLE_FIELDS:
         return jsonify({"error": "invalid field"}), 400
@@ -415,7 +415,7 @@ def replace_image(wname: str, side: str, f) -> dict:
 
 
 @wagons_admin_blueprint.route("<string:wname>/image-file", methods=["POST"])
-@admin_required
+@admin_required("vehicles_admin")
 def upload_wagon_image(wname: str):
     """Replace an existing wagon's image file(s).
     Form fields: file (required), side ('', 'L', or 'R').
@@ -457,7 +457,7 @@ _SUGGEST_FIELDS = ("category", "subcategory", "era", "author", "license",
 
 
 @wagons_admin_blueprint.route("suggestions", methods=["GET"])
-@admin_required
+@admin_required("vehicles_admin")
 def wagon_suggestions():
     """
     Existing values for each repeatable field, most-used first.
@@ -494,7 +494,7 @@ def wagon_suggestions():
 
 
 @wagons_admin_blueprint.route("suggest-cuts", methods=["POST"])
-@admin_required
+@admin_required("vehicles_admin")
 def suggest_wagon_cuts():
     """
     Propose where an uploaded multi-car strip can be split into individual cars.
@@ -621,7 +621,7 @@ def _create_split(base_fields: dict, image_type: str, cuts: list[int],
 
 
 @wagons_admin_blueprint.route("", methods=["POST"])
-@admin_required
+@admin_required("vehicles_admin")
 def create_wagon():
     """Create a wagon from multipart form data (image upload included)."""
     label      = (request.form.get("label")      or "").strip()
@@ -751,7 +751,7 @@ def insert_wagon(label: str, name_in: str, base_fields: dict, image_type: str,
 
 
 @wagons_admin_blueprint.route("<string:wname>", methods=["DELETE"])
-@admin_required
+@admin_required("vehicles_admin")
 def delete_wagon(wname: str):
     with pg_session() as pg:
         if not pg.execute("SELECT 1 FROM wagons WHERE name = :n", {"n": wname}).fetchone():

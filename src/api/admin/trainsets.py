@@ -106,7 +106,7 @@ def _trainset_usage() -> tuple[dict[int, int], dict[int, int]]:
 
 
 @trainsets_admin_blueprint.route("", methods=["GET"])
-@admin_required
+@admin_required("vehicles_admin")
 def list_trainsets():
     draw   = request.args.get("draw",   1,   type=int)
     start  = request.args.get("start",  0,   type=int)
@@ -194,7 +194,7 @@ def list_trainsets():
 
 
 @trainsets_admin_blueprint.route("<int:tid>/units", methods=["GET"])
-@admin_required
+@admin_required("vehicles_admin")
 def trainset_units(tid):
     """Enriched units for one trainset, for the admin table's design preview.
 
