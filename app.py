@@ -7994,9 +7994,6 @@ def here_route_display(
         reverse=True,
     )
 
-    # 4) Pass trips into the template as JSON
-    trips_json = json.dumps(sortedTripList)
-
     # 5) Checks if there's a user for colorblind information
     user_obj = None
     colorblind = False
@@ -8010,7 +8007,7 @@ def here_route_display(
     return render_template(
         "here_routing.html",  # see below
         title=lang[session["userinfo"]["lang"]]["routeTrip"],
-        trips_json=trips_json,
+        trips=sortedTripList,
         username=username,
         colorblind=colorblind,
         **lang[session["userinfo"]["lang"]],
@@ -8082,14 +8079,11 @@ def google_route_display(
         trips, key=lambda d: d["trip"]["utc_filtered_start_datetime"], reverse=True
     )
 
-    # 4) Pass trips into the template as JSON
-    trips_json = json.dumps(sortedTripList)
-
     # You can reuse "here_routing.html" or create a new template "google_routing.html"
     return render_template(
         "here_routing.html",
         title=lang[session["userinfo"]["lang"]]["routeTrip"],
-        trips_json=trips_json,
+        trips=sortedTripList,
         username=username,
         **lang[session["userinfo"]["lang"]],
         **session["userinfo"],

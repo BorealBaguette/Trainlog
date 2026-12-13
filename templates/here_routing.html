@@ -678,7 +678,7 @@ L.control.myControl({
 
 
 
-  var trips = JSON.parse(`{{ trips_json|safe }}`);
+  var trips = {{ trips|tojson }};
   trips.reverse();
   buildItinerary(trips, []);
   placePolylines(trips);
