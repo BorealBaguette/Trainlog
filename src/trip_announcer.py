@@ -92,10 +92,24 @@ MANUAL_POST_GRACE = timedelta(hours=1)
 # drawn in the app (Font Awesome classes, map colours), and Discord has no use
 # for either.
 TYPE_EMOJI = {
-    "train": "🚆", "tram": "🚊", "metro": "🚇", "funicular": "🚞", "rail": "🚂",
-    "air": "✈️", "bus": "🚌", "ferry": "⛴️", "helicopter": "🚁",
-    "aerialway": "🚡", "walk": "🚶", "cycle": "🚲", "ski": "⛷️",
-    "scooter": "🛴", "car": "🚗",
+    "train": "🚆",
+    "tram": "🚊",
+    "metro": "🚇",
+    "funicular": "🚞",
+    "rail": "🚂",
+    "air": "✈️",
+    "bus": "🚌",
+    "ferry": "⛴️",
+    "helicopter": "🚁",
+    "aerialway": "🚡",
+    "walk": "🚶",
+    "cycle": "🚲",
+    "ski": "⛷️",
+    "scooter": "🛴",
+    "car": "🚗",
+    "accommodation": "🛏️",
+    "poi": "📍",
+    "restaurant": "🍽️",
 }
 
 
@@ -212,7 +226,10 @@ def _post_to_user_webhooks(trip, username, discord_id, body, card, auto_only=Fal
     name, avatar = discord_user_profile(discord_id) if discord_id else (None, None)
     for hook in enabled_webhooks(trip["user_id"], auto_only):
         message_id = post_webhook_message(
-            hook["url"], body, username=name or username, file=card,
+            hook["url"],
+            body,
+            username=name or username,
+            file=card,
             avatar_url=avatar,
         )
         if message_id:
@@ -528,11 +545,11 @@ def _flags(countries) -> str:
 
 def _has_flag(name) -> bool:
     """Whether a station name already begins with a regional-indicator flag."""
-    return bool(name) and "\U0001F1E6" <= name[0] <= "\U0001F1FF"
+    return bool(name) and "\U0001f1e6" <= name[0] <= "\U0001f1ff"
 
 
 def _time(value, delay_seconds) -> str:
-    """"18:43" or "18:43 (+7)" — local clock time, delay in whole minutes."""
+    """ "18:43" or "18:43 (+7)" — local clock time, delay in whole minutes."""
     if value is None:
         return ""
     text = value.strftime("%H:%M")
@@ -551,9 +568,7 @@ def format_announcement(trip, has_card=False) -> str:
     otherwise appear twice in one message.
     """
     emoji = TYPE_EMOJI.get(trip["trip_type"], "🚆")
-    header = " ".join(
-        part for part in (trip["operator"], trip["line_name"]) if part
-    )
+    header = " ".join(part for part in (trip["operator"], trip["line_name"]) if part)
     # Station names are already stored with their country flag ("🇩🇪 Berlin
     # Hbf"), so the header only needs one when the stations carry none.
     flags = _flags(trip["countries"]) if not _has_flag(trip["origin_station"]) else ""
@@ -616,8 +631,16 @@ def _worth_waiting(trip, now) -> bool:
     return now < departure + ANNOUNCE_WINDOW - CARDLESS_MARGIN
 
 
-def _announce(webhook_url, trip, username, discord_id=None, release_on_error=True,
-              card=None, body=None, auto_only=False) -> bool:
+def _announce(
+    webhook_url,
+    trip,
+    username,
+    discord_id=None,
+    release_on_error=True,
+    card=None,
+    body=None,
+    auto_only=False,
+) -> bool:
     """Post one already-claimed trip. True if it made it into the channel."""
     if card is None:
         card, _ = _card(trip["trip_id"])
@@ -695,14 +718,20 @@ def announce_due_trips(webhook_url, now=None) -> int:
             body = format_announcement(trip, has_card=card is not None)
         except Exception:
             _release(trip["trip_id"])
-            logger.exception("Trip %s could not be prepared to announce",
-                             trip["trip_id"])
+            logger.exception(
+                "Trip %s could not be prepared to announce", trip["trip_id"]
+            )
             continue
 
         username, discord_id, to_main = users[trip["user_id"]]
         if _announce(
             webhook_url if to_main else None,
-            trip, username, discord_id, card=card, body=body, auto_only=True,
+            trip,
+            username,
+            discord_id,
+            card=card,
+            body=body,
+            auto_only=True,
         ):
             posted += 1
     return posted
