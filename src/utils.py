@@ -16,15 +16,15 @@ import requests
 from flask import abort, redirect, request, session, url_for
 from timezonefinder import TimezoneFinder
 
-# TimezoneFinder loads its boundary data on construction, which is expensive. It is
-# thread-safe for read-only lookups, so build it once and reuse it everywhere.
-_timezone_finder = TimezoneFinder()
-
-from py.utils import getCountryFromCoordinates, get_flag_emoji, load_config
-from src.consts import DbNames, Env
+from py.utils import get_flag_emoji, getCountryFromCoordinates, load_config
+from src.consts import Env
 from src.pg import pg_session
 from src.sql.trips import get_current_trip_query
 from src.users import Friendship, User, authDb
+
+# TimezoneFinder loads its boundary data on construction, which is expensive. It is
+# thread-safe for read-only lookups, so build it once and reuse it everywhere.
+_timezone_finder = TimezoneFinder()
 
 logger = logging.getLogger(__name__)
 
@@ -249,30 +249,36 @@ def processDates(new_trip, new_path):
     )
 
 
+# The two Xinjiang zones follow Beijing time (UTC+8) in practice, not the IANA
+# +06:00. getUtcDatetime/getLocalDatetime (and the ICS feed, via get_zone_timezone)
+# must agree on this, so the decision lives here as the single source of truth.
+XINJIANG_OVERRIDE_ZONES = ("Asia/Urumqi", "Asia/Kashgar")
+
+
+def get_zone_timezone(timezone_str):
+    """The tzinfo the app interprets a zone name as.
+
+    Honours the Xinjiang override (Asia/Urumqi, Asia/Kashgar → fixed UTC+8, since
+    the region follows Beijing time, not the IANA +06:00); any other zone uses its
+    real IANA definition.
+    """
+    if timezone_str in XINJIANG_OVERRIDE_ZONES:
+        return pytz.FixedOffset(480)  # 480 minutes = 8 hours
+    return pytz.timezone(timezone_str)
+
+
 def getUtcDatetime(lat, lng, dateTime):
     timezone_str = _timezone_finder.timezone_at(lat=lat, lng=lng)
-
-    # Handle override for specific zones
-    if timezone_str in ["Asia/Urumqi", "Asia/Kashgar"]:
-        # Force UTC+8 manually
-        timezone = pytz.FixedOffset(480)  # 480 minutes = 8 hours
-        localized_datetime = timezone.localize(dateTime)
-    else:
-        timezone = pytz.timezone(timezone_str)
-        localized_datetime = timezone.localize(dateTime)
-
+    localized_datetime = get_zone_timezone(timezone_str).localize(dateTime)
     utc_datetime = localized_datetime.astimezone(pytz.utc).replace(tzinfo=None)
     return utc_datetime
 
 
 def getLocalDatetime(lat, lng, dateTime):
     timezone_str = _timezone_finder.timezone_at(lat=lat, lng=lng)
-
-    if timezone_str in ["Asia/Urumqi", "Asia/Kashgar"]:
-        local_timezone = pytz.FixedOffset(480)  # 480 minutes = 8 hours
-    else:
-        local_timezone = pytz.timezone(timezone_str)
-    local_datetime = dateTime.astimezone(local_timezone).replace(tzinfo=None)
+    local_datetime = dateTime.astimezone(get_zone_timezone(timezone_str)).replace(
+        tzinfo=None
+    )
     return local_datetime
 
 
@@ -280,7 +286,9 @@ def sendEmail(address, subject, message):
     config = load_config()
 
     try:
-        server = smtplib.SMTP(config["smtp"]["server"], config["smtp"]["port"], timeout=10)
+        server = smtplib.SMTP(
+            config["smtp"]["server"], config["smtp"]["port"], timeout=10
+        )
 
         server.starttls()  # Secure the connection
         server.login(config["smtp"]["user"], config["smtp"]["password"])
@@ -457,10 +465,18 @@ def login_required(f):
 
 # Each admin area is its own flag on User; nobody holds them all but the owner.
 ADMIN_SCOPES = {
-    "operators_admin": {"label": "Operators", "icon": "fa-building", "color": "#B8860B"},
+    "operators_admin": {
+        "label": "Operators",
+        "icon": "fa-building",
+        "color": "#B8860B",
+    },
     "vehicles_admin": {"label": "Vehicles", "icon": "fa-train", "color": "#D35400"},
     "ships_admin": {"label": "Ships", "icon": "fa-ship", "color": "#1F5FA8"},
-    "stations_admin": {"label": "Stations", "icon": "fa-location-dot", "color": "#C2185B"},
+    "stations_admin": {
+        "label": "Stations",
+        "icon": "fa-location-dot",
+        "color": "#C2185B",
+    },
     "countries_admin": {"label": "Coverage", "icon": "fa-flag", "color": "#5D8A1F"},
 }
 
@@ -690,7 +706,7 @@ def external_url(*args, **kwargs):
     """
     url = url_for(*args, _external=True, **kwargs)
     if os.environ.get("ENVIRONMENT") != Env.LOCAL.value and url.startswith("http://"):
-        url = "https://" + url[len("http://"):]
+        url = "https://" + url[len("http://") :]
     return url
 
 
@@ -722,8 +738,10 @@ def flag_stations(trip_id, patched):
     """Give a patched station name without a flag its country's, from where the trip
     starts or ends: pages split the flag off a name's first two characters."""
     missing = [
-        column for column in ("origin_station", "destination_station")
-        if patched.get(column) and not re.match(r"[\U0001F1E6-\U0001F1FF]{2}", str(patched[column]))
+        column
+        for column in ("origin_station", "destination_station")
+        if patched.get(column)
+        and not re.match(r"[\U0001F1E6-\U0001F1FF]{2}", str(patched[column]))
     ]
     if not missing:
         return

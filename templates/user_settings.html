@@ -987,6 +987,72 @@
               {% endif %}
             </script>
 
+            <hr class="my-4">
+
+            <div class="settings2-integration-row">
+              <div>
+                <div class="fw-semibold"><i class="fa-solid fa-calendar-days me-1"></i> {{ icsIntegrationTitle }}</div>
+                <div class="settings2-hint">{{ icsIntegrationHint }}</div>
+
+                <form method="POST" action="{{ url_for('ics.set_enabled', username=username) }}" class="form-check form-switch mt-2">
+                  <input class="form-check-input" type="checkbox" id="ics_feed_enabled" name="ics_feed_enabled" onchange="this.form.submit()" {% if ics_feed_enabled %}checked{% endif %}>
+                  <label class="form-check-label" for="ics_feed_enabled">{{ icsEnabledLabel }}</label>
+                </form>
+
+                {% if ics_feed_enabled %}
+                <label class="form-label small fw-semibold mt-2 mb-1">{{ icsTokenUrlLabel }}</label>
+                <div class="input-group input-group-sm">
+                  <input type="text" class="form-control font-monospace" id="icsFeedUrl" value="{{ ics_feed_url }}" readonly>
+                  <button class="btn btn-outline-secondary" type="button" id="copyIcsUrl" title="{{ copy }}"><i class="bi bi-clipboard"></i></button>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" title="{{ icsSubscribe }}">
+                      <i class="fa-solid fa-calendar-plus"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li><a class="dropdown-item ics-deeplink" href="#" data-app="google" data-target="icsFeedUrl">{{ icsGoogle }}</a></li>
+                      <li><a class="dropdown-item ics-deeplink" href="#" data-app="outlook" data-target="icsFeedUrl">{{ icsOutlook }}</a></li>
+                      <li><a class="dropdown-item ics-deeplink" href="#" data-app="apple" data-target="icsFeedUrl">{{ icsApple }}</a></li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 mt-2">
+                  <form method="POST" action="{{ url_for('ics.regenerate_token', username=username) }}" onsubmit="return confirm({{ icsRegenerateConfirm|tojson }});" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-warning"><i class="fa-solid fa-rotate me-1"></i>{{ icsRegenerate }}</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('ics.clear_cache', username=username) }}" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ icsCacheClearHint }}"><i class="fa-solid fa-eraser me-1"></i>{{ clearCache }}</button>
+                  </form>
+                </div>
+
+                {% if share_level >= 2 %}
+                <form method="POST" action="{{ url_for('ics.set_public_feed', username=username) }}" class="form-check form-switch mt-3">
+                  <input class="form-check-input" type="checkbox" id="ics_public_feed" name="ics_public_feed" onchange="this.form.submit()" {% if ics_public_feed %}checked{% endif %}>
+                  <label class="form-check-label" for="ics_public_feed">{{ icsPublicFeedLabel }}</label>
+                </form>
+
+                {% if ics_public_feed %}
+                <label class="form-label small fw-semibold mt-2 mb-1">{{ icsPublicUrlLabel }}</label>
+                <div class="input-group input-group-sm">
+                  <input type="text" class="form-control font-monospace" id="icsPublicFeedUrl" value="{{ ics_public_feed_url }}" readonly>
+                  <button class="btn btn-outline-secondary" type="button" id="copyIcsPublicUrl" title="{{ copy }}"><i class="bi bi-clipboard"></i></button>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" title="{{ icsSubscribe }}">
+                      <i class="fa-solid fa-calendar-plus"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li><a class="dropdown-item ics-deeplink" href="#" data-app="google" data-target="icsPublicFeedUrl">{{ icsGoogle }}</a></li>
+                      <li><a class="dropdown-item ics-deeplink" href="#" data-app="outlook" data-target="icsPublicFeedUrl">{{ icsOutlook }}</a></li>
+                      <li><a class="dropdown-item ics-deeplink" href="#" data-app="apple" data-target="icsPublicFeedUrl">{{ icsApple }}</a></li>
+                    </ul>
+                  </div>
+                </div>
+                {% endif %}
+                {% endif %}
+                {% endif %}
+              </div>
+            </div>
+
           </div>
         </div>
 
@@ -1196,5 +1262,39 @@
       });
     });
   })();
+
+  // Subscribe a feed URL into a calendar app (deep link)
+  document.querySelectorAll(".ics-deeplink").forEach(link => {
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      const url = document.getElementById(this.dataset.target).value;
+      const app = this.dataset.app;
+      const encoded = encodeURIComponent(url);
+      if (app === "google") {
+        window.open("https://calendar.google.com/calendar/r?cid=" + encoded, "_blank");
+      } else if (app === "outlook") {
+        window.open("https://outlook.live.com/calendar/0/addfromweb?url=" + encoded, "_blank");
+      } else if (app === "apple") {
+        window.location.href = "webcal://" + url.replace(/^https?:\/\//, "");
+      }
+    });
+  });
+
+  // Copy ICS feed URLs
+  const icsCopyButtons = [
+    ["copyIcsUrl", "icsFeedUrl"],
+    ["copyIcsPublicUrl", "icsPublicFeedUrl"],
+  ];
+  icsCopyButtons.forEach(([btnId, inputId]) => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      navigator.clipboard.writeText(document.getElementById(inputId).value).then(() => {
+        const icon = this.querySelector("i");
+        icon.className = "bi bi-check-lg";
+        setTimeout(() => { icon.className = "bi bi-clipboard"; }, 1500);
+      });
+    });
+  });
 </script>
 {% endblock %}
