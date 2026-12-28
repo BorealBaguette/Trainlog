@@ -1078,6 +1078,7 @@ def saveTripToDb(username, newTrip, newPath, trip_type="train", altitude=None, t
         )
 
     user_id = User.query.filter_by(username=username).first().uid
+    has_price = newTrip.get("price") not in (None, "")
 
     # The ground's heights under a path that follows it and the router's tunnel/bridge
     # stretches (src/track_profile.py). A caller's own altitude (an FR24 or GPX track) wins.
@@ -1113,8 +1114,9 @@ def saveTripToDb(username, newTrip, newPath, trip_type="train", altitude=None, t
         waypoints=sanitize_param(newTrip["waypoints"]),
         notes=sanitize_param(newTrip["notes"]),
         price=sanitize_param(newTrip["price"]),
-        currency=sanitize_param(newTrip["currency"]),
-        purchasing_date=sanitize_param(newTrip["purchasing_date"]),
+        # the form's currency select is never empty
+        currency=sanitize_param(newTrip["currency"]) if has_price else None,
+        purchasing_date=sanitize_param(newTrip["purchasing_date"]) if has_price else None,
         ticket_ids=newTrip["ticket_ids"],
         is_project=start_datetime == 1 or end_datetime == 1,
         path=newPath,
