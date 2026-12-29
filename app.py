@@ -1401,7 +1401,11 @@ def create_authDb():
         username=user_data["username"],
         email=user_data["email"],
         pass_hash=hashed_pass,
-        admin=True,
+        operators_admin=True,
+        vehicles_admin=True,
+        ships_admin=True,
+        stations_admin=True,
+        countries_admin=True,
     )
     authDb.session.add(new_user)
     authDb.session.commit()
