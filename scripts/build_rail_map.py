@@ -20,7 +20,7 @@ https://overpass-api.de/api/interpreter to:
 
     [out:json][timeout:170];
     relation["boundary"="administrative"]
-      ["ISO3166-2"~"^(KR-[0-9]+|RU-SPE|RU-MOW|RU-MOS|RU-LEN|MX-CMX|IN-CH|IN-MZ)$"];
+      ["ISO3166-2"~"^(KR-[0-9]+|RU-SPE|RU-MOW|RU-MOS|RU-LEN|MX-CMX|IN-CH|IN-MZ|HU-[A-Z]{2})$"];
     out geom;
 
 static/data/countries-simple.json, from scripts.build_country_map, to run first: gets land under
