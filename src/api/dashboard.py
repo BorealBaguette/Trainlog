@@ -5,7 +5,7 @@ from datetime import date, datetime
 from flask import Blueprint, jsonify, request
 
 from src.api.motis import trip_runs
-from src.currency import get_exchange_rate
+from src.currency import get_available_currencies, get_exchange_rate
 from src.pg import pg_session
 from src.sql import wrapped as wrapped_sql
 from src.trips.utils import get_current_trip_id
@@ -397,6 +397,15 @@ def dashboard_years(username):
     return jsonify({"years": [r.year for r in rows]})
 
 
+def _asked_currency(value):
+    """A ?currency= code the money can be converted to, or None."""
+    code = (value or "").strip().upper()
+    if not code:
+        return None
+    supported = {"EUR"} | {c["currency"] for c in get_available_currencies()}
+    return code if code in supported else None
+
+
 @dashboard_blueprint.route("/u/<username>/dashboard_year")
 @login_required
 def dashboard_year(username):
@@ -409,6 +418,10 @@ def dashboard_year(username):
 
     user_obj = User.query.filter_by(username=username).first()
     user_currency = user_obj.user_currency if user_obj else "EUR"
+    # The app can ask for its own currency setting instead of the account's.
+    asked_currency = _asked_currency(request.args.get("currency"))
+    if asked_currency:
+        user_currency = asked_currency
 
     cache_key = f"dashboard_year:{username}:{selected_year}:{user_currency}"
     cached = _cache_get(cache_key)
